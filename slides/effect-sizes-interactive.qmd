@@ -1,0 +1,913 @@
+---
+title: "Effect Sizes, Confidence Intervals & Diagnostic Criteria"
+subtitle: "SW 8409: Statistics for Social Work Research • Week 5"
+author: "Dr. Gia Elise Barboza-Salerno"
+date: "2027-02-09"
+date-format: "MMMM D, YYYY"
+format:
+  revealjs:
+    theme: [default, ../styles/slides-osu.scss]
+    slide-number: c/t
+    footer: "SW 8409: Statistics for Social Work Research • Effect Sizes, CIs & Diagnostics (Week 5)"
+    transition: fade
+    transition-speed: fast
+    width: 1280
+    height: 720
+    margin: 0.06
+    code-line-numbers: false
+    highlight-style: github
+    embed-resources: false
+    controls: true
+    progress: true
+    history: true
+    navigation-mode: linear
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup-w5-master, include=FALSE}
+library(tidyverse)
+library(haven)
+library(knitr)
+library(broom)
+library(effectsize)
+
+adm <- read_sav("../data/admissions.sav") %>%
+  mutate(across(c(SAT_math, SAT_verbal, HS_class_size), as.numeric))
+adm_m2 <- adm %>% drop_na(SAT_math, SAT_verbal, HS_class_size)
+m_adm2 <- lm(SAT_math ~ SAT_verbal + HS_class_size, data = adm_m2)
+
+gp <- read_sav("../data/gregpa.sav") %>% filter(!is.na(GraduateGPA))
+m_gp <- lm(GraduateGPA ~ GRETotal + UndergraduateGPA, data = gp)
+
+inf1 <- read_sav("../data/influence1.sav")
+inf3 <- read_sav("../data/influence3.sav")
+
+svi <- read_csv("../course-data/svi_2022_ohio_tract.csv", show_col_types = FALSE) %>%
+  filter(RPL_THEMES >= 0, EP_HBURD >= 0) %>%
+  mutate(vuln_grp = case_when(
+    RPL_THEMES >= 0.75 ~ "High Vulnerability (Top 25%)",
+    RPL_THEMES <= 0.25 ~ "Low Vulnerability (Bottom 25%)",
+    TRUE ~ NA_character_
+  )) %>%
+  filter(!is.na(vuln_grp))
+d_svi <- effectsize::cohens_d(EP_HBURD ~ vuln_grp, data = svi)
+
+prams <- read_csv("../course-data/KSPRAMS_SUB_COR.csv", show_col_types = FALSE) %>%
+  drop_na(STRESS, ACEs, Hardship, IPV)
+m_raw <- lm(STRESS ~ ACEs + Hardship + IPV, data = prams)
+m_std <- lm(scale(STRESS) ~ scale(ACEs) + scale(Hardship) + scale(IPV), data = prams)
+```
+
+## Agenda
+
+- **Research Spotlight:** Proximity-Based Social Networks (PBSN) in Chicago
+- **Part 1 — Partial & Semipartial Correlation:** Education–Income–Gender, Admissions, PRAMS, and GRE–GPA (`gregpa.sav`)
+- **Part 2 — Confounding & Over-Adjustment:** *Injury Epidemiology* redlining study & *Smoking → Lung Damage → Cancer* analogy
+- **Part 3 — Confidence Intervals:** 4 levers controlling CI width (**Boston vs. Dublin commute**) + **Interactive CI Width Simulator**
+- **Part 4 — OLS Assumptions & Diagnostics:** `Alcohol → PTSS` residuals & heteroskedasticity + **Interactive Residuals & Heteroskedasticity Explorer**, Normality, Independence (*Child Maltreatment*, 2025), Multicollinearity & VIF, and **Outliers / Leverag-ors / Influencers** + **Interactive Outlier/Leverage Explorer**
+- **Part 5 — Effect Sizes & Lab 5:** Cohen's $d$ (ADI & Ohio SVI) + **Annotated Lab 5 Kansas PRAMS R Output**
+
+---
+
+## Research Spotlight: Proximity-Based Social Networks (PBSN)
+
+:::: {.columns}
+::: {.column width="52%"}
+- **Data:** Chicago gun violence, suicide records, and city boundary GeoJSON.
+- **Method:** Links events using both **spatial** (Haversine distance) and **temporal** proximity thresholds, testing sensitivity across cutoffs.
+- **Why do this?**
+  - Identify clusters of incidents that are socially or environmentally connected.
+  - Detect social contagion patterns in suicides and homicides.
+- **Policy Implication:** Guides targeted, community-based violence prevention toward high-risk relational networks.
+:::
+::: {.column width="48%"}
+![](effect-sizes-media/image1.png){style="max-height:480px; width:auto; display:block; margin:0 auto; border-radius:6px;"}
+:::
+::::
+
+---
+
+## How Multiple Linear Regression (MLR) Works
+
+In MLR, we include **two or more predictors** ($X_1, X_2, \dots, X_k$) to explain one continuous outcome ($Y$).
+
+- Additional predictors enter the model via **partial** and **semipartial (part) correlations**.
+- **Five core questions every MLR analysis answers:**
+  1. Is the overall model useful ($F$-test)?
+  2. Which individual predictors are statistically significant ($t$-tests)?
+  3. What is the direction and practical size of each partial slope?
+  4. How much variance in $Y$ is explained ($R^2$ and Adjusted $R^2$)?
+  5. Are the OLS diagnostic assumptions reasonably satisfied?
+
+---
+
+## Similarities & Differences: SLR vs. MLR
+
+| Feature | Simple Regression (SLR) | Multiple Regression (MLR) |
+|---|---|---|
+| **Overall $F$-test** | Tests $H_0: \beta_1 = 0$ (equals $t^2$) | Tests $H_0: \beta_1 = \beta_2 = \dots = \beta_k = 0$ |
+| **Intercept ($\beta_0$)** | Expected $Y$ when $X = 0$ | Expected $Y$ when **all predictors = 0** |
+| **Slopes ($\beta_i$)** | Raw change in $Y$ per +1 in $X$ | **Partial slope:** change in $Y$ per +1 in $X_i$, **holding all other predictors constant** |
+| **Model Fit** | Regular $R^2$ | **Adjusted $R^2$** (penalizes unnecessary predictors) |
+
+::: {.slide-note}
+**Why we care:** Regular $R^2$ *always* rises when you add more predictors—even random noise. Adjusted $R^2$ protects social work researchers from overfitting.
+:::
+
+---
+
+## Partial Correlation: The Plain-English Intuition
+
+**Definition:** The linear relationship between $X_1$ and $Y$ after removing the influence of a third variable ($X_2$) from **BOTH** $X_1$ and $Y$.
+
+- **Study Time & Exam Scores:** You see a positive correlation between study hours ($X_1$) and exam scores ($Y$), but prior preparation ($X_2$) influences *both*. Partial correlation removes $X_2$ from both before correlating the leftovers.
+- **Education, Income & Gender:**
+  1. Remove gender from **income** $\rightarrow$ residual income.
+  2. Remove gender from **education** $\rightarrow$ residual education.
+  3. Correlate those two residuals $\rightarrow$ education–income link **net of gender on both sides**.
+
+---
+
+## Semipartial (Part) Correlation: The Plain-English Intuition
+
+**Definition:** The linear relationship between $X_1$ and $Y$ after removing the influence of $X_2$ from **ONLY the predictor ($X_1$)**—leaving raw $Y$ untouched.
+
+- **Education, Income & Gender:**
+  1. Remove gender from **education only** ("pure education").
+  2. Keep raw, unadjusted **income**.
+  3. Correlate pure education with raw income.
+
+::: {.slide-note}
+**Why we care:** Squaring the semipartial correlation (**$sr^2$**) equals the **exact unique $R^2$ added** when $X_1$ enters a regression model already containing $X_2$!
+:::
+
+---
+
+## Summary: Partial vs. Semipartial Correlation
+
+| Type | What Gets Removed? | Meaning ($Y, X_1, X_2$) | Regression Parallel |
+|---|---|---|---|
+| **Partial Correlation** | Removes $X_2$ from **both** $Y$ and $X_1$ | "Pure" link between $Y$ and $X_1$ independent of $X_2$ | Closely parallels standardized $\beta$ |
+| **Semipartial (Part)** | Removes $X_2$ from **only** $X_1$ | Unique variance in total $Y$ explained by $X_1$ beyond $X_2$ | **$sr^2$ = unique $\Delta R^2$ added** |
+
+::: {.slide-note-slate}
+*Full R walkthrough:* [`correlate.R`](MLR/correlate.R) & [PRAMS 8 Partial & Semipartial Correlation Demo](../PRAMS_Correlation_Analysis.html).
+:::
+
+---
+
+## What Is Confounding & Omitted Variable Bias?
+
+**Confounding** happens when a third variable influences **both** a predictor and an outcome, distorting their apparent relationship (**omitted variable bias**).
+
+### Three Required Conditions for a Confounder
+1. Associated with the **exposure/predictor** (but *not* caused by it).
+2. Associated with the **outcome** independently of the exposure.
+3. **Cannot be an intermediary step (mediator)** on the causal pathway from exposure to outcome.
+
+::: {.slide-note}
+**Two ways to handle confounding:** (1) **Study design** (randomization, restriction, matching) or (2) **Data analysis** (stratification, propensity scores, MLR).
+:::
+
+---
+
+## Research Example: Redlining, Reinvestment & Firearm Violence
+
+*Barboza-Salerno et al. (Injury Epidemiology): "Redlining, Reinvestment, and Racial Segregation: A Bayesian Spatial Analysis of Mortgage Lending Trajectories and Firearm-Related Violence"*
+
+- **Main Exposure:** Mortgage Lending Trajectory (*Sustained Disinvestment, Disinvestment [ref], Growing Investment, High Investment*)
+- **Outcome:** Firearm-Related Homicide Victimization
+- **Candidate Covariates:** **Area Deprivation Index (ADI)** and **Racial Segregation**
+
+::: {.slide-note-slate}
+**The Modeling Dilemma:**  
+- **Omit ADI & segregation?** Risk **confounding / omitted variable bias** (overstating lending's direct effect).  
+- **Include ADI & segregation?** Risk **over-adjustment** if deprivation and segregation are *mediators* on the causal pathway from redlining to violence!
+:::
+
+---
+
+## Table 3: What Happens When We Adjust for ADI & Segregation?
+
+*Exponentiated Fixed Effects (Mean [95% Credible Interval]; Reference = Disinvestment)*
+
+:::: {.columns}
+::: {.column width="60%"}
+| Lending Trajectory | Model **Without** ADI & Segregation | Model **With** ADI & Segregation |
+|---|---|---|
+| **(Intercept)** | 0.432 [0.265, 0.698] | 0.038 [0.011, 0.124] |
+| **Trajectory 1** | 0.782 [0.452, 1.349] | **1.987 [1.144, 3.458]** |
+| **Trajectory 2** | **0.146 [0.054, 0.397]** | 1.031 [0.382, 2.770] |
+| **Trajectory 3** | **2.230 [1.352, 3.681]** | **1.714 [1.054, 2.791]** |
+
+::: {.slide-note}
+**Implication:** Adjusting for ADI & segregation flips Trajectory 1 from `0.782` (n.s.) to `1.987` (significant) and erases Trajectory 2's effect (`0.146 → 1.031`). Theory—not software defaults—must guide control variables!
+:::
+:::
+::: {.column width="40%"}
+![](effect-sizes-media/image8.png){style="max-height:460px; width:auto; display:block; margin:0 auto; border-radius:6px;"}
+:::
+::::
+
+---
+
+## A Clear Analogy: Why Over-Adjustment Hides Real Effects
+
+```{=html}
+<div style="display:flex; align-items:center; justify-content:center; gap:16px; margin:16px 0;">
+  <div style="background:#F8FAFC; border:2px solid #334155; border-radius:8px; padding:10px 22px; font-weight:700;">Smoking</div>
+  <div style="font-size:1.5em; font-weight:700; color:#BA0C2F;">&rarr;</div>
+  <div style="background:#FFF9FA; border:2px solid #BA0C2F; border-radius:8px; padding:10px 22px; font-weight:700;">Lung Damage (Mediator)</div>
+  <div style="font-size:1.5em; font-weight:700; color:#BA0C2F;">&rarr;</div>
+  <div style="background:#F8FAFC; border:2px solid #334155; border-radius:8px; padding:10px 22px; font-weight:700;">Lung Cancer</div>
+</div>
+```
+
+- Modeling `Cancer ~ Smoking + Lung Damage` asks: *"Among people with the exact same lung damage, does smoking still predict cancer?"*
+- Because lung damage is **how** smoking causes cancer, controlling for it **hides part of smoking's effect**.
+- **Same logic in social work:** `Lending practices → neighborhood deprivation & segregation → violence`. Controlling for mediators blocks the very structural mechanism you want to study!
+
+---
+
+## Admissions Example: Zero-Order vs. Partial Correlations
+
+:::: {.columns}
+::: {.column width="50%"}
+### Bivariate Correlations ([`admissions.sav`](../data/admissions.sav){download=""})
+| Pair | Pearson's $r$ | $p$-value |
+|---|---|---|
+| `SAT Math` – `SAT Verbal` | **0.464** | < .001 |
+| `SAT Math` – `HS Class Size` | **0.176** | < .001 |
+| `SAT Verbal` – `HS Class Size` | 0.045 | .240 |
+
+- **Partial $r$ (controlling for `HS Class Size`):** **$0.449$** ($p < .001$, barely changed from `0.464`).
+:::
+::: {.column width="50%"}
+```{r adm-scatter-clean, fig.width=5.8, fig.height=4.0, dpi=150}
+ggplot(adm_m2, aes(x = SAT_verbal, y = SAT_math)) +
+  geom_point(alpha = 0.35, color = "#334155", size = 1.8) +
+  geom_smooth(method = "lm", color = "#BA0C2F", fill = "#FDE8EC", linewidth = 1.1) +
+  labs(title = "SAT Math vs. SAT Verbal (N = 691)", x = "SAT Verbal", y = "SAT Math") +
+  theme_minimal(base_size = 12)
+```
+:::
+::::
+
+::: {.slide-note-slate}
+**Interpretation:** Because `HS Class Size` barely correlates with `SAT Verbal` ($r = 0.045$), controlling for class size does **not** confound the Math–Verbal relationship.
+:::
+
+---
+
+## Recall: Inference, Error & Model Misspecification
+
+:::: {.columns}
+::: {.column width="50%"}
+### If We *Fail to Reject* $H_0$ ($p \ge .05$)
+- Committed a **Type II error** (low power / missed real effect).
+- Truly little or no linear relationship.
+- **There IS a relationship—it is just nonlinear!**
+:::
+::: {.column width="50%"}
+### If We *Reject* $H_0$ ($p < .05$)
+- Committed a **Type I error** (false positive).
+- Relationship is genuinely linear.
+- Linear fits *okay*, **but a curved function fits better** (misspecification).
+:::
+::::
+
+::: {.slide-note}
+**Why we care:** A $p$-value never replaces plotting your data and checking residuals!
+:::
+
+---
+
+## Worked 2-Predictor MLR: `SAT Math ~ SAT Verbal + HS Class Size`
+
+**Question:** How does `SAT Math` relate to `SAT Verbal` and `HS Class Size` ([`admissions.sav`](../data/admissions.sav){download=""}, $N = 691$)?
+
+```{r adm-m2-clean-tbl}
+broom::tidy(m_adm2, conf.int = TRUE) %>%
+  select(Term = term, `Unstd. b` = estimate, SE = std.error, t = statistic, p = p.value, `95% CI Low` = conf.low, `95% CI High` = conf.high) %>%
+  knitr::kable(digits = 3)
+```
+
+$$\widehat{\text{SAT Math}} = 314.147 + 0.449(\text{SAT Verbal}) + 0.060(\text{HS Class Size})$$
+
+::: {.slide-note}
+**Why test intuition against data?** We initially guessed larger classes would *lower* math scores; instead, every +100 students predicts **+6.0 higher Math points**, holding Verbal constant!
+:::
+
+---
+
+## Overall $F$-Test (Signal vs. Noise) & Standardized $\beta$
+
+| ANOVA ($M_1$) | Sum of Squares | df | Mean Square | $F$ | $p$ |
+|---|---|---|---|---|---|
+| **Regression (Signal)** | 738,352.69 | 2 | **369,176.35** | **100.802** | **< .001** |
+| **Residual (Noise)** | 2,519,722.40 | 688 | **3,662.39** | | |
+| **Total** | 3,258,075.09 | 690 | | | |
+
+- **$F = \text{MSR} / \text{MSE} = 100.80$ ($p < .001$):** Signal overwhelms noise—we reject $H_0: \beta_1 = \beta_2 = 0$.
+- **Partial Slopes:** Verbal ($b = 0.449, \beta^* = 0.443$) is nearly **3× stronger** than Class Size ($b = 0.060, \beta^* = 0.156$) once both are placed on the same standardized footing!
+
+---
+
+## Confidence Intervals: 4 Factors Controlling Precision (1 of 2)
+
+How do we make a Confidence Interval **narrower** (more precise)?
+
+1. **Lower Confidence Level $\rightarrow$ Narrower CI:**  
+   Asking for 90% certainty instead of 99% requires a smaller interval *(like guessing a bench press weight—higher confidence demands a wider safety net)*.
+2. **Lower Regression Error (MSE) $\rightarrow$ Narrower CI:**
+   - **Boston Commute (High MSE):** Unpredictable traffic $\rightarrow$ *"20 to 60 minutes"* (wide CI, hard to be certain).
+   - **Dublin Commute (Low MSE):** Consistent traffic $\rightarrow$ *"28 to 32 minutes"* (narrow CI, easy to make a firm decision!).
+
+---
+
+## Confidence Intervals: 4 Factors Controlling Precision (2 of 2)
+
+3. **Greater Spread in Predictor ($s_x$) $\rightarrow$ Narrower CI:**  
+   If everyone studies **2–4 hours**, it is hard to detect a slope. If students range from **0 to 10+ hours**, the slope $b_1$ becomes far more reliable and the CI narrows.
+4. **Larger Sample Size ($N$) $\rightarrow$ Narrower CI:**  
+   Polling **5 people** yields noisy guesses; polling **500 people** slashes standard errors ($\text{SE} \propto 1/\sqrt{N}$) and narrows the CI.
+
+| Lever | Intuitive Example | Practical Takeaway |
+|---|---|---|
+| Lower confidence level | Guessing my bench press | Less certainty = tighter interval |
+| Less error (MSE) | Dublin vs. Boston commute | Lower noise = smaller margin of error |
+| More spread in $X$ | Studying 0–10 vs. 2–4 hrs | Wider predictor spread = sharper slope |
+| Larger sample size ($N$) | Polling 500 vs. 5 students | More data = smaller SE & narrower CI |
+
+---
+
+## Interactive Dashboard 1: Confidence Interval Width Simulator
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Adjust all <strong>4 levers</strong> around an estimated slope (<strong>b<sub>1</sub> = 0.45</strong>) to watch the Confidence Interval expand or shrink—and see when it crosses zero (dashed red line)!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <label for="ci-conf"><span>1. Confidence Level</span><span id="ci-conf-v">95%</span></label>
+    <input id="ci-conf" type="range" min="80" max="99" step="1" value="95" />
+    <label for="ci-err"><span>2. Residual Error SD (&sigma;)</span><span id="ci-err-v">3.0</span></label>
+    <input id="ci-err" type="range" min="0.8" max="6.0" step="0.2" value="3.0" />
+    <label for="ci-sx"><span>3. Predictor Spread (s<sub>x</sub>)</span><span id="ci-sx-v">2.0</span></label>
+    <input id="ci-sx" type="range" min="0.5" max="5.0" step="0.1" value="2.0" />
+    <label for="ci-n"><span>4. Sample Size (N)</span><span id="ci-n-v">80</span></label>
+    <input id="ci-n" type="range" min="15" max="500" step="5" value="80" />
+    <div class="ols-btn-row"><button class="ols-btn secondary" id="ci-reset" type="button">Reset Defaults</button></div>
+  </div>
+  <div class="ols-svg-wrap" style="padding:14px 16px;">
+    <svg id="ci-svg" viewBox="0 0 640 210" style="width:100%; height:auto; display:block;"></svg>
+    <div class="ols-metrics" style="grid-template-columns:repeat(4,1fr); margin-top:10px;">
+      <div class="ols-metric"><div class="m-lbl">Std. Error</div><div class="m-val" id="ci-se">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">CI Width</div><div class="m-val" id="ci-w">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">CI Bounds</div><div class="m-val" id="ci-b" style="font-size:0.95em;">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">Decision</div><div class="m-val" id="ci-dec" style="font-size:0.9em;">&mdash;</div></div>
+    </div>
+  </div>
+</div>
+<script>
+(function() {
+  const b1 = 0.45;
+  const zMap = {80:1.28,81:1.31,82:1.34,83:1.37,84:1.41,85:1.44,86:1.48,87:1.51,88:1.55,89:1.60,90:1.645,91:1.70,92:1.75,93:1.81,94:1.88,95:1.96,96:2.05,97:2.17,98:2.33,99:2.576};
+  const svg = document.getElementById("ci-svg");
+  function draw() {
+    const conf = parseInt(document.getElementById("ci-conf").value);
+    const sig  = parseFloat(document.getElementById("ci-err").value);
+    const sx   = parseFloat(document.getElementById("ci-sx").value);
+    const n    = parseInt(document.getElementById("ci-n").value);
+    document.getElementById("ci-conf-v").textContent = conf + "%";
+    document.getElementById("ci-err-v").textContent  = sig.toFixed(1);
+    document.getElementById("ci-sx-v").textContent   = sx.toFixed(1);
+    document.getElementById("ci-n-v").textContent    = n;
+    const se = sig / (sx * Math.sqrt(n - 1)), z = zMap[conf] || 1.96, me = z * se;
+    const lo = b1 - me, hi = b1 + me, ok = lo > 0;
+    document.getElementById("ci-se").textContent = se.toFixed(3);
+    document.getElementById("ci-w").textContent  = (hi - lo).toFixed(3);
+    document.getElementById("ci-b").textContent  = "[" + lo.toFixed(2) + ", " + hi.toFixed(2) + "]";
+    const dec = document.getElementById("ci-dec");
+    dec.textContent = ok ? "Reject H0" : "Includes 0";
+    dec.style.color = ok ? "#15803D" : "#BA0C2F";
+    const W = 640, xMin = -0.8, xMax = 1.7;
+    const px = v => 44 + (Math.max(xMin, Math.min(xMax, v)) - xMin) / (xMax - xMin) * (W - 88);
+    let out = `<line x1="44" y1="150" x2="${W-44}" y2="150" stroke="#334155" stroke-width="1.4"/>`;
+    [-0.5, 0, 0.5, 1.0, 1.5].forEach(v => {
+      out += `<line x1="${px(v)}" y1="145" x2="${px(v)}" y2="155" stroke="#334155" stroke-width="1.2"/>`;
+      out += `<text x="${px(v)}" y="172" text-anchor="middle" font-size="11.5" fill="#475569">${v.toFixed(1)}</text>`;
+    });
+    out += `<line x1="${px(0)}" y1="24" x2="${px(0)}" y2="150" stroke="#BA0C2F" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+    out += `<text x="${px(0)}" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="#BA0C2F">Null (β = 0)</text>`;
+    const col = ok ? "#15803D" : "#BA0C2F";
+    out += `<rect x="${px(lo)}" y="74" width="${Math.max(2, px(hi)-px(lo))}" height="28" rx="5" fill="${col}" fill-opacity="0.18" stroke="${col}" stroke-width="2.2"/>`;
+    out += `<line x1="${px(lo)}" y1="68" x2="${px(lo)}" y2="108" stroke="${col}" stroke-width="2.5"/>`;
+    out += `<line x1="${px(hi)}" y1="68" x2="${px(hi)}" y2="108" stroke="${col}" stroke-width="2.5"/>`;
+    out += `<circle cx="${px(b1)}" cy="88" r="6.5" fill="#181A1D" stroke="#FFFFFF" stroke-width="1.8"/>`;
+    out += `<text x="${px(b1)}" y="56" text-anchor="middle" font-size="12.5" font-weight="700" fill="#181A1D">b₁ = 0.45</text>`;
+    svg.innerHTML = out;
+  }
+  ["ci-conf","ci-err","ci-sx","ci-n"].forEach(id => document.getElementById(id).addEventListener("input", draw));
+  document.getElementById("ci-reset").addEventListener("click", () => {
+    document.getElementById("ci-conf").value = 95; document.getElementById("ci-err").value = 3.0;
+    document.getElementById("ci-sx").value = 2.0; document.getElementById("ci-n").value = 80; draw();
+  });
+  draw();
+})();
+</script>
+```
+
+---
+
+## Worked Partial-Slope Example: GRE & Graduate GPA ([`gregpa.sav`](../data/gregpa.sav){download=""})
+
+Can we predict **Graduate GPA ($Y$)** from **GRE Total ($X_1$)** and **Undergraduate GPA ($X_2$)**? ($N = 11$)
+
+:::: {.columns}
+::: {.column width="52%"}
+```{r gregpa-data}
+gp %>% select(Student, `GRE (X1)` = GRETotal, `UG GPA (X2)` = UndergraduateGPA, `Grad GPA (Y)` = GraduateGPA) %>%
+  knitr::kable()
+```
+:::
+::: {.column width="48%"}
+### Descriptives & Zero-Order $r$
+- `GRE` ($M = 112.73, SD = 16.34$) $\leftrightarrow$ `Grad GPA`: **$r = 0.784$**
+- `UG GPA` ($M = 3.11, SD = 0.40$) $\leftrightarrow$ `Grad GPA`: **$r = 0.752$**
+- `GRE` $\leftrightarrow$ `UG GPA`: $r = 0.301$
+
+### Partial Slopes (`lm()`)
+```{r gregpa-lm}
+broom::tidy(m_gp) %>% select(Term = term, b = estimate, SE = std.error, p = p.value) %>% knitr::kable(digits = 3)
+```
+:::
+::::
+
+---
+
+## GRE–GPA Takeaway: Isolating Unique Predictive Power
+
+$$\widehat{\text{Grad GPA}} = 0.634 + 0.013(\text{GRE}) + 0.466(\text{UG GPA})$$
+
+- **Zero-order vs. Partial:** Both GRE and Undergrad GPA look similarly strong alone ($r = 0.78$ vs. $0.75$).
+- **After controlling for shared variance:** Removing Undergrad GPA sharply reduces GRE's unique effect, whereas **Undergraduate GPA remains the much stronger predictor** of Graduate GPA!
+- **Why we care:** In social work and admissions policy, separating overlapping predictors prevents over-relying on biased standardized tests when stronger predictors exist.
+
+---
+
+## Model Evaluation: Four Core OLS Assumptions + Two MLR Threats
+
+In OLS, $p$-values, $t$-tests, and CIs are **highly sensitive** to assumptions:
+
+| Assumption / Threat | What Can Go Wrong | Primary Diagnostic |
+|---|---|---|
+| **1. Linearity** | True relationship is curved | Residuals vs. Fitted plot |
+| **2. Equal Variance (Homoscedasticity)** | Error spread widens/narrows (fan) | Residuals vs. Fitted plot |
+| **3. Normality of Residuals** | Errors (not $Y$!) are heavily skewed | Normal Q-Q plot & Histogram |
+| **4. Independence** | Clustered/repeated observations | **Durbin-Watson** & study design |
+| **5. Multicollinearity (MLR)** | Correlated predictors inflate SEs | **VIF & Tolerance** |
+| **6. Influential Outliers** | Extreme cases tilt the slope | **Leverage ($h_{ii}$)** & Cook's $D$ |
+
+---
+
+## Substantive Meaning of Residuals (`Alcohol → PTSS`)
+
+Suppose we model **Post-Traumatic Stress Symptoms (PTSS)** from **Alcohol Use**:
+
+- **What is a residual here?** After accounting for alcohol use, how far above or below their "expected" PTSS score a person sits—capturing measurement noise, omitted trauma/support factors, and genuine individual variability.
+- **Homoscedasticity (Constant Variance):** Across low, medium, and high alcohol use, the spread of unexplained PTSS is roughly the **same**—predictability is constant across the spectrum.
+- *Discussion:* What omitted social work factors (trauma severity, housing stability, social support) live inside these residuals?
+
+---
+
+## Heteroskedasticity in Context (`Alcohol → PTSS`)
+
+What does **non-constant variance** tell us substantively?
+
+- **Fan Shape (Increasing Variance):** Among people with heavier alcohol use, PTSS becomes **much more heterogeneous** (some face severe ongoing trauma/comorbid depression; others have strong support)—so unexplained variance widens!
+- **Reverse Fan (Decreasing Variance):** At high alcohol levels, PTSS is uniformly high (ceiling effect).
+- **Curved Pattern + Subgroup Variance-Regimes:** Apparent heteroskedasticity can also signal a **nonlinear threshold** (flat from 0–3 drinks, then sharp rise) or mixed subgroups (gender, trauma type, treatment status).
+
+---
+
+## Interactive Dashboard 2: Residuals vs. Fitted & Heteroskedasticity Explorer
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Click each diagnostic pattern below to see what the <strong>Residuals vs. Fitted</strong> plot looks like, what it means substantively, and what to do in R!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:1.0em; border-bottom:1px solid #E2E8F0; padding-bottom:6px; margin-bottom:8px;">
+      Choose Residual Pattern
+    </div>
+    <div style="display:grid; grid-template-columns:1fr; gap:7px;">
+      <button class="ols-btn" id="rf-good" type="button">1. Good: Random Band</button>
+      <button class="ols-btn secondary" id="rf-curve" type="button">2. Bad: Curvilinear (API2000)</button>
+      <button class="ols-btn secondary" id="rf-fan" type="button">3. Bad: Fan Shape (Alcohol &rarr; PTSS)</button>
+      <button class="ols-btn secondary" id="rf-clust" type="button">4. Bad: Clustered Districts</button>
+    </div>
+    <div id="rf-status" style="margin-top:10px; font-weight:700; font-size:0.95em; color:#15803D;"></div>
+    <div id="rf-note" style="margin-top:6px; padding:8px 10px; background:#FFFFFF; border-left:4px solid #15803D; border-radius:0 5px 5px 0; font-size:0.86em; color:#2D3748; line-height:1.34;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="rf-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+  function randn(r){return Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(2*Math.PI*r());}
+  const rng = mulberry32(8409), N = 72;
+  const xs = Array.from({length:N}, (_,i)=> 1 + (9*i)/(N-1));
+
+  const modes = {
+    good: {
+      title: "Good: Homoscedastic & Linear (Random Horizontal Band)",
+      status: "Assumptions Met", col: "#15803D",
+      pts: xs.map(x => ({x, y: randn(rng)*1.1, g: 0})),
+      note: "Residuals bounce randomly around 0 with constant vertical spread across all fitted values. OLS standard errors and p-values are trustworthy."
+    },
+    curve: {
+      title: "Bad: Curvilinear Pattern (Wrong Functional Form)",
+      status: "Linearity Violated!", col: "#BA0C2F",
+      pts: xs.map(x => ({x, y: 0.22*(x-5.5)*(x-5.5) - 1.9 + randn(rng)*0.45, g: 0})),
+      note: "U-shaped residuals (like API2000 vs. Enrollment) mean a straight line systematically over- and under-predicts. Fix: add a quadratic term (X²) or transform X."
+    },
+    fan: {
+      title: "Bad: Heteroskedasticity / Fan Shape (Alcohol → PTSS)",
+      status: "Equal Variance Violated!", col: "#BA0C2F",
+      pts: xs.map(x => ({x, y: randn(rng)*(0.28*x), g: 0})),
+      note: "Spread widens sharply at higher fitted values (heavier alcohol use has much more heterogeneous PTSS). Fix: use heteroskedasticity-robust SEs (sandwich/HC3) or check omitted subgroups."
+    },
+    clust: {
+      title: "Bad: Clustered School Districts (Violated Independence)",
+      status: "Independence Violated!", col: "#BA0C2F",
+      pts: xs.map((x,i) => { const d = Math.floor(i/12); const shift = [-2.2, 1.8, -1.4, 2.3, 0.2, -1.9][d]; return {x, y: shift + randn(rng)*0.55, g: d}; }),
+      note: "Units within the same district/agency share systematically positive or negative residuals! Fix: fit a multilevel / mixed-effects model (lme4) or cluster-robust SEs."
+    }
+  };
+
+  const palette = ["#1D4ED8","#BA0C2F","#15803D","#D97706","#7C3AED","#0F766E"];
+  const svg = document.getElementById("rf-svg");
+  const W = 680, H = 390, pad = {t:30, r:24, b:44, l:52};
+  const sx = x => pad.l + ((x-0.5)/10)*(W-pad.l-pad.r);
+  const sy = y => H-pad.b - ((y+4.8)/9.6)*(H-pad.t-pad.b);
+
+  function draw(k) {
+    ["good","curve","fan","clust"].forEach(id => document.getElementById("rf-"+id).className = (id===k) ? "ols-btn" : "ols-btn secondary");
+    const M = modes[k];
+    const st = document.getElementById("rf-status");
+    st.textContent = M.status; st.style.color = M.col;
+    const nt = document.getElementById("rf-note");
+    nt.textContent = M.note; nt.style.borderLeftColor = M.col;
+
+    let out = `<text x="${W/2}" y="20" text-anchor="middle" font-size="13.5" font-weight="700" fill="#181A1D">${M.title}</text>`;
+    out += `<line x1="${pad.l}" y1="${sy(0)}" x2="${W-pad.r}" y2="${sy(0)}" stroke="#BA0C2F" stroke-width="1.6" stroke-dasharray="5,4"/>`;
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-10}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">Fitted (Predicted) Values</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">Residuals (e = Y − Ŷ)</text>`;
+    M.pts.forEach(p => {
+      const fill = k === "clust" ? palette[p.g] : "#334155";
+      out += `<circle cx="${sx(p.x)}" cy="${sy(Math.max(-4.5, Math.min(4.5, p.y)))}" r="4.3" fill="${fill}" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="1"/>`;
+    });
+    svg.innerHTML = out;
+  }
+  ["good","curve","fan","clust"].forEach(k => document.getElementById("rf-"+k).addEventListener("click", () => draw(k)));
+  draw("good");
+})();
+</script>
+```
+
+---
+
+## Normality of Residuals: Q-Q Plot & Histogram (Native `ggplot2`)
+
+- **Common Misconception:** The outcome $Y$ does **not** need to be normally distributed—the **residuals ($e_i$)** must be approximately normal!
+
+```{r norm-clean-plots, fig.width=10.6, fig.height=3.6, dpi=150}
+res_df <- tibble(sr = rstandard(m_adm2))
+p1 <- ggplot(res_df, aes(sample = sr)) +
+  stat_qq(alpha = 0.42, color = "#334155", size = 1.6) +
+  stat_qq_line(color = "#BA0C2F", linewidth = 1.1) +
+  labs(title = "Normal Q-Q Plot (Points Should Hug Diagonal)", x = "Theoretical Quantiles", y = "Standardized Residuals") +
+  theme_minimal(base_size = 12)
+p2 <- ggplot(res_df, aes(x = sr)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 25, fill = "#CBD5E1", color = "white") +
+  stat_function(fun = dnorm, color = "#BA0C2F", linewidth = 1.1) +
+  labs(title = "Histogram of Standardized Residuals + Normal Overlay", x = "Standardized Residual", y = "Density") +
+  theme_minimal(base_size = 12)
+gridExtra::grid.arrange(p1, p2, ncol = 2)
+```
+
+---
+
+## Checking Independence: Durbin-Watson & Clustered Data
+
+- **Durbin-Watson ($DW$, `0–4`):** Tests whether residuals are autocorrelated.
+  - **$DW = 2.0$** (ideal range **$1\text{–}3$**): zero autocorrelation ($< 2$ positive, $> 2$ negative).
+  - **Large $p$-value = GOOD** (residuals independent); **small $p$-value = BAD**.
+- **Study Design Matters Most:** Data collection drives independence. Whenever people are nested in schools, neighborhoods, or child welfare agencies, OLS independence is violated!
+
+---
+
+## Independence in Child Welfare (*Child Maltreatment*, 2025)
+
+:::: {.columns}
+::: {.column width="48%"}
+- Child welfare allegations nested within counties and agencies share local policies, courts, and caseworker practices.
+- Ignoring clustering underestimates standard errors and produces false positives!
+- **Solution:** Incorporate clustering via **multilevel / mixed-effects modeling**.
+- *Barboza-Salerno, G. E., Steinke, H., Meshelemiah, J. C., Stanek, C., Duhany, S., & Cash, S. (2025). A multilevel analysis of individual and community factors associated with case dispositions following child maltreatment investigations. **Child Maltreatment**, 30(1), 108–122.*
+:::
+::: {.column width="52%"}
+![](effect-sizes-media/image38.png){style="max-height:460px; width:auto; display:block; margin:0 auto; border-radius:6px;"}
+:::
+::::
+
+---
+
+## Multicollinearity: Why Care & Theory-Driven Modeling
+
+- **Multicollinearity (MC):** Predictors correlate strongly with **each other** (perfect vs. imperfect collinearity).
+- **Why care?** Correlated predictors share overlapping information about $Y$—inflating standard errors so individual $t$-tests can appear **non-significant even when $R^2$ is very high**!
+- **Income Example:** Entering both *education* and *job type* adds little unique $R^2$ (think semipartial correlation!) and can make one look falsely unimportant.
+- **SSWR Redlining Paper Lesson:** Including redlining, *concentrated disadvantage*, and *concentrated affluence* together caused heavy overlap—yet **the opposite of concentrated disadvantage is NOT concentrated advantage. Use theory to guide model building!**
+
+---
+
+## Multicollinearity & Partial Correlation: 3 Outcomes + Solutions
+
+When adding **ADI** and **racial segregation** to `Firearm Homicide ~ Lending Trajectory`:
+1. **Disappears** $\rightarrow$ suggests **mediators** (mechanism linking lending to violence).
+2. **Weakens but stays** $\rightarrow$ partial **confounding**, plus independent lending effect.
+3. **Barely changes** $\rightarrow$ not driving the lending–violence relationship.
+
+| Warning Clues | Practical Solutions |
+|---|---|
+| High $R^2$ with few significant $t$-ratios | **1. Keep all variables** if theory demands them |
+| **High VIF** ($> 5$ or $> 10$) & **low Tolerance** ($< 0.20$) | **2. Drop truly redundant indicators** (helps Adj. $R^2$) |
+| *Check VIF—not just pairwise correlations!* | **3. Combine items via EFA / PCA** *(Week 11)* |
+
+---
+
+## Outliers vs. High Leverage Points
+
+:::: {.columns}
+::: {.column width="50%"}
+### Outlier (Unusual $Y$)
+- Response $Y$ does **not** follow the trend of the rest of the data.
+- Often flagged by the **1.5 × IQR rule** (beyond $Q_3 + 1.5\cdot\text{IQR}$ or $Q_1 - 1.5\cdot\text{IQR}$).
+- *Example:* Very high education paired with unexpectedly tiny income.
+:::
+::: {.column width="50%"}
+### High Leverage Point (Unusual $X$)
+- Extreme value on one predictor—or an **unusual combination** of predictors in MLR!
+- *Example:* High education + very low job experience sits in a sparse region of predictor space, giving it **high leverage**.
+:::
+::::
+
+---
+
+## Who's the Problem? Influencers, Leverag-ors & Outliers
+
+:::: {.columns}
+::: {.column width="48%"}
+- **Outlier ("Bizarre"):** Low leverage + unusual $Y$ (millions made on a pet rock)—weird outcome, little tilt to the slope.
+- **High Leverage, No Influence:** Extreme $X$ + small residual—lots of followers, but sits on the line with no real impact.
+- **Influential ("Trendsetter"):** **High leverage + large residual**—actively pulls and tilts the entire regression line!
+:::
+::: {.column width="52%"}
+```{=html}
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:center;">
+  <img src="effect-sizes-media/image46.png" style="max-height:210px; width:100%; object-fit:contain; border-radius:6px; border:1px solid #E2E8F0;" />
+  <img src="effect-sizes-media/image47.png" style="max-height:210px; width:100%; object-fit:contain; border-radius:6px; border:1px solid #E2E8F0;" />
+  <img src="effect-sizes-media/image48.jpeg" style="max-height:210px; width:100%; object-fit:contain; border-radius:6px; border:1px solid #E2E8F0;" />
+  <img src="effect-sizes-media/image49.jpeg" style="max-height:210px; width:100%; object-fit:contain; border-radius:6px; border:1px solid #E2E8F0;" />
+</div>
+```
+:::
+::::
+
+---
+
+## Live Comparison: [`influence1.sav`](../data/influence1.sav){download=""} vs. [`influence3.sav`](../data/influence3.sav){download=""} (Native `ggplot2`)
+
+```{r inf-ggplot, fig.width=10.8, fig.height=4.0, dpi=150}
+p_i1 <- ggplot(inf1, aes(x, y)) +
+  geom_point(aes(color = Row == 21), size = 2.8, show.legend = FALSE) +
+  scale_color_manual(values = c("#334155", "#BA0C2F")) +
+  geom_smooth(method = "lm", se = FALSE, color = "#BA0C2F", linewidth = 1.1) +
+  geom_smooth(data = filter(inf1, Row != 21), method = "lm", se = FALSE, color = "#64748B", linetype = "dashed") +
+  labs(title = "influence1.sav: Case 21 = Vertical Outlier (x=4, y=40)", subtitle = "Similar slope, BUT bigger SE, smaller t-value & wider CI") +
+  theme_minimal(base_size = 11.5)
+
+p_i3 <- ggplot(inf3, aes(x, y)) +
+  geom_point(aes(color = Row == 21), size = 2.8, show.legend = FALSE) +
+  scale_color_manual(values = c("#334155", "#BA0C2F")) +
+  geom_smooth(method = "lm", se = FALSE, color = "#BA0C2F", linewidth = 1.1) +
+  geom_smooth(data = filter(inf3, Row != 21), method = "lm", se = FALSE, color = "#64748B", linetype = "dashed") +
+  labs(title = "influence3.sav: Case 21 = High Leverage On Line (x=14, y=68)", subtitle = "Extreme X, yet follows the dashed baseline trend!") +
+  theme_minimal(base_size = 11.5)
+
+gridExtra::grid.arrange(p_i1, p_i3, ncol = 2)
+```
+
+---
+
+## Leverage Formula ($h_{ii} > 3p/n$) & Quick Check
+
+- Mean leverage across all cases is $\bar{h} = \dfrac{p}{n}$ ($p =$ number of parameters including intercept; $n =$ sample size).
+- **Flag a case as high leverage if:** $h_{ii} > \dfrac{3p}{n}$.
+
+```{=html}
+<div class="concept-check">
+  <p><strong>Worked Example:</strong> You run an SLR (p = 2) with n = 21 cases. What is the leverage cutoff that flags a case for closer inspection?</p>
+  <details>
+    <summary>Reveal Answer</summary>
+    <div class="answer-box"><strong>h<sub>ii</sub> &gt; 3(2) / 21 = 6 / 21 = 0.286.</strong> In our JASP Case 21 output next, Leverage = 0.312* and Cook's D = 4.048* — clearly influential!</div>
+  </details>
+</div>
+```
+
+---
+
+## Interactive Dashboard 3: Outlier vs. Leverage vs. Influential Point
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Test each scenario live to see how <strong>slope (b<sub>1</sub>)</strong>, <strong>SE</strong>, <strong>R<sup>2</sup></strong>, and <strong>max leverage (h<sub>ii</sub>)</strong> react!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:1.0em; border-bottom:1px solid #E2E8F0; padding-bottom:6px; margin-bottom:8px;">Add One Unusual Case</div>
+    <div style="display:grid; grid-template-columns:1fr; gap:7px;">
+      <button class="ols-btn" id="lv-clean" type="button">1. Clean Baseline Data</button>
+      <button class="ols-btn secondary" id="lv-out" type="button">2. Vertical Outlier (Mid X)</button>
+      <button class="ols-btn secondary" id="lv-lev" type="button">3. High Leverage (On Line)</button>
+      <button class="ols-btn secondary" id="lv-inf" type="button">4. Influential Point (High X, Off Line)</button>
+    </div>
+    <div class="ols-metrics" style="margin-top:10px;">
+      <div class="ols-metric"><div class="m-lbl">Slope (b₁)</div><div class="m-val" id="lv-b1">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">SE(b₁)</div><div class="m-val" id="lv-se">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">R²</div><div class="m-val" id="lv-r2">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">Max Leverage</div><div class="m-val" id="lv-h">&mdash;</div></div>
+    </div>
+    <div id="lv-note" style="margin-top:8px; padding:7px 9px; background:#FFFFFF; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.85em; color:#2D3748; line-height:1.32;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="lv-svg" viewBox="0 0 680 400" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  const base = [{x:1.0,y:3.1},{x:1.4,y:3.6},{x:1.8,y:4.2},{x:2.1,y:4.0},{x:2.5,y:5.1},{x:2.8,y:5.4},{x:3.2,y:5.8},{x:3.6,y:6.3},{x:4.0,y:6.9},{x:4.4,y:7.1},{x:4.8,y:7.8},{x:5.1,y:8.0},{x:5.5,y:8.8},{x:5.9,y:9.1},{x:6.3,y:9.5}];
+  const scenarios = {
+    clean: { extra: null, note: "Clean linear trend: tight fit (R² ≈ 0.99), small SE, no unusual points." },
+    out:   { extra: {x:3.6, y:14.2}, note: "Vertical Outlier (Mid X): Slope barely changes, BUT SE inflates -> smaller t-value and wider CI!" },
+    lev:   { extra: {x:11.5, y:16.0}, note: "High Leverage ON Line: Extreme X (h > 0.60), yet follows the trend so slope holds steady." },
+    inf:   { extra: {x:11.5, y:4.2}, note: "INFLUENTIAL POINT (High X + Off Line): Pulls the entire regression line downward and destroys R²!" }
+  };
+  const svg = document.getElementById("lv-svg");
+  const W = 680, H = 400, pad = {t:20, r:24, b:44, l:50};
+  const sx = x => pad.l + (x / 12.5) * (W - pad.l - pad.r);
+  const sy = y => H - pad.b - (y / 17.5) * (H - pad.t - pad.b);
+  function ols(pts) {
+    const n = pts.length, mx = pts.reduce((s,p)=>s+p.x,0)/n, my = pts.reduce((s,p)=>s+p.y,0)/n;
+    let sxy=0, sxx=0, syy=0;
+    pts.forEach(p=>{ sxy+=(p.x-mx)*(p.y-my); sxx+=(p.x-mx)**2; syy+=(p.y-my)**2; });
+    const b1 = sxy/sxx, b0 = my - b1*mx;
+    const sse = pts.reduce((s,p)=>s+(p.y-(b0+b1*p.x))**2,0);
+    return {b0, b1, se: Math.sqrt((sse/(n-2))/sxx), r2: 1 - sse/syy, maxH: Math.max(...pts.map(p => 1/n + ((p.x-mx)**2)/sxx))};
+  }
+  const baseFit = ols(base);
+  function draw(key) {
+    ["clean","out","lev","inf"].forEach(k => document.getElementById("lv-"+k).className = (k===key) ? "ols-btn" : "ols-btn secondary");
+    const S = scenarios[key], pts = S.extra ? base.concat([S.extra]) : base, fit = ols(pts);
+    document.getElementById("lv-b1").textContent = fit.b1.toFixed(2);
+    document.getElementById("lv-se").textContent = fit.se.toFixed(2);
+    document.getElementById("lv-r2").textContent = fit.r2.toFixed(2);
+    document.getElementById("lv-h").textContent  = fit.maxH.toFixed(2);
+    document.getElementById("lv-note").textContent = S.note;
+    let out = "";
+    [0,5,10,15].forEach(y => {
+      out += `<line x1="${pad.l}" y1="${sy(y)}" x2="${W-pad.r}" y2="${sy(y)}" stroke="#E2E8F0"/>`;
+      out += `<text x="${pad.l-8}" y="${sy(y)+4}" text-anchor="end" font-size="11" fill="#64748B">${y}</text>`;
+    });
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${sx(0.5)}" y1="${sy(baseFit.b0 + baseFit.b1*0.5)}" x2="${sx(12)}" y2="${sy(baseFit.b0 + baseFit.b1*12)}" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+    out += `<line x1="${sx(0.5)}" y1="${sy(fit.b0 + fit.b1*0.5)}" x2="${sx(12)}" y2="${sy(fit.b0 + fit.b1*12)}" stroke="#BA0C2F" stroke-width="2.8"/>`;
+    base.forEach(p => { out += `<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="4.5" fill="#334155" stroke="#FFFFFF" stroke-width="1.1"/>`; });
+    if (S.extra) out += `<circle cx="${sx(S.extra.x)}" cy="${sy(S.extra.y)}" r="7.5" fill="#BA0C2F" stroke="#FFFFFF" stroke-width="2"/>`;
+    svg.innerHTML = out;
+  }
+  ["clean","out","lev","inf"].forEach(k => document.getElementById("lv-"+k).addEventListener("click", () => draw(k)));
+  draw("clean");
+})();
+</script>
+```
+
+---
+
+## Diagnostic Cutoffs Reference Table (JASP Case 21)
+
+| Statistic | Meaning | Cutoff Rule | Case 21 Example |
+|---|---|---|---|
+| **Residual** | $Y - \hat{Y}$ | Far from 0 = poor fit | $-36.662$ |
+| **Standardized Residual** | Residual / SD | $> \pm 2$ possible; $> \pm 3$ likely outlier | $-3.510$ |
+| **Studentized Residual** | Variance-adjusted residual | $> \pm 2$ possible; $> \pm 3$ likely outlier | $-4.230$ |
+| **Deleted / Stud. Deleted** | Recalculated omitting the case | $> \pm 3$ = highly influential | $-53.25$ / $-17.05$ |
+| **Mahalanobis Distance** | Distance from center in $X$-space | $> 15$ in small samples | $5.278$ |
+| **Cook's Distance** | Impact of deleting 1 case on all slopes | **$> 1.0$** = highly influential | **$4.048^*$** |
+| **Centered Leverage** | Extremeness of predictor values | **$> 3(p/n)$** | **$0.312^*$** |
+
+---
+
+## Effect Size & Cohen's $d$: Why Not Just Compare Raw Means?
+
+:::: {.columns}
+::: {.column width="54%"}
+- **Effect size** measures **practical magnitude** (beyond $p < .05$): **Cohen's $d$** (means), **$r / \beta / f^2$** (regression), **OR / RR** (categorical).
+- **20 ADI Points — Large or Small?**
+  - If ADI varies by only **5 points** (SD = 5) $\rightarrow$ **HUGE** ($d = 4.0$).
+  - If ADI varies by **100 points** (SD = 100) $\rightarrow$ **SMALL** ($d = 0.20$).
+- **$d = 3.39$:** High-deprivation counties are **more than 3 SDs worse** than low-deprivation counties!
+:::
+::: {.column width="46%"}
+![](effect-sizes-media/image64.png){style="max-height:430px; width:auto; display:block; margin:0 auto; border-radius:6px;"}
+:::
+::::
+
+---
+
+## Live Ohio SVI Example: Cohen's $d$ on Housing Cost Burden
+
+:::: {.columns}
+::: {.column width="54%"}
+```{r cohensd-clean, fig.width=6.0, fig.height=4.1, dpi=150}
+ggplot(svi, aes(x = EP_HBURD, fill = vuln_grp)) +
+  geom_density(alpha = 0.55, color = NA) +
+  scale_fill_manual(values = c("#BA0C2F", "#334155"), name = NULL) +
+  labs(title = "Housing Cost Burden: High vs. Low SVI Tracts (Ohio)", x = "% Housing Cost-Burdened (EP_HBURD)", y = "Density") +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top")
+```
+:::
+::: {.column width="46%"}
+Comparing **High-Vulnerability** (top 25%) vs. **Low-Vulnerability** (bottom 25%) Ohio census tracts:
+
+- **Cohen's $d = `r round(abs(d_svi$Cohens_d), 2)`$** (95% CI: `r round(abs(d_svi$CI_high), 2)` to `r round(abs(d_svi$CI_low), 2)`).
+- **Why we care:** With 3,151 tracts, any $t$-test is significant; Cohen's $d$ quantifies the **massive practical gap** between communities.
+- **Files:** [`svi_2022_ohio_tract.csv`](../course-data/svi_2022_ohio_tract.csv){download=""} | [`cohensD.R`](Effect_Sizes/cohensD.R){download=""} | [Ohio SVI Demo](../cohensd.html){target="_blank"}
+:::
+::::
+
+---
+
+## Annotated R Output: Mimicking Lab 5 ([`KSPRAMS_SUB_COR.csv`](../course-data/KSPRAMS_SUB_COR.csv){download=""}, $N = 5,194$)
+
+:::: {.columns}
+::: {.column width="54%"}
+```{r lab5-code, echo=TRUE}
+m_raw <- lm(STRESS ~ ACEs + Hardship + IPV, data = prams)
+m_std <- lm(scale(STRESS) ~ scale(ACEs) + scale(Hardship) + scale(IPV),
+            data = prams)
+```
+
+```{r lab5-table}
+tibble(
+  Predictor = c("ACEs", "Hardship", "IPV"),
+  `b (Unstd)` = round(coef(m_raw)[-1], 3),
+  `95% CI` = sprintf("[%.3f, %.3f]", confint(m_raw)[-1, 1], confint(m_raw)[-1, 2]),
+  `Beta (Std)` = round(coef(m_std)[-1], 3)
+) %>% knitr::kable()
+```
+:::
+::: {.column width="46%"}
+```{=html}
+<div style="font-size:0.74em; line-height:1.38;">
+  <div style="background:#FFF9FA; border-left:4px solid #BA0C2F; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[1] IPV (b = 2.866, &beta; = 0.340):</strong> Intimate partner violence predicts nearly <strong>+2.9 additional stressors</strong> and has the <strong>largest standardized effect</strong>!
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #334155; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[2] ACEs (b = 0.402, &beta; = 0.283):</strong> Narrow 95% CI [0.368, 0.437] reflects high precision (N = 5,194).
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #1D4ED8; padding:6px 9px; border-radius:0 5px 5px 0;">
+    <strong>[3] Hardship (95% CI [&minus;0.058, +0.076]):</strong> Crosses zero (&beta; = 0.003)—not statistically distinguishable from zero once ACEs and IPV are controlled.
+  </div>
+</div>
+```
+:::
+::::
+
+---
+
+## Next Steps: Lab 5, NSCAW I & Course Files
+
+- **Today's Hands-On Lab:** **[Lab 5: Effect Sizes & Confidence Intervals (Kansas PRAMS)](../labs/lab-05-effect-sizes.html){target="_blank"}**
+  - Direct downloads: [`lab-05-starter.Rmd`](../labs/starters/lab-05-starter.Rmd){download=""} + [`KSPRAMS_SUB_COR.csv`](../course-data/KSPRAMS_SUB_COR.csv){download=""}
+- **Lecture Datasets & R Scripts:** [`admissions.sav`](../data/admissions.sav){download=""} | [`gregpa.sav`](../data/gregpa.sav){download=""} | [`influence1.sav`](../data/influence1.sav){download=""} | [`influence3.sav`](../data/influence3.sav){download=""} | [`svi_2022_ohio_tract.csv`](../course-data/svi_2022_ohio_tract.csv){download=""} | [`correlate.R`](MLR/correlate.R){download=""}
+- **In-Class R Demos:** [Cohen's d on Ohio SVI](../cohensd.html){target="_blank"} | [Admissions R Example](../admissions_R_ex.html){target="_blank"} | [NSCAW I Multiple Regression](../nscaw.html){target="_blank"} | [Data Catalogue](../data-catalogue.html){target="_blank"}
+- **Original PowerPoint (unchanged):** [`Effect Size, Confidence Intervals, and Diagnostic.pptx`](Effect_Sizes/Effect%20Size,%20Confidence%20Intervals,%20and%20Diagnostic.pptx){download=""}

@@ -1,0 +1,1199 @@
+---
+title: "Introduction to Linear Regression"
+subtitle: "SW 8409: Statistics for Social Work Research • Week 3"
+author: "Dr. Gia Elise Barboza-Salerno"
+date: "2027-01-26"
+date-format: "MMMM D, YYYY"
+format:
+  revealjs:
+    theme: [default, ../styles/slides-osu.scss]
+    slide-number: c/t
+    footer: "SW 8409: Statistics for Social Work Research • Simple Linear Regression (OLS)"
+    transition: fade
+    transition-speed: fast
+    width: 1280
+    height: 720
+    margin: 0.06
+    code-line-numbers: false
+    highlight-style: github
+    embed-resources: false
+    controls: true
+    progress: true
+    history: true
+    navigation-mode: linear
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup-data, include=FALSE}
+library(tidyverse)
+library(knitr)
+library(broom)
+
+states <- read_csv("../course-data/states_poverty.csv", show_col_types = FALSE)
+mod_st <- lm(poverty ~ hs_grad, data = states)
+states$fit   <- predict(mod_st)
+states$resid <- resid(mod_st)
+
+st_b0 <- round(coef(mod_st)[1], 2)
+st_b1 <- round(coef(mod_st)[2], 2)
+
+states_json <- paste0(
+  "[",
+  paste0(
+    sprintf('{"state":"%s","x":%.1f,"y":%.1f}', states$state, states$hs_grad, states$poverty),
+    collapse = ","
+  ),
+  "]"
+)
+
+svi <- read_csv("../course-data/svi_2022_ohio_tract.csv", show_col_types = FALSE) %>%
+  filter(EP_NOHSDP >= 0, EP_POV150 >= 0)
+mod_svi <- lm(EP_POV150 ~ EP_NOHSDP, data = svi)
+```
+
+## Overview
+
+- Finish Intro to R *(Data Basics & Data Transformations)*
+- Escape Room & Infant Mortality Example
+- Lab 1: Monitoring the Future
+- Discuss the Final Project
+- **Simple Linear Regression (an overview)**
+- **In-class exercise** (`Understanding Simple Linear Regression`)
+- **SLR mechanics in R** (`lm()`, `summary()`, `ggplot2`)
+- **Review JASP file** (`PTSD_foster_care.jasp`) for annotated SLR explanation
+
+::: {.slide-note-slate}
+*Slides developed by Mine Çetinkaya-Rundel (OpenIntro) and substantially revised by Dr. Gia Elise Barboza-Salerno (CC BY-SA). Original PowerPoint (`SLR-final.pptx`) remains archived on the Week 3 page.*
+:::
+
+---
+
+## Modeling Numerical Variables
+
+In this unit we will learn to:
+
+1. **Quantify** the linear relationship between two numerical variables (covariance and Pearson's correlation $R$).
+2. **Model** a numerical response variable ($Y$) using a numerical or categorical explanatory variable ($X$).
+3. **Evaluate** model fit ($R^2$), interpret slopes and intercepts accurately, recognize **extrapolation**, and critically audit OLS assumptions in published social work research.
+
+---
+
+## Model Selection for Continuous Dependent Variables
+
+```{=html}
+<div class="cmap-banner">
+  Outcome Variable: Continuous (e.g., pain scale, cognitive function, % in poverty) — Are observations independent or correlated?
+</div>
+
+<div class="cmap-grid">
+  <div class="cmap-box highlight">
+    <div class="cmap-title">Independent (Parametric)</div>
+    <ul>
+      <li><strong>t-test:</strong> compares means between 2 independent groups</li>
+      <li><strong>ANOVA:</strong> compares means between 3+ independent groups</li>
+      <li><strong>Pearson's r:</strong> linear correlation between 2 continuous variables</li>
+      <li><strong>Linear Regression (OLS):</strong> continuous outcome; estimates slopes &amp; predictions</li>
+    </ul>
+  </div>
+
+  <div class="cmap-box">
+    <div class="cmap-title">Correlated / Repeated</div>
+    <ul>
+      <li><strong>Paired t-test:</strong> compares means between 2 related groups (same subjects before &amp; after)</li>
+      <li><strong>Repeated-measures ANOVA:</strong> changes over time across 2+ groups</li>
+      <li><strong>Mixed Models / GEE:</strong> rate of change over time across clustered or repeated observations</li>
+    </ul>
+  </div>
+
+  <div class="cmap-box">
+    <div class="cmap-title">Non-Parametric Alternatives</div>
+    <div style="font-size:0.9em; color:#64748B; margin-bottom:4px;"><em>If normality is violated &amp; small N:</em></div>
+    <ul>
+      <li><strong>Wilcoxon sign-rank:</strong> alternative to paired t-test</li>
+      <li><strong>Mann-Whitney U (sum-rank):</strong> alternative to independent t-test</li>
+      <li><strong>Kruskal-Wallis:</strong> alternative to ANOVA</li>
+      <li><strong>Spearman rank r:</strong> alternative to Pearson's r</li>
+    </ul>
+  </div>
+</div>
+```
+
+::: {.slide-note-slate}
+*See `PTSD_foster_care.jasp` for an annotated JASP example of continuous-outcome modeling.*
+:::
+
+---
+
+## Covariance and Correlation
+
+- $\text{cov}(X, Y) > 0 \;\longrightarrow\; X \text{ and } Y \text{ are positively correlated}$
+- $\text{cov}(X, Y) < 0 \;\longrightarrow\; X \text{ and } Y \text{ are inversely correlated}$
+- $\text{cov}(X, Y) = 0 \;\longrightarrow\; X \text{ and } Y \text{ have no linear association}$
+
+::: {.slide-note}
+- The estimated **correlation coefficient ($R$)** is simply the **standardized covariance** *(pause: do you remember what standardization does?)*
+- It measures the **relative strength** of the linear relationship between two variables, free of their original measurement units.
+:::
+
+---
+
+## Quantifying the Relationship
+
+::: {.incremental}
+- **Correlation ($R$)** describes the strength and direction of the **linear** association between two variables.
+- It takes values between **$-1$** (perfect negative linear relationship) and **$+1$** (perfect positive linear relationship).
+- A value of **$0$** indicates **no linear association** *(note: a strong nonlinear curve can still have $R \approx 0$!)*.
+:::
+
+---
+
+## Guessing the Correlation (1 of 2)
+
+:::: {.columns}
+::: {.column width="60%"}
+```{r guess-corr-1, fig.width=6.6, fig.height=4.5, dpi=150}
+ggplot(states, aes(x = hs_grad, y = poverty)) +
+  geom_point(color = "#334155", size = 2.6, alpha = 0.8) +
+  labs(
+    x = "% HS grad",
+    y = "% in poverty",
+    title = "% in Poverty vs. % HS Grad (50 States & DC)"
+  ) +
+  theme_minimal(base_size = 13)
+```
+:::
+
+::: {.column width="40%"}
+```{=html}
+<div class="concept-check">
+  <p><strong>Which is the best guess for the correlation between % in poverty and % HS grad?</strong></p>
+  <p>(a) 0.6 &nbsp; (b) &minus;0.75 &nbsp; (c) &minus;0.1 &nbsp; (d) 0.02 &nbsp; (e) &minus;1.5</p>
+  <details>
+    <summary>Reveal Answer</summary>
+    <div class="answer-box">
+      <strong>(b) &minus;0.75</strong> (exact r = &minus;0.747). Negative, moderately strong linear trend. <em>Note: &minus;1.5 is impossible since r must lie between &minus;1 and +1.</em>
+    </div>
+  </details>
+</div>
+```
+:::
+::::
+
+---
+
+## Guessing the Correlation (2 of 2)
+
+:::: {.columns}
+::: {.column width="60%"}
+```{r guess-corr-2, fig.width=6.6, fig.height=4.5, dpi=150}
+ggplot(states, aes(x = female_house, y = poverty)) +
+  geom_point(color = "#334155", size = 2.6, alpha = 0.8) +
+  labs(
+    x = "% female householder, no husband present",
+    y = "% in poverty",
+    title = "% in Poverty vs. % Female Householder"
+  ) +
+  theme_minimal(base_size = 13)
+```
+:::
+
+::: {.column width="40%"}
+```{=html}
+<div class="concept-check">
+  <p><strong>Which is the best guess for the correlation between % in poverty and % female householder, no husband present?</strong></p>
+  <p>(a) 0.1 &nbsp; (b) &minus;0.6 &nbsp; (c) &minus;0.4 &nbsp; (d) 0.9 &nbsp; (e) 0.5</p>
+  <details>
+    <summary>Reveal Answer</summary>
+    <div class="answer-box">
+      <strong>(e) 0.5</strong> (exact r = 0.527). Positive, moderate linear relationship with noticeable scatter.
+    </div>
+  </details>
+</div>
+```
+:::
+::::
+
+---
+
+## Assessing the Correlation: Linear vs. Nonlinear Relationships
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Select each graph <strong>(a)–(d)</strong>, answer the two questions using a cutoff of <strong>|r| &ge; 0.40</strong>, then click <em>Check Answers &amp; Show Fit</em>.
+</p>
+
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:1.02em; border-bottom:1px solid #E2E8F0; padding-bottom:6px; margin-bottom:8px;">
+      Choose a Graph
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:10px;">
+      <button class="ols-btn" id="ac-btn-a" type="button">(a)</button>
+      <button class="ols-btn secondary" id="ac-btn-b" type="button">(b)</button>
+      <button class="ols-btn secondary" id="ac-btn-c" type="button">(c)</button>
+      <button class="ols-btn secondary" id="ac-btn-d" type="button">(d)</button>
+    </div>
+
+    <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:6px; padding:9px 11px; margin-bottom:8px;">
+      <div style="font-weight:700; color:#181A1D; margin-bottom:5px;">1. Is there a relationship between X and Y?</div>
+      <div style="display:flex; gap:14px;">
+        <label style="margin:0; font-weight:500; gap:5px; cursor:pointer;"><input type="radio" name="ac-q1" value="yes" /> Yes</label>
+        <label style="margin:0; font-weight:500; gap:5px; cursor:pointer;"><input type="radio" name="ac-q1" value="no" /> No</label>
+      </div>
+    </div>
+
+    <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:6px; padding:9px 11px; margin-bottom:10px;">
+      <div style="font-weight:700; color:#181A1D; margin-bottom:5px;">2. Using |r| &ge; 0.40, is the <em>linear</em> correlation significant?</div>
+      <div style="display:flex; gap:14px;">
+        <label style="margin:0; font-weight:500; gap:5px; cursor:pointer;"><input type="radio" name="ac-q2" value="yes" /> Yes</label>
+        <label style="margin:0; font-weight:500; gap:5px; cursor:pointer;"><input type="radio" name="ac-q2" value="no" /> No</label>
+      </div>
+    </div>
+
+    <div class="ols-btn-row" style="margin-top:0;">
+      <button class="ols-btn" id="ac-check" type="button">Check Answers &amp; Show Fit</button>
+    </div>
+
+    <div id="ac-feedback" style="margin-top:10px; padding:8px 10px; background:#FFFFFF; border-left:4px solid #334155; border-radius:0 5px 5px 0; font-size:0.9em; color:#2D3748; line-height:1.35;">
+      Select Yes/No for both questions, then click <strong>Check Answers &amp; Show Fit</strong>.
+    </div>
+  </div>
+
+  <div class="ols-svg-wrap">
+    <svg id="ac-svg" viewBox="0 0 680 400" style="width:100%; height:auto; display:block;"></svg>
+  </div>
+</div>
+
+<script>
+(function() {
+  // Deterministic seeded pseudo-random generator so the 4 graphs are crisp & reproducible
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randn(rng) {
+    return Math.sqrt(-2 * Math.log(rng() + 1e-9)) * Math.cos(2 * Math.PI * rng());
+  }
+
+  const rng = mulberry32(2027);
+  const N = 65;
+  const xs = Array.from({length: N}, (_, i) => -2 + (4 * i) / (N - 1));
+
+  const graphs = {
+    a: {
+      title: "Graph (a)",
+      pts: xs.map(x => ({ x, y: 1.5 * x + randn(rng) * 0.65 })),
+      q1: "yes", q2: "yes", curve: false,
+      explain: "Strong positive LINEAR relationship. Pearson r easily exceeds the |r| >= 0.40 cutoff, and a straight line captures the pattern well."
+    },
+    b: {
+      title: "Graph (b)",
+      pts: xs.map(x => ({ x, y: -0.95 * x + randn(rng) * 1.15 })),
+      q1: "yes", q2: "yes", curve: false,
+      explain: "Moderate negative LINEAR relationship. Even with more scatter than (a), |r| still exceeds the 0.40 cutoff."
+    },
+    c: {
+      title: "Graph (c)",
+      pts: xs.map(x => ({ x, y: 1.2 * x * x - 1.6 + randn(rng) * 0.35 })),
+      q1: "yes", q2: "no", curve: true,
+      explain: "KEY INSIGHT: YES, there is a strong relationship—it is just NONLINEAR (curvilinear)! Pearson r is near 0 (below 0.40) because a straight line (red) cancels out the downward left side and upward right side. The dashed blue curve shows the true association."
+    },
+    d: {
+      title: "Graph (d)",
+      pts: xs.map(x => ({ x, y: randn(rng) * 1.4 })),
+      q1: "no", q2: "no", curve: false,
+      explain: "No discernible relationship (random cloud). Pearson r is near 0 and well below the |r| >= 0.40 cutoff."
+    }
+  };
+
+  function calcStats(pts) {
+    const n = pts.length;
+    const mx = pts.reduce((s, p) => s + p.x, 0) / n;
+    const my = pts.reduce((s, p) => s + p.y, 0) / n;
+    let sxy = 0, sxx = 0, syy = 0;
+    pts.forEach(p => {
+      sxy += (p.x - mx) * (p.y - my);
+      sxx += (p.x - mx) * (p.x - mx);
+      syy += (p.y - my) * (p.y - my);
+    });
+    const r = sxy / Math.sqrt(sxx * syy);
+    const b1 = sxy / sxx;
+    const b0 = my - b1 * mx;
+    return { r, b0, b1 };
+  }
+
+  let current = "a";
+  let revealed = false;
+  const svg = document.getElementById("ac-svg");
+  const W = 680, H = 400, pad = {t: 32, r: 24, b: 42, l: 48};
+
+  function draw() {
+    const G = graphs[current];
+    const st = calcStats(G.pts);
+    const xMin = -2.2, xMax = 2.2;
+    const ys = G.pts.map(p => p.y);
+    const yMin = Math.min(...ys) - 0.8, yMax = Math.max(...ys) + 0.8;
+    const sx = x => pad.l + (x - xMin) / (xMax - xMin) * (W - pad.l - pad.r);
+    const sy = y => H - pad.b - (y - yMin) / (yMax - yMin) * (H - pad.t - pad.b);
+
+    let out = "";
+    out += `<text x="${W/2}" y="20" text-anchor="middle" font-size="14" font-weight="700" fill="#181A1D">${G.title}${revealed ? " — Pearson r = " + st.r.toFixed(2) : ""}</text>`;
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-10}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">Predictor (X)</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">Outcome (Y)</text>`;
+
+    // Points
+    G.pts.forEach(p => {
+      out += `<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="4.2" fill="#334155" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="1"/>`;
+    });
+
+    // If revealed, show linear fit (red) and true curve for (c) (dashed blue)
+    if (revealed) {
+      const y0 = st.b0 + st.b1 * xMin, y1 = st.b0 + st.b1 * xMax;
+      out += `<line x1="${sx(xMin)}" y1="${sy(y0)}" x2="${sx(xMax)}" y2="${sy(y1)}" stroke="#BA0C2F" stroke-width="2.6"/>`;
+      if (G.curve) {
+        let d = "";
+        for (let i = 0; i <= 60; i++) {
+          const xv = -2.0 + (4.0 * i) / 60;
+          const yv = 1.2 * xv * xv - 1.6;
+          d += (i === 0 ? "M" : "L") + sx(xv).toFixed(1) + "," + sy(yv).toFixed(1) + " ";
+        }
+        out += `<path d="${d}" fill="none" stroke="#1D4ED8" stroke-width="2.6" stroke-dasharray="6,4"/>`;
+        out += `<text x="${sx(1.15)}" y="${sy(3.1)}" font-size="11.5" font-weight="700" fill="#1D4ED8">True Nonlinear Curve</text>`;
+        out += `<text x="${sx(-1.95)}" y="${sy(st.b0) - 8}" font-size="11.5" font-weight="700" fill="#BA0C2F">Linear OLS Fit (r ≈ ${st.r.toFixed(2)})</text>`;
+      }
+    }
+    svg.innerHTML = out;
+  }
+
+  function selectGraph(k) {
+    current = k;
+    revealed = false;
+    ["a","b","c","d"].forEach(id => {
+      const btn = document.getElementById("ac-btn-" + id);
+      btn.className = id === k ? "ols-btn" : "ols-btn secondary";
+    });
+    document.querySelectorAll('input[name="ac-q1"], input[name="ac-q2"]').forEach(el => el.checked = false);
+    const fb = document.getElementById("ac-feedback");
+    fb.innerHTML = "Select Yes/No for both questions, then click <strong>Check Answers &amp; Show Fit</strong>.";
+    fb.style.borderLeftColor = "#334155";
+    draw();
+  }
+
+  document.getElementById("ac-check").addEventListener("click", () => {
+    const G = graphs[current];
+    const st = calcStats(G.pts);
+    const a1 = (document.querySelector('input[name="ac-q1"]:checked') || {}).value;
+    const a2 = (document.querySelector('input[name="ac-q2"]:checked') || {}).value;
+    revealed = true;
+    draw();
+    const fb = document.getElementById("ac-feedback");
+    const ok1 = a1 === G.q1;
+    const ok2 = a2 === G.q2;
+    let status = "";
+    if (!a1 || !a2) {
+      status = `<strong>Revealed (r = ${st.r.toFixed(2)}):</strong> Q1 = <strong>${G.q1.toUpperCase()}</strong>, Q2 = <strong>${G.q2.toUpperCase()}</strong>.<br/>`;
+      fb.style.borderLeftColor = "#1D4ED8";
+    } else if (ok1 && ok2) {
+      status = `<strong style="color:#15803D;">Both correct! (r = ${st.r.toFixed(2)})</strong><br/>`;
+      fb.style.borderLeftColor = "#15803D";
+    } else {
+      status = `<strong style="color:#BA0C2F;">Check the distinction (r = ${st.r.toFixed(2)}):</strong> Q1 = <strong>${G.q1.toUpperCase()}</strong>, Q2 = <strong>${G.q2.toUpperCase()}</strong>.<br/>`;
+      fb.style.borderLeftColor = "#BA0C2F";
+    }
+    fb.innerHTML = status + G.explain;
+  });
+
+  ["a","b","c","d"].forEach(k => {
+    document.getElementById("ac-btn-" + k).addEventListener("click", () => selectGraph(k));
+  });
+  selectGraph("a");
+})();
+</script>
+```
+
+---
+
+## Example: Poverty vs. HS Graduate Rate
+
+:::: {.columns}
+::: {.column width="58%"}
+```{r pov-overview, fig.width=6.4, fig.height=4.5, dpi=150}
+ggplot(states, aes(x = hs_grad, y = poverty)) +
+  geom_point(color = "#334155", size = 2.6, alpha = 0.8) +
+  labs(
+    x = "% HS grad",
+    y = "% in poverty",
+    subtitle = "50 US states & DC (poverty = income below $23,050 for a family of 4)"
+  ) +
+  theme_minimal(base_size = 12)
+```
+:::
+
+::: {.column width="42%"}
+::: {.incremental}
+- **Response variable?**  
+  $\rightarrow$ `% in poverty`
+- **Explanatory variable?**  
+  $\rightarrow$ `% HS grad`
+- **Relationship?**  
+  $\rightarrow$ **Linear, negative, moderately strong** ($R = -0.75$)
+:::
+:::
+::::
+
+---
+
+## Uses of Linear Regression Analysis
+
+Regression analysis serves **3 major purposes** (which frequently overlap in practice):
+
+1. **Description**
+2. **Prediction**
+3. **Control** $\longrightarrow$ *ceteris paribus* ("holding other factors constant")
+
+::: {.slide-note}
+**Important Social Work Caution:**  
+OLS regression carries strict assumptions that **most often fail in real life**. In our field, simple linear models rarely work cleanly on their own for reasons we will examine in Week 6 (*Diagnostics & Assumptions*)—yet understanding OLS is essential because nearly every advanced model builds on it.
+:::
+
+---
+
+## What Is Simple Linear Regression (SLR)?
+
+- Simple regression analysis estimates the relationship between two variables: a **dependent variable ($Y$)** and an **independent variable ($X$)**.
+- The **dependent variable ($Y$)** is the outcome we want to explain or predict.
+- SLR estimates a **linear equation** that predicts $Y$ based on values of $X$.
+
+```{=html}
+<div style="display:flex; align-items:center; justify-content:center; gap:24px; margin:24px 0;">
+  <div style="background:#F8FAFC; border:2px solid #334155; border-radius:8px; padding:14px 32px; font-weight:700; font-size:1.1em;">X (Predictor)</div>
+  <div style="font-size:1.8em; font-weight:700; color:#BA0C2F;">&rarr;</div>
+  <div style="background:#FFF9FA; border:2px solid #BA0C2F; border-radius:8px; padding:14px 32px; font-weight:700; font-size:1.1em;">Y (Outcome)</div>
+</div>
+```
+
+::: {.slide-note-slate}
+*While various non-linear forms may be used, linear models are the most common—and can also be the most misleading when applied blindly without checking assumptions.*
+:::
+
+---
+
+## Linear Regression — Terminology
+
+:::: {.columns}
+::: {.column width="50%"}
+### Outcome, $Y$
+- Dependent variable
+- Response variable
+- **MUST be continuous** (e.g., height, weight, % poverty, trauma T-score)
+- *Discussion:* Is a variable measured using a Likert score continuous?
+:::
+
+::: {.column width="50%"}
+### Explanatory Variable (Predictor), $X$
+- Independent variable
+- Covariate
+- Can be **continuous or categorical** (e.g., age, has PTSD, gender)
+:::
+::::
+
+---
+
+## What Is SLR Useful For?
+
+- **Predicting outcomes** *(e.g., predicting housing cost from square footage, or poverty from graduation rates)*
+- **Understanding relationships** *(e.g., study hours and test scores; ACEs and mental health days)*
+- **Quantifying the impact** of one variable on another in meaningful units
+- **Building a foundation** for Multiple Regression, Logistic Regression, Mediation, Moderation, and Machine Learning
+
+---
+
+## Functional Form: From Algebra to Regression
+
+Linear regression is an extension of the straight-line equation from algebra:
+
+$$Y = b + mX$$
+
+- **$Y$** = dependent variable
+- **$X$** = independent variable
+- **$b$** = Y-intercept (value of $Y$ when $X = 0$)
+- **$m$** = slope of the line ($\text{Rise} / \text{Run}$)
+
+---
+
+## Functional Form: Housing Size vs. House Cost
+
+:::: {.columns}
+::: {.column width="55%"}
+$$\text{House cost} = \$25{,}000 + 75(\text{Size in sq. ft.})$$
+
+| Housing Size | Predicted House Cost |
+|---|---|
+| 0 sq. ft. | \$25,000 |
+| 1,000 sq. ft. | \$100,000 |
+| 2,500 sq. ft. | \$212,500 |
+
+- Every extra square foot adds about **\$75** to the predicted price.
+- A house that is **100 sq. ft. larger** is predicted to cost about **\$7,500 more** than a smaller, otherwise similar house.
+- *Question:* What is the expected value when size is 0 sq. ft.? Is that realistic?
+:::
+
+::: {.column width="45%"}
+```{r house-det, fig.width=5.4, fig.height=4.3, dpi=150}
+hx <- c(0, 1000, 2000, 2500)
+hy <- (25000 + 75 * hx) / 1000
+ggplot(tibble(size = hx, cost = hy), aes(size, cost)) +
+  geom_line(color = "#BA0C2F", linewidth = 1.2) +
+  geom_point(color = "#181A1D", size = 3.2) +
+  geom_text(aes(label = paste0("$", cost, "k")), vjust = -1.0, size = 3.6, fontface = "bold") +
+  coord_cartesian(ylim = c(0, 245)) +
+  labs(title = "Deterministic Component", x = "House Size (sq. ft.)", y = "House Cost ($ Thousands)") +
+  theme_minimal(base_size = 12)
+```
+:::
+::::
+
+---
+
+## Evaluating a "Typical" House Price
+
+$$\text{House cost} = \$25{,}000 + 75(\text{Size in sq. ft.})$$
+
+::: {.slide-note}
+**Key Principle:** A "typical" house price comes from evaluating the regression equation at a **typical (average) value of the predictor**, *not* from the intercept!
+:::
+
+- If the average house in the dataset is **2,000 square feet**, then the predicted price of a typical house is:
+
+$$\widehat{\text{House cost}} = \$25{,}000 + 75(2{,}000) = \$25{,}000 + \$150{,}000 = \mathbf{\$175{,}000}$$
+
+---
+
+## Adding the Probabilistic (Random) Component
+
+:::: {.columns}
+::: {.column width="54%"}
+$$\text{House cost} = 25{,}000 + 75(\text{Size}) + e$$
+
+- Real house costs **vary even among same-sized houses!**
+- Because costs vary unpredictably around the line, we add a **random error component ($e$)**.
+- **Discussion:** *What types of variables might be part of the error term $e$?*  
+  *(Neighborhood, historical redlining, school district, lot condition, local housing policy...)*
+:::
+
+::: {.column width="46%"}
+```{r house-prob, fig.width=5.4, fig.height=4.3, dpi=150}
+set.seed(12)
+hx <- seq(800, 3000, length.out = 28)
+hy <- 25000 + 75 * hx + rnorm(28, 0, 22000)
+ggplot(tibble(size = hx, cost = hy / 1000), aes(size, cost)) +
+  geom_point(color = "#334155", size = 2.4, alpha = 0.8) +
+  geom_abline(intercept = 25, slope = 0.075, color = "#BA0C2F", linewidth = 1.15) +
+  labs(title = "Deterministic Line + Random Error (e)", x = "House Size (sq. ft.)", y = "House Cost ($ Thousands)") +
+  theme_minimal(base_size = 12)
+```
+:::
+::::
+
+---
+
+## A More Realistic Example: Predicting Poverty in Georgia
+
+The linear model for predicting poverty from high school graduation rate across the U.S. is:
+
+$$\widehat{\text{\% in poverty}} = 64.78 - 0.62 \times (\text{\% HS grad})$$
+
+- The high school graduation rate in **Georgia** is **85.1%**.
+- What poverty level does the model predict for Georgia?
+
+$$64.78 - 0.62 \times 85.1 = \mathbf{12.018\%}$$
+
+---
+
+## Eyeballing the Best-Fitting Line
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Click each candidate line <strong>(a)–(d)</strong> to inspect its vertical residuals and Sum of Squared Errors (SSE) on the 50 states + DC.
+</p>
+
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:1.05em; border-bottom:1px solid #E2E8F0; padding-bottom:6px; margin-bottom:8px;">
+      Select a Candidate Line
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button class="ols-btn" id="eb-a" type="button" style="background:#BA0C2F;">Line (a)</button>
+      <button class="ols-btn" id="eb-b" type="button" style="background:#64748B;">Line (b)</button>
+      <button class="ols-btn" id="eb-c" type="button" style="background:#1D4ED8;">Line (c)</button>
+      <button class="ols-btn" id="eb-d" type="button" style="background:#15803D;">Line (d)</button>
+    </div>
+    <div style="margin-top:8px;">
+      <button class="ols-btn secondary" id="eb-all" type="button" style="width:100%;">Show All 4 Lines</button>
+    </div>
+
+    <div class="ols-metrics" style="margin-top:12px;">
+      <div class="ols-metric" style="grid-column:1 / -1;">
+        <div class="m-lbl">Selected Line</div>
+        <div class="m-val" id="eb-eq" style="font-size:1.0em;">All 4 Candidate Lines</div>
+      </div>
+      <div class="ols-metric" style="grid-column:1 / -1;">
+        <div class="m-lbl">Sum of Squared Errors (SSE)</div>
+        <div class="m-val" id="eb-sse" style="color:#BA0C2F;">Click (a)–(d) to check</div>
+      </div>
+    </div>
+
+    <div id="eb-note" style="margin-top:10px; padding:8px 10px; background:#FFFFFF; border-left:4px solid #334155; border-radius:0 5px 5px 0; font-size:0.92em; color:#2D3748; line-height:1.35;">
+      Which line best fits the linear relationship between % in poverty and % HS grad? Click a button above to test each option.
+    </div>
+  </div>
+
+  <div class="ols-svg-wrap">
+    <svg id="eb-svg" viewBox="0 0 680 410" style="width:100%; height:auto; display:block;"></svg>
+  </div>
+</div>
+```
+
+```{r eyeball-script, results='asis'}
+cat(sprintf('
+<script>
+(function() {
+  const pts = %s;
+  const lines = {
+    a: { label: "Line (a): ŷ = 64.78 − 0.62x", b0: %s, b1: %s, color: "#BA0C2F", dash: "",
+         note: "Best fit! Passes through the center of the data and achieves the smallest possible SSE (OLS line)." },
+    b: { label: "Line (b): ŷ = 11.35 + 0.00x", b0: 11.35, b1: 0.00, color: "#64748B", dash: "6,4",
+         note: "Flat mean line (slope = 0): ignores HS graduation rate completely, leaving large errors at both ends." },
+    c: { label: "Line (c): ŷ = 88.00 − 0.90x", b0: 88.00, b1: -0.90, color: "#1D4ED8", dash: "3,3",
+         note: "Too steep: over-predicts poverty in low-graduation states and under-predicts in high-graduation states." },
+    d: { label: "Line (d): ŷ = −20.00 + 0.36x", b0: -20.00, b1: 0.36, color: "#15803D", dash: "8,3,2,3",
+         note: "Wrong direction (positive slope): predicts higher poverty when graduation rates rise, creating massive residuals." }
+  };
+
+  const svg = document.getElementById("eb-svg");
+  const W = 680, H = 410, pad = {t: 20, r: 22, b: 48, l: 56};
+  const xMin = 76, xMax = 94, yMin = 4, yMax = 20;
+  const sx = x => pad.l + (x - xMin) / (xMax - xMin) * (W - pad.l - pad.r);
+  const sy = y => H - pad.b - (y - yMin) / (yMax - yMin) * (H - pad.t - pad.b);
+  const calcSSE = (b0, b1) => pts.reduce((acc, p) => acc + Math.pow(p.y - (b0 + b1 * p.x), 2), 0);
+
+  function draw(selected) {
+    let out = "";
+    for (let y = 6; y <= 18; y += 2) {
+      out += `<line x1="${pad.l}" y1="${sy(y)}" x2="${W-pad.r}" y2="${sy(y)}" stroke="#E2E8F0" stroke-width="1"/>`;
+      out += `<text x="${pad.l-8}" y="${sy(y)+4}" text-anchor="end" font-size="11" fill="#64748B">${y}%%</text>`;
+    }
+    for (let x = 78; x <= 92; x += 2) {
+      out += `<line x1="${sx(x)}" y1="${pad.t}" x2="${sx(x)}" y2="${H-pad.b}" stroke="#F1F5F9" stroke-width="1"/>`;
+      out += `<text x="${sx(x)}" y="${H-pad.b+17}" text-anchor="middle" font-size="11" fill="#64748B">${x}%%</text>`;
+    }
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-10}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">%% HS Graduates (X)</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">%% in Poverty (Y)</text>`;
+
+    // Residual sticks for selected single line
+    if (selected && lines[selected]) {
+      const L = lines[selected];
+      pts.forEach(p => {
+        const yHat = L.b0 + L.b1 * p.x;
+        out += `<line x1="${sx(p.x)}" y1="${sy(p.y)}" x2="${sx(p.x)}" y2="${sy(yHat)}" stroke="${L.color}" stroke-opacity="0.55" stroke-width="1.3" stroke-dasharray="3,2"/>`;
+      });
+    }
+
+    // Draw candidate lines
+    Object.keys(lines).forEach(k => {
+      const L = lines[k];
+      const active = !selected || selected === k;
+      const op = active ? 1.0 : 0.18;
+      const sw = selected === k ? 3.2 : 2.1;
+      const y0 = L.b0 + L.b1 * xMin;
+      const y1 = L.b0 + L.b1 * xMax;
+      out += `<line x1="${sx(xMin)}" y1="${sy(y0)}" x2="${sx(xMax)}" y2="${sy(y1)}" stroke="${L.color}" stroke-opacity="${op}" stroke-width="${sw}" stroke-dasharray="${L.dash}"/>`;
+      const lx = k === "c" ? 78.5 : 92.5;
+      const ly = Math.max(5.2, Math.min(18.8, L.b0 + L.b1 * lx));
+      out += `<text x="${sx(lx)}" y="${sy(ly) - 6}" font-size="13" font-weight="700" fill="${L.color}" fill-opacity="${op}">(${k})</text>`;
+    });
+
+    // Data points
+    pts.forEach(p => {
+      out += `<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="4.0" fill="#1E242B" stroke="#FFFFFF" stroke-width="1.1"><title>${p.state}: HS=${p.x}%%, Poverty=${p.y}%%</title></circle>`;
+    });
+    svg.innerHTML = out;
+
+    const eqEl = document.getElementById("eb-eq");
+    const sseEl = document.getElementById("eb-sse");
+    const noteEl = document.getElementById("eb-note");
+    if (selected && lines[selected]) {
+      const L = lines[selected];
+      const sse = calcSSE(L.b0, L.b1);
+      eqEl.textContent = L.label;
+      sseEl.textContent = sse.toFixed(1);
+      sseEl.style.color = selected === "a" ? "#15803D" : "#BA0C2F";
+      noteEl.textContent = L.note;
+      noteEl.style.borderLeftColor = L.color;
+    } else {
+      eqEl.textContent = "All 4 Candidate Lines";
+      sseEl.textContent = "Click (a)–(d) to check";
+      sseEl.style.color = "#334155";
+      noteEl.textContent = "Which line best fits the linear relationship between %% in poverty and %% HS grad? Click a button above to test each option.";
+      noteEl.style.borderLeftColor = "#334155";
+    }
+  }
+
+  ["a","b","c","d"].forEach(k => {
+    document.getElementById("eb-" + k).addEventListener("click", () => draw(k));
+  });
+  document.getElementById("eb-all").addEventListener("click", () => draw(null));
+  draw(null);
+})();
+</script>
+', states_json, st_b0, st_b1))
+```
+
+---
+
+## Residuals: `Data = Fit + Residual`
+
+:::: {.columns}
+::: {.column width="62%"}
+```{r dc-ri-resid, fig.width=6.8, fig.height=4.6, dpi=150}
+hl <- states %>% filter(state %in% c("District of Columbia", "Rhode Island"))
+
+ggplot(states, aes(x = hs_grad, y = poverty)) +
+  geom_segment(aes(xend = hs_grad, yend = fit), color = "#CBD5E1", linewidth = 0.65) +
+  geom_segment(data = hl, aes(xend = hs_grad, yend = fit), color = "#BA0C2F", linewidth = 1.25, linetype = "dashed") +
+  geom_point(color = "#475569", size = 2.3, alpha = 0.8) +
+  geom_smooth(method = "lm", se = FALSE, color = "#181A1D", linewidth = 1.1) +
+  geom_point(data = hl, color = "#BA0C2F", size = 3.6) +
+  annotate("text", x = hl$hs_grad[hl$state == "District of Columbia"] - 0.5,
+           y = hl$poverty[hl$state == "District of Columbia"] + 0.3,
+           label = "DC (+5.44)", color = "#BA0C2F", fontface = "bold", hjust = 1, size = 4.2) +
+  annotate("text", x = hl$hs_grad[hl$state == "Rhode Island"] - 0.5,
+           y = hl$poverty[hl$state == "Rhode Island"] - 0.5,
+           label = "RI (−4.16)", color = "#BA0C2F", fontface = "bold", hjust = 1, size = 4.2) +
+  labs(x = "% HS grad", y = "% in poverty", title = "Residuals = Observed (y) − Predicted (ŷ)") +
+  theme_minimal(base_size = 12)
+```
+:::
+
+::: {.column width="38%"}
+Residuals are the **leftovers** from the model fit: $e_i = y_i - \hat{y}_i$.
+
+::: {.incremental}
+- **DC ($+5.44$):** % living in poverty in DC is **5.44% more** than predicted.
+- **Rhode Island ($-4.16$):** % living in poverty in RI is **4.16% less** than predicted.
+:::
+:::
+::::
+
+---
+
+## Formal Statement of the Model & Rise over Run
+
+$$y_i = \beta_0 + \beta_1 x_i + \varepsilon_i$$
+
+- The population parameters **$\beta_0$** and **$\beta_1$** are unknown; we estimate them from sample data as **$b_0$** and **$b_1$**.
+- **$\beta_0$** is the intercept of $Y$ (expected value when $X = 0$).
+- **$\beta_1$** is the **slope = Rise / Run** $= \Delta \hat{y} / \Delta x$ — the expected change in $Y$ per **1-unit increase** in $X$ *(which depends on how $X$ is measured!)*.
+- **$\varepsilon_i$** is the error term capturing everything not explained by $X$.
+
+---
+
+## An Objective Measure for Finding the Best Line
+
+We want a line that produces **small residuals**. Two possible criteria:
+
+1. **Option 1:** Minimize the sum of absolute residuals: $|e_1| + |e_2| + \cdots + |e_n|$
+2. **Option 2 (Least Squares):** Minimize the **sum of squared residuals**: $e_1^2 + e_2^2 + \cdots + e_n^2$
+
+::: {.slide-note}
+**Why Least Squares?**
+1. The objective function is **smooth and differentiable** (exact mathematical solution).
+2. If errors are normally distributed, OLS estimators are **BLUE** (*Best Linear Unbiased Estimators*).
+3. Squaring errors means **larger errors are more heavily penalized**. *(See `Handout SSE.docx`)*
+:::
+
+---
+
+## Interactive Dashboard: Fit the OLS Line (50 States + DC)
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Drag <strong>Intercept (b<sub>0</sub>)</strong> and <strong>Slope (b<sub>1</sub>)</strong> on the real 50-state + DC poverty data to minimize <strong>SSE (&Sigma;e<sup>2</sup>)</strong>, then click <em>Snap to OLS Best Fit</em>.
+</p>
+
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:1.05em; border-bottom:1px solid #E2E8F0; padding-bottom:6px;">
+      Line: <span id="ols-eq" style="color:#BA0C2F;">ŷ = 50.00 &minus; 0.45x</span>
+    </div>
+
+    <label for="sl-b0"><span>Intercept (b<sub>0</sub>)</span><span id="val-b0">50.0</span></label>
+    <input id="sl-b0" type="range" min="20" max="90" step="0.5" value="50" />
+
+    <label for="sl-b1"><span>Slope (b<sub>1</sub>)</span><span id="val-b1">-0.45</span></label>
+    <input id="sl-b1" type="range" min="-1.0" max="0.0" step="0.02" value="-0.45" />
+
+    <div style="margin-top:10px; display:flex; gap:12px; align-items:center;">
+      <label style="margin:0; font-weight:500; gap:5px; cursor:pointer;">
+        <input id="chk-resid" type="checkbox" checked /> Show Residuals
+      </label>
+      <label style="margin:0; font-weight:500; gap:5px; cursor:pointer;">
+        <input id="chk-sq" type="checkbox" /> Squared Boxes
+      </label>
+    </div>
+
+    <div class="ols-metrics">
+      <div class="ols-metric">
+        <div class="m-lbl">Your SSE (&Sigma;e<sup>2</sup>)</div>
+        <div class="m-val" id="m-sse" style="color:#BA0C2F;">&mdash;</div>
+      </div>
+      <div class="ols-metric">
+        <div class="m-lbl">Best OLS SSE</div>
+        <div class="m-val" id="m-best">&mdash;</div>
+      </div>
+      <div class="ols-metric">
+        <div class="m-lbl">RMSE</div>
+        <div class="m-val" id="m-rmse">&mdash;</div>
+      </div>
+      <div class="ols-metric">
+        <div class="m-lbl">Gap vs. OLS</div>
+        <div class="m-val" id="m-gap">&mdash;</div>
+      </div>
+    </div>
+
+    <div class="ols-btn-row">
+      <button class="ols-btn" id="btn-snap" type="button">Snap to OLS Best Fit</button>
+      <button class="ols-btn secondary" id="btn-reset" type="button">Reset</button>
+    </div>
+  </div>
+
+  <div class="ols-svg-wrap">
+    <svg id="ols-svg" viewBox="0 0 680 410" style="width:100%; height:auto; display:block;"></svg>
+  </div>
+</div>
+```
+
+```{r dash-script, results='asis'}
+cat(sprintf('
+<script>
+(function() {
+  const pts = %s;
+  const olsB0 = %s;
+  const olsB1 = %s;
+
+  const svg = document.getElementById("ols-svg");
+  const slB0 = document.getElementById("sl-b0");
+  const slB1 = document.getElementById("sl-b1");
+  const chkR = document.getElementById("chk-resid");
+  const chkS = document.getElementById("chk-sq");
+
+  const W = 680, H = 410, pad = {t: 20, r: 22, b: 48, l: 56};
+  const xMin = 76, xMax = 94, yMin = 4, yMax = 20;
+
+  const sx = x => pad.l + (x - xMin) / (xMax - xMin) * (W - pad.l - pad.r);
+  const sy = y => H - pad.b - (y - yMin) / (yMax - yMin) * (H - pad.t - pad.b);
+
+  const calcSSE = (b0, b1) => pts.reduce((acc, p) => acc + Math.pow(p.y - (b0 + b1 * p.x), 2), 0);
+  const bestSSE = calcSSE(olsB0, olsB1);
+  document.getElementById("m-best").textContent = bestSSE.toFixed(1);
+
+  function render() {
+    const b0 = parseFloat(slB0.value);
+    const b1 = parseFloat(slB1.value);
+    document.getElementById("val-b0").textContent = b0.toFixed(1);
+    document.getElementById("val-b1").textContent = b1.toFixed(2);
+    document.getElementById("ols-eq").textContent = "ŷ = " + b0.toFixed(2) + " - " + Math.abs(b1).toFixed(2) + "x";
+
+    const sse = calcSSE(b0, b1);
+    const rmse = Math.sqrt(sse / pts.length);
+    const gap = Math.max(0, sse - bestSSE);
+    document.getElementById("m-sse").textContent = sse.toFixed(1);
+    document.getElementById("m-rmse").textContent = rmse.toFixed(2) + "%%";
+    document.getElementById("m-gap").textContent = gap < 0.5 ? "Optimal!" : "+" + gap.toFixed(1);
+    document.getElementById("m-gap").style.color = gap < 0.5 ? "#15803D" : "#BA0C2F";
+
+    let out = "";
+    for (let y = 6; y <= 18; y += 2) {
+      out += `<line x1="${pad.l}" y1="${sy(y)}" x2="${W-pad.r}" y2="${sy(y)}" stroke="#E2E8F0" stroke-width="1"/>`;
+      out += `<text x="${pad.l-8}" y="${sy(y)+4}" text-anchor="end" font-size="11" fill="#64748B">${y}%%</text>`;
+    }
+    for (let x = 78; x <= 92; x += 2) {
+      out += `<line x1="${sx(x)}" y1="${pad.t}" x2="${sx(x)}" y2="${H-pad.b}" stroke="#F1F5F9" stroke-width="1"/>`;
+      out += `<text x="${sx(x)}" y="${H-pad.b+17}" text-anchor="middle" font-size="11" fill="#64748B">${x}%%</text>`;
+    }
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-10}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">%% HS Graduates (X)</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">%% Living in Poverty (Y)</text>`;
+
+    if (chkS.checked) {
+      pts.forEach(p => {
+        const yHat = b0 + b1 * p.x;
+        const px = sx(p.x), py = sy(p.y), pf = sy(yHat);
+        const h = Math.abs(py - pf);
+        out += `<rect x="${px}" y="${Math.min(py, pf)}" width="${h}" height="${h}" fill="#BA0C2F" fill-opacity="0.09" stroke="#BA0C2F" stroke-opacity="0.35" stroke-width="0.8"/>`;
+      });
+    }
+    if (chkR.checked) {
+      pts.forEach(p => {
+        const yHat = b0 + b1 * p.x;
+        out += `<line x1="${sx(p.x)}" y1="${sy(p.y)}" x2="${sx(p.x)}" y2="${sy(yHat)}" stroke="#BA0C2F" stroke-width="1.2" stroke-dasharray="3,2"/>`;
+      });
+    }
+    const y0 = b0 + b1 * xMin, y1 = b0 + b1 * xMax;
+    out += `<line x1="${sx(xMin)}" y1="${sy(y0)}" x2="${sx(xMax)}" y2="${sy(y1)}" stroke="#181A1D" stroke-width="2.6"/>`;
+    pts.forEach(p => {
+      out += `<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="4.2" fill="#1E242B" stroke="#FFFFFF" stroke-width="1.1"><title>${p.state}: HS=${p.x}%%, Poverty=${p.y}%%</title></circle>`;
+    });
+    svg.innerHTML = out;
+  }
+
+  slB0.addEventListener("input", render);
+  slB1.addEventListener("input", render);
+  chkR.addEventListener("change", render);
+  chkS.addEventListener("change", render);
+  document.getElementById("btn-snap").addEventListener("click", () => {
+    slB0.value = olsB0; slB1.value = olsB1; render();
+  });
+  document.getElementById("btn-reset").addEventListener("click", () => {
+    slB0.value = 50; slB1.value = -0.45; render();
+  });
+  render();
+})();
+</script>
+', states_json, st_b0, st_b1))
+```
+
+---
+
+## Interpretation of Slope and Intercept (and Slope = 0)
+
+:::: {.columns}
+::: {.column width="56%"}
+- **Intercept ($b_0$):** When $x = 0$, $y$ is expected to equal the intercept.
+- **Slope ($b_1$):** For each 1-unit increase in $x$, $y$ is expected to increase/decrease **on average** by the slope.
+- **When Slope $= 0$:** Every $X$ value gives the exact same predicted $\hat{y}$ — there is **no linear relationship** between $X$ and $Y$.
+
+::: {.slide-note}
+**Note:** These statements are **not causal**, unless the study is a randomized controlled experiment.
+:::
+:::
+
+::: {.column width="44%"}
+```{r slope-zero, fig.width=5.2, fig.height=4.0, dpi=150}
+set.seed(7)
+zdf <- tibble(x = runif(45, 1, 10), y = rnorm(45, 12, 2.5))
+ggplot(zdf, aes(x, y)) +
+  geom_point(color = "#334155", alpha = 0.75, size = 2.2) +
+  geom_hline(yintercept = mean(zdf$y), color = "#BA0C2F", linewidth = 1.2) +
+  labs(title = "Slope = 0 (No Linear Relationship)", x = "X", y = "Y") +
+  theme_minimal(base_size = 12)
+```
+:::
+::::
+
+---
+
+## The Estimated Coefficients (Intuition)
+
+| Step | Formula | Intuition |
+|---|---|---|
+| **1. Pearson Correlation** | $R = \dfrac{\text{cov}(X,Y)}{s_x s_y}$ | Standardizes covariance so it is unitless and lies between $-1$ and $+1$. |
+| **2. Solve for Covariance** | $\text{cov}(X,Y) = R \cdot s_x \cdot s_y$ | Re-expresses joint variability in terms of correlation and the spreads of $X$ and $Y$. |
+| **3. Substitute into $b_1$** | $b_1 = \dfrac{\text{cov}(X,Y)}{s_x^2} = \dfrac{R \cdot s_x \cdot s_y}{s_x^2}$ | Shows the regression slope depends on correlation and variability in both variables. |
+| **4. Cancel one $s_x$** | **$b_1 = R \cdot \dfrac{s_y}{s_x}$** | **Slope = (correlation between $X$ and $Y$) $\times$ (spread of $Y$ / spread of $X$).** |
+| **5. Solve for Intercept** | **$b_0 = \bar{y} - b_1 \bar{x}$** | Ensures the least squares line passes directly through $(\bar{x}, \bar{y})$. |
+
+---
+
+## Calculating Slope & Intercept in Context
+
+Given the 51-state summary statistics:
+
+| Variable | Mean | SD | Correlation |
+|---|---|---|---|
+| **% HS grad ($x$)** | $\bar{x} = 86.01$ | $s_x = 3.73$ | $R = -0.75$ |
+| **% in poverty ($y$)** | $\bar{y} = 11.35$ | $s_y = 3.10$ | |
+
+- **Slope:** $b_1 = \dfrac{s_y}{s_x} \times R = \dfrac{3.10}{3.73} \times (-0.75) = \mathbf{-0.62}$  
+  *For each additional percentage point in HS graduate rate, we expect % living in poverty to be **lower on average by 0.62 percentage points**.*
+- **Intercept:** $b_0 = \bar{y} - b_1 \bar{x} = 11.35 - (-0.62)(86.01) = \mathbf{64.68}$  
+  $$\widehat{\text{\% in poverty}} = 64.68 - 0.62 \times (\text{\% HS grad})$$
+
+---
+
+## Concept Check: Interpreting the Intercept
+
+```{=html}
+<div class="concept-check">
+  <p><strong>Which of the following is the correct interpretation of the intercept (64.68)?</strong></p>
+  <ol type="a">
+    <li>For each % point increase in HS graduate rate, % living in poverty is expected to increase on average by 64.68%.</li>
+    <li>For each % point decrease in HS graduate rate, % living in poverty is expected to increase on average by 64.68%.</li>
+    <li>Having no HS graduates leads to 64.68% of residents living below the poverty line.</li>
+    <li>States with no HS graduates are expected on average to have 64.68% of residents living below the poverty line.</li>
+    <li>In states with no HS graduates % living in poverty is expected to increase on average by 64.68%.</li>
+  </ol>
+  <details>
+    <summary>Reveal Answer</summary>
+    <div class="answer-box">
+      <strong>(d)</strong> is correct! Notice it avoids causal language ("leads to") and describes an expected level (not a change/increase) when X = 0.
+    </div>
+  </details>
+</div>
+```
+
+---
+
+## More on the Intercept & Extrapolation
+
+:::: {.columns}
+::: {.column width="54%"}
+```{r extrap-plot, fig.width=6.0, fig.height=4.4, dpi=150}
+ggplot(states, aes(x = hs_grad, y = poverty)) +
+  geom_point(color = "#334155", size = 2.0, alpha = 0.8) +
+  geom_abline(intercept = coef(mod_st)[1], slope = coef(mod_st)[2], color = "#BA0C2F", linewidth = 1.0, linetype = "dashed") +
+  annotate("point", x = 0, y = coef(mod_st)[1], color = "#BA0C2F", size = 3.5) +
+  annotate("text", x = 4, y = 66, label = "Intercept = 64.78\n(far outside data!)", hjust = 0, color = "#BA0C2F", fontface = "bold", size = 3.6) +
+  coord_cartesian(xlim = c(0, 100), ylim = c(0, 72)) +
+  labs(x = "% HS grad", y = "% in poverty", title = "Extrapolation: Extending Beyond Observed X") +
+  theme_minimal(base_size = 12)
+```
+:::
+
+::: {.column width="46%"}
+- **Prediction:** Plugging a value of $x$ into the linear equation gives $\hat{y}$ *(always accompanied by uncertainty)*.
+- **Extrapolation:** Applying a model estimate to values **outside the range of the original data**.
+- Because **no state has 0% HS graduates**, the intercept ($64.68$) is far from the bulk of the data—making it neither substantively useful nor reliable.
+:::
+::::
+
+---
+
+## Evaluating Model Fit: $R^2$
+
+::: {.incremental}
+- The strength of the fit of a linear model is most commonly evaluated using **$R^2$**.
+- In Simple Linear Regression, **$R^2$** is calculated as the **square of the correlation coefficient** ($R^2 = r^2$).
+- It tells us **what percent of variability in the response variable ($Y$)** is explained by the model.
+- The remainder is explained by **variables not included in the model** or by **inherent randomness** in the data.
+- For our model: **$R^2 = (-0.75)^2 = 0.56$**.
+:::
+
+---
+
+## Concept Check: Interpreting $R^2$
+
+```{=html}
+<div class="concept-check">
+  <p><strong>Which of the below is the correct interpretation of R = &minus;0.75, R<sup>2</sup> = 0.56?</strong></p>
+  <ol type="a">
+    <li>56% of the variability in the % of HS graduates among the 51 states is explained by the model.</li>
+    <li>56% of the variability in the % of residents living in poverty among the 51 states is explained by the model.</li>
+    <li>56% of the time % HS graduates predict % living in poverty correctly.</li>
+    <li>75% of the variability in the % of residents living in poverty among the 51 states is explained by the model.</li>
+  </ol>
+  <details>
+    <summary>Reveal Answer</summary>
+    <div class="answer-box">
+      <strong>(b)</strong> is correct: R<sup>2</sup> always refers to the percentage of variability in the <strong>response variable (Y = % living in poverty)</strong> explained by the model.
+    </div>
+  </details>
+</div>
+```
+
+---
+
+## SLR Mechanics in R (`lm()`)
+
+:::: {.columns}
+::: {.column width="52%"}
+```{r r-lm-states, echo=TRUE}
+# Fit Simple Linear Regression
+mod <- lm(poverty ~ hs_grad, data = states)
+
+# Clean coefficient table
+broom::tidy(mod) %>%
+  knitr::kable(digits = 3)
+```
+
+::: {.slide-note-slate}
+- `Estimate`: $b_0 = 64.781$, $b_1 = -0.621$
+- `p.value`: $< 0.001$
+- `R-squared`: `r round(summary(mod)$r.squared, 3)` (55.8% variance explained)
+:::
+:::
+
+::: {.column width="48%"}
+```{r r-lm-plot, fig.width=5.6, fig.height=4.4, dpi=150}
+ggplot(states, aes(x = hs_grad, y = poverty)) +
+  geom_point(color = "#334155", size = 2.4, alpha = 0.8) +
+  geom_smooth(method = "lm", color = "#BA0C2F", fill = "#FDE8EC", linewidth = 1.1) +
+  labs(title = "lm(poverty ~ hs_grad, data = states)", x = "% HS grad", y = "% in poverty") +
+  theme_minimal(base_size = 12)
+```
+:::
+::::
+
+---
+
+## Local Social Work Extension: Ohio CDC SVI 2022 ($N = 3,152$ Tracts)
+
+:::: {.columns}
+::: {.column width="50%"}
+```{r ohio-lm-bridge, echo=TRUE}
+# Same relationship at the Ohio census tract level
+mod_oh <- lm(EP_POV150 ~ EP_NOHSDP, data = svi)
+broom::tidy(mod_oh) %>%
+  select(term, estimate, std.error, p.value) %>%
+  knitr::kable(digits = 3)
+```
+
+::: {.slide-note}
+Across Ohio's 3,152 census tracts, each +1% increase in adults without a HS diploma predicts **+1.36% higher poverty** ($R = 0.612, R^2 = 0.375$).
+:::
+:::
+
+::: {.column width="50%"}
+```{r ohio-lm-plot, fig.width=5.6, fig.height=4.3, dpi=150}
+ggplot(svi, aes(x = EP_NOHSDP, y = EP_POV150)) +
+  geom_point(alpha = 0.16, color = "#475569", size = 1.2) +
+  geom_smooth(method = "lm", color = "#BA0C2F", fill = "#FDE8EC", linewidth = 1.1) +
+  labs(title = "Ohio Census Tracts (CDC SVI 2022)", x = "% Adults Without HS Diploma", y = "% Below 150% Poverty") +
+  theme_minimal(base_size = 12)
+```
+:::
+::::
+
+---
+
+## Critical Appraisal: Clark et al. (2025)
+
+*Exploring the relationships between self-care and well-being outcomes among child welfare professionals*
+
+| Assumption | Formally Tested? | Evidence in Paper |
+|---|---|---|
+| Normality of outcomes | Partially | Skewness / kurtosis of variables |
+| Normality of residuals | No | Not reported |
+| Linearity | No | Not reported |
+| Homoscedasticity | No | Not reported |
+| Independence | No | No clustering or multilevel |
+| Multicollinearity | No | No VIFs or diagnostics |
+| Functional form | No | Ordinal treated as continuous |
+| Missing data (MCAR) | Yes | Little's test + FIML |
+| Outliers / influence | Vague | Mentioned, not documented |
+
+::: {.slide-note}
+**Next Up:** Practice `lm()` in **[Lab 3: Simple Linear Regression (CDC BRFSS ACEs)](../labs/lab-03-simple-regression.html)**, review `PTSD_foster_care.jasp`, or download the original [`SLR-final.pptx`](SLR_files/SLR-final.pptx).
+:::

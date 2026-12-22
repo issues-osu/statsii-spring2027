@@ -1,0 +1,953 @@
+---
+title: "Regression Mechanics: Dummy Variables, Extensions & CLT"
+subtitle: "SW 8409: Statistics for Social Work Research • Week 6"
+author: "Dr. Gia Elise Barboza-Salerno"
+date: "2027-02-16"
+date-format: "MMMM D, YYYY"
+format:
+  revealjs:
+    theme: [default, ../styles/slides-osu.scss]
+    slide-number: c/t
+    footer: "SW 8409: Statistics for Social Work Research • Dummy Variables, Extensions & CLT (Week 6)"
+    transition: fade
+    transition-speed: fast
+    width: 1280
+    height: 720
+    margin: 0.06
+    code-line-numbers: false
+    highlight-style: github
+    embed-resources: false
+    controls: true
+    progress: true
+    history: true
+    navigation-mode: linear
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup-w6, include=FALSE}
+library(tidyverse)
+library(haven)
+library(knitr)
+library(broom)
+
+adm <- read_sav("../data/admissions.sav") %>%
+  mutate(across(c(HS_rank, SAT_math, alumniYN, distancefromPitt), as.numeric)) %>%
+  drop_na(HS_rank, SAT_math, alumniYN)
+m_adm <- lm(HS_rank ~ SAT_math + alumniYN, data = adm)
+
+nscaw <- read_sav("../data/nscaw.sav") %>%
+  mutate(
+    OOH_fac  = relevel(droplevels(as_factor(OOH)), ref = "No"),
+    race_fac = droplevels(as_factor(CHRACE))
+  ) %>%
+  drop_na(tra1, OOH_fac, ageY, race_fac)
+m_nscaw <- lm(tra1 ~ OOH_fac + ageY + race_fac, data = nscaw)
+
+svi6 <- read_csv("../course-data/svi_2022_ohio_tract.csv", show_col_types = FALSE) %>%
+  filter(RPL_THEMES >= 0, EP_POV150 >= 0, EP_HBURD >= 0,
+         EP_AFAM >= 0, EP_AIAN >= 0, EP_UNINSUR >= 0,
+         EP_UNEMP >= 0, EP_NOHSDP >= 0)
+m6 <- lm(EP_HBURD ~ EP_POV150 + EP_UNEMP + EP_NOHSDP, data = svi6)
+cd6 <- cooks.distance(m6)
+```
+
+## Agenda
+
+- **Research Spotlight (MEPS):** Food Insecurity, Senior Health & Medicare's Buffer Effect *(Katie's Study)*
+- **Part 1 — Categorical Predictors & Dummy Variables:** $k - 1$ coding, reference categories (*Johfre & Freese, 2021*; `acestrans.pdf`), `admissions.sav`, **Interactive Dummy Parallel-Lines & Reference Switcher**, `factor()` / `fastDummies`, and **Annotated R Output (`nscaw.sav`)**
+- **Part 2 — Regression Extensions:** Quadratic Terms ($X^2$) and Interaction Terms ($X_1 \times X_2$)
+- **Part 3 — Central Limit Theorem (CLT), LLN & Confidence Intervals:** CBCL foster care CI, **Interactive Repeated-Sampling CI Coverage Explorer**, `clt_fun.R`, **Interactive CLT & A$AP Rocky Jury Simulator**, Precision vs. Confidence
+- **Part 4 — Annotated Lab 6 Diagnostics (`svi_2022_ohio_tract.csv`)** & Course File Downloads
+
+---
+
+## Research Spotlight: Medical Expenditure Panel Survey (MEPS)
+
+*Katie's Study — Food Insecurity, Aging, and Healthcare Utilization*
+
+- **Goal:** Examine the relationship between **food insecurity** and mental/physical health and healthcare utilization, with a specific focus on the unique burden faced by **older adults (ages 65+)**.
+- **Survey Weights:** Uses complex survey weights (`SDOHWT21F`) and accounts for the **cluster (`VARPSU`)** and **strata (`VARSTR`)** design of the survey.
+- **Population Estimates:** Applying weights shifts results from simple descriptions of 14,000+ respondents to **representative population estimates** for the entire U.S. civilian noninstitutionalized population in 2021.
+
+---
+
+## MEPS Research Questions
+
+1. **Direct Association (Health):** To what extent is food insecurity directly associated with poorer mental and physical health scores, independent of socio-economic and clinical controls?
+2. **Moderation (Age 65+):** Does age (65+) moderate the relationship between food insecurity and health—i.e., is the health *"penalty"* significantly different for seniors?
+3. **Direct Effect (Utilization):** What is the direct effect of food insecurity on the probability/frequency of Emergency Department (ED) visits and total healthcare expenditures?
+4. **Moderation (Buffer Effect):** Does the difference in public health insurance systems (**Medicare** for seniors vs. **Medicaid** for younger adults) moderate the link between food insecurity and ED visits?
+
+---
+
+## MEPS Study Variables
+
+| Category | Variable(s) | Description |
+|---|---|---|
+| **Dependent** | `VPCS42` / `VMCS42` | Physical and Mental Health Component Summary scores |
+| **Dependent** | `ERTOT21` / `TOTEXP21` | Total Emergency Department visits and total healthcare expenditures |
+| **Main Predictors** | `food_insecure` | Binary indicator (combined Worry / No food available) |
+| **Main Predictors** | `older_adult` | Recoded indicator for individuals aged 65+ |
+| **Controls** | `any_chronic_cond` | Aggregated indicator of 8 major conditions (Diabetes, Stroke, etc.) |
+| **Controls** | `poverty_cont` | Continuous poverty level (percentage) |
+| **Controls** | `insurance_type` | Refined: *Private*, *Medicare (65+)*, *Medicaid (<65)*, *Uninsured* |
+
+---
+
+## MEPS Key Results: Health Penalties & Senior Advantage
+
+- **Physical Health (`VPCS42`):** While younger adults lose **2.5 points** due to food insecurity, seniors lose **4.8 points**. Food-insecure seniors report the **lowest physical health** in the study (**41.6**).
+- **Mental Health (`VMCS42`):** Food-secure older adults report the **best mental health** in the study (**54.4**). However, food insecurity wipes out this *"senior advantage"* entirely, dropping them to **48.1**—lower than food-secure younger adults.
+- **ED Utilization:** Health declines are **less likely** to result in an Emergency Department visit among seniors with **Medicare** than among younger adults lacking a comparable safety net.
+
+---
+
+## MEPS Odds Ratios: The Medicare Buffer Effect
+
+| Group | Odds Ratio (OR) | Explanation of Effect Size |
+|---|---|---|
+| **Age < 65** | **1.80×** | Younger adults who are food insecure are **80% more likely** to end up in the ER |
+| **Age ≥ 65** | **1.27×** | Older adults who are food insecure are **27% more likely** to end up in the ER |
+| **Buffer Effect of Medicare** | **0.70×** | Medicare / social safety nets **cut the link** between hunger and the ER by **30%** |
+
+::: {.slide-note}
+**Why this sets up today's lecture:** Notice how this study relies on **dummy variables** (`food_insecure`, `older_adult`, `insurance_type`) and **interaction terms** (`food_insecure × older_adult`)—the exact tools we unpack today!
+:::
+
+---
+
+## MEPS Visualizations
+
+:::: {.columns}
+::: {.column width="50%"}
+![](dummy-media/image1.png){style="max-height:480px; width:100%; object-fit:contain; border-radius:6px; border:1px solid #E2E8F0;"}
+:::
+::: {.column width="50%"}
+![](dummy-media/image2.png){style="max-height:480px; width:100%; object-fit:contain; border-radius:6px; border:1px solid #E2E8F0;"}
+:::
+::::
+
+---
+
+## Advanced Topic: Heterogeneous Variable Types
+
+Regression is not limited to simple straight lines with numeric predictors:
+
+1. **Categorical Variables (Dummy Coding):**
+   - Encode categories as **0 and 1** $\rightarrow$ acts as an **additive correction** (shifts the intercept up or down for each group).
+2. **Polynomial / Quadratic Terms ($X^2$):**
+   - Raise a predictor to a power (create a new variable equal to $x^2$) to fit a **curved** relationship.
+3. **Interaction Terms ($X_1 \times X_2$):**
+   - Effects are not always purely additive—create the product $x_1 x_2$ so the **slope** of one predictor changes across levels of another!
+
+---
+
+## Categorical Variables & Dummy Variables
+
+So far, our regressions have used a **numeric outcome ($Y$)** (e.g., SAT Verbal Score) and **numeric predictors ($X$)** (e.g., SAT Math, ACT, Class Rank). We can include **categorical predictors** with almost no extra work!
+
+- **What is a dummy variable?** A numeric indicator taking only **two values**:
+  - `0` = category **not** present (the **reference / baseline** category)
+  - `1` = category **present**
+- **Example (Gender):** Code `Male = 0`, `Female = 1`. Then the dummy variable equals `1` for females and `0` for males, estimating the average difference in $Y$ between groups.
+
+---
+
+## Models with Dummy Variables: The $k - 1$ Rule
+
+- If a categorical predictor has **$k$ levels** (e.g., Race/Ethnicity, Insurance Type, Region), we include **$k - 1$ dummy variables**.
+- **One category is intentionally left out** as the **baseline (reference) group**, where all $k - 1$ dummy variables equal `0` (absorbed into the intercept $\beta_0$).
+- **Why leave one out?** Including all $k$ dummies causes **perfect multicollinearity** (the *dummy variable trap*): knowing the first $k - 1$ columns completely determines the $k$-th column, making OLS impossible to estimate!
+- **Interpretation:** Each dummy coefficient tells you how much higher or lower that group's mean $Y$ is **relative to the reference group**, holding all other predictors constant.
+
+---
+
+## Interpreting Dummy Variables & Choosing the Reference Group
+
+- Each dummy coefficient is a **linear additive correction** for that category relative to the reference group.
+- **Critical Social Justice Question:** *Who do we put in the reference category?*
+- **Required Reading:** [Johfre & Freese (2021), *Reconsidering the Reference Category*](../static/johfre-freese-2021-reconsidering-the-reference-category.pdf){target="_blank"}
+  - Across *Demography* and *American Sociological Review*, **3 in 4 tables** defaulted to dominant groups (**White** or **Male**) as the reference—subtly reifying dominant groups as *"normal."*
+  - Worse, **half of race tables** and **4 in 5 gender tables** never even stated what the reference category was!
+- **Social Work Application:** In [Barboza-Salerno et al. (`acestrans.pdf`)](../static/acestrans.pdf){target="_blank"}, we intentionally coded **`trans man`** as the reference category to center marginalized comparisons explicitly.
+
+---
+
+## How Dummy Variables Work: Additive Correction Math
+
+Suppose $X_1$ is numeric and $X_2$ is a binary dummy variable (`0` or `1`) with coefficient $\beta_2$:
+
+$$\hat{Y} = \beta_0 + \beta_1 X_1 + \beta_2 X_2$$
+
+This single equation splits into **two parallel lines** (same slope $\beta_1$, shifted intercept):
+
+- **Reference Group ($X_2 = 0$):** $\quad \hat{Y} = \beta_0 + \beta_1 X_1$
+- **Comparison Group ($X_2 = 1$):** $\quad \hat{Y} = (\beta_0 + \beta_2) + \beta_1 X_1$
+
+::: {.slide-note}
+**Why we care:** The "slope" $\beta_2$ for a binary dummy variable is simply the **vertical distance between the two parallel lines** (the difference in intercepts between groups)!
+:::
+
+---
+
+## Worked Example: Admissions Data ([`admissions.sav`](../data/admissions.sav){download=""})
+
+**Task:** Recode family alumni status (`alumniYN`: `0 = No Alumni Family [Ref]`, `1 = Alumni Family`) and predict **HS Class Rank** from **SAT Math** + **Alumni** ($N = 691$).
+
+:::: {.columns}
+::: {.column width="50%"}
+```{r adm-dummy-tbl}
+broom::tidy(m_adm) %>%
+  select(Term = term, `b` = estimate, SE = std.error, t = statistic, p = p.value) %>%
+  knitr::kable(digits = 3)
+```
+
+$$\widehat{\text{Rank}} = 68.891 + 0.007(\text{SAT Math}) - 2.604(\text{Alumni})$$
+
+- **Interpretation:** Students with alumni family members have a HS rank **2.604 points lower**, on average, holding SAT Math constant ($p = .664$, n.s.).
+:::
+::: {.column width="50%"}
+```{r adm-dummy-plot, fig.width=5.8, fig.height=4.0, dpi=150}
+grid_df <- expand_grid(SAT_math = seq(350, 800, by = 10), alumniYN = c(0, 1)) %>%
+  mutate(pred = predict(m_adm, newdata = .),
+         Group = if_else(alumniYN == 1, "Alumni Family (1)", "No Alumni Family (0, Ref)"))
+ggplot(adm, aes(x = SAT_math, y = HS_rank)) +
+  geom_point(aes(color = factor(alumniYN)), alpha = 0.22, size = 1.6, show.legend = FALSE) +
+  geom_line(data = grid_df, aes(y = pred, color = Group), linewidth = 1.4) +
+  scale_color_manual(values = c("#BA0C2F", "#334155", "#334155", "#BA0C2F"),
+                     breaks = c("No Alumni Family (0, Ref)", "Alumni Family (1)"), name = NULL) +
+  coord_cartesian(ylim = c(40, 100)) +
+  labs(title = "Parallel Lines: HS Rank ~ SAT Math + Alumni", x = "SAT Math", y = "Predicted HS Class Rank") +
+  theme_minimal(base_size = 12) + theme(legend.position = "top")
+```
+:::
+::::
+
+---
+
+## The Additive Correction & Predicted Class Rank Table
+
+Splitting $\widehat{\text{Rank}} = 68.89 + 0.007(\text{SAT Math}) - 2.60(\text{Alumni})$:
+
+- **If `Alumni = 0` (Reference):** $\quad \widehat{\text{Rank}} = 68.89 + 0.007(\text{SAT Math})$
+- **If `Alumni = 1`:** $\quad \widehat{\text{Rank}} = 68.89 + 0.007(\text{SAT Math}) - 2.60(1) = 66.29 + 0.007(\text{SAT Math})$
+
+| SAT Math | Family is Alumni | Predicted Class Rank | Group Difference |
+|---:|:---:|---:|:---:|
+| 100 | 0 (No) | **69.59** | — |
+| 100 | 1 (Yes) | **66.99** | **−2.60** |
+| 500 | 0 (No) | **72.39** | — |
+| 500 | 1 (Yes) | **69.79** | **−2.60** |
+
+::: {.slide-note-slate}
+Notice that at **every** SAT Math score (`100` or `500`), the gap between the two groups is fixed at exactly **−2.60 points**—that is what *"parallel lines"* (no interaction) means!
+:::
+
+---
+
+## Interactive Dashboard 1: Dummy Parallel Lines & Reference Category Switcher
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Switch the <strong>Reference Category</strong> and slide <strong>SAT Math</strong> to see how the intercept and dummy coefficient flip sign while the predicted HS Class Rank for <em>both</em> groups stays 100% identical!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:0.98em; border-bottom:1px solid #E2E8F0; padding-bottom:6px; margin-bottom:8px;">1. Choose Reference Category</div>
+    <div style="display:grid; grid-template-columns:1fr; gap:7px; margin-bottom:10px;">
+      <button class="ols-btn" id="dum-ref0" type="button">Ref = No Alumni (0)</button>
+      <button class="ols-btn secondary" id="dum-ref1" type="button">Ref = Alumni Family (1)</button>
+    </div>
+    <label for="dum-sat"><span>2. SAT Math Score</span><span id="dum-sat-v">500</span></label>
+    <input id="dum-sat" type="range" min="100" max="800" step="20" value="500" />
+    <div id="dum-eq" style="margin-top:8px; padding:8px 10px; background:#FFF9FA; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.84em; font-weight:600; color:#181A1D;"></div>
+    <div class="ols-metrics" style="margin-top:8px;">
+      <div class="ols-metric"><div class="m-lbl">No Alumni Ŷ</div><div class="m-val" id="dum-y0">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">Alumni Ŷ</div><div class="m-val" id="dum-y1">&mdash;</div></div>
+    </div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="dum-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  let ref = 0;
+  const svg = document.getElementById("dum-svg");
+  const W = 680, H = 390, pad = {t:28, r:30, b:46, l:56};
+  const sx = x => pad.l + ((x - 80) / 760) * (W - pad.l - pad.r);
+  const sy = y => H - pad.b - ((y - 63) / 14) * (H - pad.t - pad.b);
+
+  function draw() {
+    document.getElementById("dum-ref0").className = (ref === 0) ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("dum-ref1").className = (ref === 1) ? "ols-btn" : "ols-btn secondary";
+    const sat = parseInt(document.getElementById("dum-sat").value);
+    document.getElementById("dum-sat-v").textContent = sat;
+
+    const yNo  = 68.89 + 0.007 * sat;
+    const yYes = 68.89 + 0.007 * sat - 2.60;
+    document.getElementById("dum-y0").textContent = yNo.toFixed(2);
+    document.getElementById("dum-y1").textContent = yYes.toFixed(2);
+    document.getElementById("dum-eq").innerHTML = (ref === 0)
+      ? "Ŷ = <strong>68.89</strong> + 0.007(SAT) <span style='color:#BA0C2F;'>− 2.60</span>(Alumni)"
+      : "Ŷ = <strong>66.29</strong> + 0.007(SAT) <span style='color:#15803D;'>+ 2.60</span>(No Alumni)";
+
+    let out = "";
+    [64,66,68,70,72,74,76].forEach(y => {
+      out += `<line x1="${pad.l}" y1="${sy(y)}" x2="${W-pad.r}" y2="${sy(y)}" stroke="#E2E8F0"/>`;
+      out += `<text x="${pad.l-8}" y="${sy(y)+4}" text-anchor="end" font-size="11" fill="#64748B">${y}</text>`;
+    });
+    [100,200,300,400,500,600,700,800].forEach(x => {
+      out += `<text x="${sx(x)}" y="${H-pad.b+18}" text-anchor="middle" font-size="11" fill="#64748B">${x}</text>`;
+    });
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-8}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">SAT Math Score</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">Predicted HS Class Rank</text>`;
+
+    // Parallel lines
+    out += `<line x1="${sx(100)}" y1="${sy(69.59)}" x2="${sx(800)}" y2="${sy(74.49)}" stroke="#334155" stroke-width="2.8"/>`;
+    out += `<line x1="${sx(100)}" y1="${sy(66.99)}" x2="${sx(800)}" y2="${sy(71.89)}" stroke="#BA0C2F" stroke-width="2.8"/>`;
+    out += `<text x="${sx(790)}" y="${sy(74.9)}" text-anchor="end" font-size="12" font-weight="700" fill="#334155">No Alumni${ref===0 ? " (Ref)" : ""}</text>`;
+    out += `<text x="${sx(790)}" y="${sy(71.1)}" text-anchor="end" font-size="12" font-weight="700" fill="#BA0C2F">Alumni Family${ref===1 ? " (Ref)" : ""}</text>`;
+
+    // Vertical gap arrow at selected SAT
+    out += `<line x1="${sx(sat)}" y1="${sy(yNo)}" x2="${sx(sat)}" y2="${sy(yYes)}" stroke="#15803D" stroke-width="2.4" stroke-dasharray="4,3"/>`;
+    out += `<circle cx="${sx(sat)}" cy="${sy(yNo)}" r="6" fill="#334155" stroke="#FFFFFF" stroke-width="1.8"/>`;
+    out += `<circle cx="${sx(sat)}" cy="${sy(yYes)}" r="6" fill="#BA0C2F" stroke="#FFFFFF" stroke-width="1.8"/>`;
+    const lbl = (ref === 0) ? "−2.60" : "+2.60";
+    out += `<rect x="${sx(sat)+8}" y="${sy((yNo+yYes)/2)-11}" width="52" height="22" rx="4" fill="#FFFFFF" stroke="#15803D"/>`;
+    out += `<text x="${sx(sat)+34}" y="${sy((yNo+yYes)/2)+4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#15803D">${lbl}</text>`;
+    svg.innerHTML = out;
+  }
+  document.getElementById("dum-ref0").addEventListener("click", () => { ref = 0; draw(); });
+  document.getElementById("dum-ref1").addEventListener("click", () => { ref = 1; draw(); });
+  document.getElementById("dum-sat").addEventListener("input", draw);
+  draw();
+})();
+</script>
+```
+
+---
+
+## Creating 'Fast Dummies' in R
+
+### Option 1: Let R's `factor()` & `relevel()` Do It Automatically!
+```r
+data$race <- factor(data$race)                      # R auto-creates k - 1 dummies
+data$race <- relevel(data$race, ref = "Hispanic")   # Choose reference intentionally!
+model     <- lm(y ~ race + age + income, data = data)
+```
+
+### Option 2: Explicit Columns with `fastDummies`
+```r
+library(fastDummies)
+data_dum <- fastDummies::dummy_cols(
+  data,
+  select_columns = "race",
+  remove_first_dummy = TRUE,       # avoids perfect multicollinearity!
+  remove_selected_columns = TRUE
+)
+# Creates columns: race_Black, race_White, race_Hispanic, ...
+```
+
+---
+
+## Annotated R Output 1: Dummy Variables in NSCAW I ([`nscaw.sav`](../data/nscaw.sav){download=""})
+
+*Research Question:* Do children removed from the home (`OOH`) have higher Post-Traumatic Stress (`tra1`) controlling for age and race/ethnicity? ($N = 1,937$)
+
+:::: {.columns}
+::: {.column width="54%"}
+```{r nscaw-code, echo=TRUE}
+nscaw <- nscaw %>% mutate(
+  OOH_fac  = relevel(droplevels(as_factor(OOH)), ref = "No"),
+  race_fac = droplevels(as_factor(CHRACE))
+)
+m_nscaw <- lm(tra1 ~ OOH_fac + ageY + race_fac, data = nscaw)
+```
+
+```{r nscaw-tbl}
+broom::tidy(m_nscaw) %>%
+  mutate(term = recode(term,
+    "(Intercept)" = "(Intercept)",
+    "OOH_facYes" = "Out-of-Home (vs. In-Home)",
+    "ageY" = "Child Age (years)",
+    "race_facWhite/Non-Hispanic" = "White/NH (vs. Black/NH)",
+    "race_facHispanic" = "Hispanic (vs. Black/NH)",
+    "race_facOther" = "Other (vs. Black/NH)"
+  )) %>%
+  select(Term = term, b = estimate, SE = std.error, p = p.value) %>%
+  knitr::kable(digits = 3)
+```
+:::
+::: {.column width="46%"}
+```{=html}
+<div style="font-size:0.74em; line-height:1.38;">
+  <div style="background:#FFF9FA; border-left:4px solid #BA0C2F; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[1] Out-of-Home (b = +1.165, p = .043):</strong> Setting <code>ref = "No"</code> makes In-Home the baseline; children placed out-of-home score <strong>+1.17 points higher</strong> on PTSS, holding age &amp; race constant.
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #334155; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[2] k − 1 Dummies (4 Race Groups &rarr; 3 Slopes):</strong> Notice <code>Black/Non-Hispanic</code> is R's reference category here—always check and report your reference group explicitly!
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #1D4ED8; padding:6px 9px; border-radius:0 5px 5px 0;">
+    <strong>[3] Try It Yourself:</strong> Full guided exercise on <a href="../nscaw.html" target="_blank">NSCAW I In-Class Demo</a> using <a href="../data/nscaw.sav" download>nscaw.sav</a>.
+  </div>
+</div>
+```
+:::
+::::
+
+---
+
+## Quadratic Terms ($X^2$): Modeling Curvilinear Relationships
+
+**Problem:** What if your scatterplot shows the relationship between $X$ and $Y$ is **curved**, not a straight line?  
+**Solution:** Add a squared predictor ($X^2$) into the regression: $\hat{Y} = \beta_0 + \beta_1 X_1 + \beta_2 X_1^2$.
+
+```{r quad-plots, fig.width=10.6, fig.height=3.4, dpi=150}
+set.seed(8409)
+xq <- seq(1, 10, length.out = 60)
+df_lin  <- tibble(x = xq, y = 2 + 1.1*xq + rnorm(60, 0, 1.4))
+df_curv <- tibble(x = xq, y = 18 - 0.45*(xq - 5.5)^2 + rnorm(60, 0, 1.1))
+p_l <- ggplot(df_lin, aes(x, y)) + geom_point(alpha = 0.65, color = "#334155") +
+  geom_smooth(method = "lm", se = FALSE, color = "#BA0C2F", linewidth = 1.2) +
+  labs(title = "Linear Relationship (Straight Line Fits)", x = "X", y = "Y") + theme_minimal(base_size = 11.5)
+p_c <- ggplot(df_curv, aes(x, y)) + geom_point(alpha = 0.65, color = "#334155") +
+  geom_smooth(method = "lm", se = FALSE, color = "#94A3B8", linetype = "dashed") +
+  geom_smooth(method = "lm", formula = y ~ poly(x, 2), se = FALSE, color = "#BA0C2F", linewidth = 1.2) +
+  labs(title = "Nonlinear Relationship (Quadratic X² Captures Curve)", x = "X", y = "Y") + theme_minimal(base_size = 11.5)
+gridExtra::grid.arrange(p_l, p_c, ncol = 2)
+```
+
+---
+
+## Quadratic Terms: Intuition & Cautions
+
+- **Intuition:** A quadratic term is an **interaction of a variable with itself**—the effect of increasing $X$ depends on your *current level* of $X$.
+- **Admissions Example:** The effect of increasing **distance from Pitt** on SAT scores may depend on how far away a student already lives (`lm(SAT_math ~ distancefromPitt + I(distancefromPitt^2))`).
+- **Two Warnings:**
+  1. Adding $X^2$ adds another parameter—hurting **Adjusted $R^2$** unless curvature is genuinely strong.
+  2. Polynomials **overfit easily** and can generate **bizarre predictions** outside the observed range of $X$!
+
+---
+
+## Interaction Terms ($X_1 \times X_2$): Changing the Slope!
+
+Sometimes the effect of one predictor **depends on the value of another predictor**:
+$$\hat{Y} = \beta_0 + \beta_1 X_1 + \beta_2 X_2 + \beta_3 (X_1 \times X_2)$$
+
+:::: {.columns}
+::: {.column width="52%"}
+- **Categorical × Numeric:** Instead of merely shifting the intercept (parallel lines), $X_1 X_2$ applies a **slope correction**—giving each group its own **different slope**!
+- **Example:** The relationship (strength or direction) between **GRE score and Graduate GPA** may differ conditional on race/ethnicity or gender.
+- *Tip:* Interactions are hard to spot in basic scatterplots—use **substantive theory** (and we will dive deep into Moderation in Week 8!).
+:::
+::: {.column width="48%"}
+```{r int-plot, fig.width=5.4, fig.height=3.6, dpi=150}
+df_int <- tibble(x = rep(seq(0, 10, 1), 2),
+                 grp = rep(c("Group A (X2 = 0)", "Group B (X2 = 1)"), each = 11)) %>%
+  mutate(y = if_else(grp == "Group A (X2 = 0)", 2 + 0.5*x, 4 + 1.3*x))
+ggplot(df_int, aes(x, y, color = grp)) +
+  geom_line(linewidth = 1.6) +
+  scale_color_manual(values = c("#334155", "#BA0C2F"), name = NULL) +
+  labs(title = "Interaction = Non-Parallel Slopes", x = "Numeric Predictor (X1)", y = "Predicted Outcome (Ŷ)") +
+  theme_minimal(base_size = 11.5) + theme(legend.position = "top")
+```
+:::
+::::
+
+---
+
+## Interactive Dashboard 2: Interaction Terms ($X_1 \times X_2$) Explorer
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Adjust the <strong>Interaction Slope (&beta;<sub>3</sub>)</strong> or click a preset below to see how an interaction breaks <em>parallel lines</em>—amplifying, buffering, or even reversing a predictor's effect across groups!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:8px;">
+      <button class="ols-btn secondary" id="ix-par" type="button" style="font-size:0.76em; padding:5px 6px;">Parallel (&beta;₃=0)</button>
+      <button class="ols-btn" id="ix-amp" type="button" style="font-size:0.76em; padding:5px 6px;">Amplifying (+)</button>
+      <button class="ols-btn secondary" id="ix-buf" type="button" style="font-size:0.76em; padding:5px 6px;">Buffering (−)</button>
+      <button class="ols-btn secondary" id="ix-xov" type="button" style="font-size:0.76em; padding:5px 6px;">Crossover</button>
+    </div>
+    <label for="ix-b1"><span>Ref Slope (&beta;₁)</span><span id="ix-b1-v">0.6</span></label>
+    <input id="ix-b1" type="range" min="-1.2" max="1.5" step="0.1" value="0.6" />
+    <label for="ix-b2"><span>Intercept Shift (&beta;₂)</span><span id="ix-b2-v">1.0</span></label>
+    <input id="ix-b2" type="range" min="-4.0" max="4.0" step="0.5" value="1.0" />
+    <label for="ix-b3"><span>Interaction (&beta;₃)</span><span id="ix-b3-v">0.7</span></label>
+    <input id="ix-b3" type="range" min="-1.8" max="1.5" step="0.1" value="0.7" />
+    <div id="ix-eq" style="margin-top:6px; padding:6px 8px; background:#FFF9FA; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.79em; line-height:1.35; color:#181A1D;"></div>
+    <div id="ix-note" style="margin-top:6px; font-size:0.79em; color:#334155; line-height:1.32;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="ix-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  const b0 = 6.0;
+  const svg = document.getElementById("ix-svg");
+  const W = 680, H = 390, pad = {t:28, r:36, b:46, l:54};
+  const sx = x => pad.l + (x / 10) * (W - pad.l - pad.r);
+  const sy = y => H - pad.b - ((y + 4) / 26) * (H - pad.t - pad.b);
+
+  function setPreset(id, b1, b2, b3) {
+    ["par","amp","buf","xov"].forEach(k => document.getElementById("ix-"+k).className = (k===id) ? "ols-btn" : "ols-btn secondary");
+    document.getElementById("ix-b1").value = b1;
+    document.getElementById("ix-b2").value = b2;
+    document.getElementById("ix-b3").value = b3;
+    draw();
+  }
+
+  function draw() {
+    const b1 = parseFloat(document.getElementById("ix-b1").value);
+    const b2 = parseFloat(document.getElementById("ix-b2").value);
+    const b3 = parseFloat(document.getElementById("ix-b3").value);
+    document.getElementById("ix-b1-v").textContent = b1.toFixed(1);
+    document.getElementById("ix-b2-v").textContent = (b2>=0?"+":"") + b2.toFixed(1);
+    document.getElementById("ix-b3-v").textContent = (b3>=0?"+":"") + b3.toFixed(1);
+
+    const sB = b1 + b3;
+    document.getElementById("ix-eq").innerHTML =
+      `<strong>Group A (X₂=0):</strong> Ŷ = ${b0.toFixed(1)} ${b1>=0?"+":"−"} ${Math.abs(b1).toFixed(1)}X₁<br>` +
+      `<strong>Group B (X₂=1):</strong> Ŷ = ${(b0+b2).toFixed(1)} ${sB>=0?"+":"−"} ${Math.abs(sB).toFixed(1)}X₁`;
+
+    let note = "";
+    if (Math.abs(b3) < 0.05) note = "Parallel lines (β₃ = 0): No interaction! Group B simply shifts up/down by a constant β₂ at every level of X₁.";
+    else if (b1 * sB < 0) note = "Crossover interaction: The slope actually REVERSES direction across groups—ignoring the interaction would hide both effects!";
+    else if (Math.abs(sB) > Math.abs(b1)) note = "Amplifying interaction: X₁ has a steeper effect in Group B (like food insecurity's steeper −4.8 vs. −2.5 health drop for seniors!).";
+    else note = "Buffering interaction: Group B flattens the slope of X₁ (like Medicare buffering the link between hunger and ER visits!).";
+    document.getElementById("ix-note").textContent = note;
+
+    let out = "";
+    [0,5,10,15,20].forEach(y => {
+      out += `<line x1="${pad.l}" y1="${sy(y)}" x2="${W-pad.r}" y2="${sy(y)}" stroke="#E2E8F0"/>`;
+      out += `<text x="${pad.l-8}" y="${sy(y)+4}" text-anchor="end" font-size="11" fill="#64748B">${y}</text>`;
+    });
+    [0,2,4,6,8,10].forEach(x => {
+      out += `<text x="${sx(x)}" y="${H-pad.b+18}" text-anchor="middle" font-size="11" fill="#64748B">${x}</text>`;
+    });
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-8}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">Numeric Predictor (X₁)</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">Predicted Outcome (Ŷ)</text>`;
+
+    const yA0 = b0, yA10 = b0 + b1*10;
+    const yB0 = b0 + b2, yB10 = b0 + b2 + sB*10;
+    const cl = v => Math.max(-3.5, Math.min(21.5, v));
+
+    out += `<line x1="${sx(0)}" y1="${sy(cl(yA0))}" x2="${sx(10)}" y2="${sy(cl(yA10))}" stroke="#334155" stroke-width="3"/>`;
+    out += `<line x1="${sx(0)}" y1="${sy(cl(yB0))}" x2="${sx(10)}" y2="${sy(cl(yB10))}" stroke="#BA0C2F" stroke-width="3"/>`;
+    out += `<circle cx="${sx(0)}" cy="${sy(cl(yA0))}" r="5" fill="#334155"/>`;
+    out += `<circle cx="${sx(0)}" cy="${sy(cl(yB0))}" r="5" fill="#BA0C2F"/>`;
+    out += `<text x="${sx(9.8)}" y="${sy(cl(yA10))-8}" text-anchor="end" font-size="12" font-weight="700" fill="#334155">Group A (slope = ${b1.toFixed(1)})</text>`;
+    out += `<text x="${sx(9.8)}" y="${sy(cl(yB10))+16}" text-anchor="end" font-size="12" font-weight="700" fill="#BA0C2F">Group B (slope = ${sB.toFixed(1)})</text>`;
+    svg.innerHTML = out;
+  }
+
+  document.getElementById("ix-par").addEventListener("click", () => setPreset("par", 0.8, 3.0, 0.0));
+  document.getElementById("ix-amp").addEventListener("click", () => setPreset("amp", 0.5, 0.5, 0.8));
+  document.getElementById("ix-buf").addEventListener("click", () => setPreset("buf", 1.1, 1.5, -0.8));
+  document.getElementById("ix-xov").addEventListener("click", () => setPreset("xov", 0.8, 4.0, -1.6));
+  ["ix-b1","ix-b2","ix-b3"].forEach(id => document.getElementById(id).addEventListener("input", () => {
+    ["par","amp","buf","xov"].forEach(k => document.getElementById("ix-"+k).className = "ols-btn secondary");
+    draw();
+  }));
+  setPreset("amp", 0.5, 0.5, 0.8);
+})();
+</script>
+```
+
+---
+
+## Central Limit Theorem (CLT) & Law of Large Numbers (LLN)
+
+:::: {.columns}
+::: {.column width="50%"}
+### Central Limit Theorem (CLT)
+The **sampling distribution of $\bar{X}$** becomes approximately **normal** as sample size $n$ grows large—**regardless of the shape of the population distribution!**
+
+$$\bar{X} \approx N\!\left(\mu,\; \frac{\sigma^2}{n}\right)$$
+:::
+::: {.column width="50%"}
+### Law of Large Numbers (LLN)
+As sample size $n$ increases, the sample mean $\bar{X}_n$ **converges in probability** to the true population mean $\mu$:
+
+$$\bar{X}_n \xrightarrow{p} \mu \quad \text{as } n \to \infty$$
+:::
+::::
+
+::: {.slide-note}
+**Golden Rule to Remember:** **CLT makes averages normal, NOT raw data normal!**
+:::
+
+---
+
+## CLT Implications for Sampling Distributions & Confidence Intervals
+
+- **Sampling Distributions:**
+  - Centered around the true population mean $\mu$.
+  - Variance of the sample mean ($\sigma^2/n$) shrinks as $n$ increases.
+  - Allows valid statistical inference even when raw social work variables (income, trauma counts, ER visits) are skewed or bimodal!
+- **Confidence Intervals:**
+  - CIs assume the **sampling distribution of the mean** is normal.
+  - Because of CLT, we can use **$Z$ or $t$ distributions** to build valid CIs even for non-normal populations.
+  - Larger $n \implies$ smaller $\text{SE} = \sigma/\sqrt{n} \implies$ **narrower CIs (greater precision)** and more reliable inference.
+
+---
+
+## Practical Considerations: Sample Size & Skewness
+
+| Situation | What Happens? | What Should You Do? |
+|---|---|---|
+| **Small Samples ($n < 30$)** | CLT may not yet hold | If population is normal, use **$t$-distribution**; check plots carefully |
+| **Moderate/Large ($n \ge 30$)** | CLT usually makes $\bar{X}$ approximately normal | Standard $t$/$Z$ CIs generally reliable—*unless heavily skewed!* |
+| **Heavy Skew / Outliers** | Convergence is slower | Need larger samples ($n \ge 50\text{–}100+$), bootstrap, or robust methods |
+
+::: {.slide-note-slate}
+**Bottom Line:** We don't need raw data to be normal; we need the **sampling distribution** to be normal. With large samples, CLT handles this. With small samples, normality assumptions matter!
+:::
+
+---
+
+## Constructing a Confidence Interval & Worked CBCL Example
+
+Assuming population $\sigma$ is known, a $(1-\alpha)\%$ CI for $\mu$ is:
+$$\bar{x} \pm z_{1-\alpha/2}\left(\frac{\sigma}{\sqrt{n}}\right)$$
+
+### Worked Social Work Example: Foster Care CBCL Scores
+We measured **Child Behavior Checklist (CBCL)** scores for **$n = 40$** randomly chosen children in foster care: $\bar{x} = 69$, known $\sigma = 4$. Find the **95% CI** for the true mean $\mu$:
+
+1. **Standard Error:** $\text{SE} = \dfrac{4}{\sqrt{40}} = \dfrac{4}{6.325} = \mathbf{0.632}$
+2. **Critical Value:** $z_{0.975} = \mathbf{1.96}$
+3. **95% CI:** $69 \pm 1.96(0.632) = 69 \pm 1.24 = \mathbf{[67.76,\; 70.24]}$ *(approx. $[67.77, 70.23]$)*
+
+---
+
+## Interpreting the CI & Hypothesis Testing Connection
+
+- **Correct Interpretation:** If we took many random samples of $n = 40$ children, **95% of the resulting confidence intervals** would contain the true population mean $\mu$. We are 95% confident $\mu$ lies inside **$[67.76, 70.24]$**.
+- **Link to Hypothesis Testing:** Any value **outside** the 95% CI falls in our rejection region ($\alpha = .05$); the CI represents the outermost limits of statistical significance!
+
+```{=html}
+<div class="concept-check">
+  <p><strong>Quick Check:</strong> Given our 95% CI of <strong>[67.76, 70.24]</strong>, is a hypothesized CBCL mean of <strong>65</strong> significantly different from our sample? What about <strong>70</strong>?</p>
+  <details>
+    <summary>Reveal Answer</summary>
+    <div class="answer-box"><strong>65 is outside [67.76, 70.24]</strong> &rarr; statistically significant (too unlikely by chance, reject H<sub>0</sub>). <strong>70 is inside [67.76, 70.24]</strong> &rarr; plausible value (fail to reject H<sub>0</sub>)!</div>
+  </details>
+</div>
+```
+
+---
+
+## Interactive Dashboard 3: Repeated-Sampling CI Coverage Explorer (CBCL)
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Each vertical bar is one random sample's CI around true <strong>&mu; = 69</strong> (&sigma; = 4). <strong style="color:#1D4ED8;">Blue bars</strong> capture &mu;; <strong style="color:#BA0C2F;">Red bars</strong> miss &mu; (Type I errors!). Click <strong>Draw 25 New Samples</strong> or adjust <em>n</em> and Confidence Level.
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <label for="cov-n"><span>Sample Size (n)</span><span id="cov-n-v">40</span></label>
+    <input id="cov-n" type="range" min="10" max="120" step="5" value="40" />
+    <label for="cov-c"><span>Confidence Level</span><span id="cov-c-v">95%</span></label>
+    <input id="cov-c" type="range" min="80" max="99" step="1" value="95" />
+    <div class="ols-btn-row" style="margin-top:8px;">
+      <button class="ols-btn" id="cov-draw" type="button">Draw 25 New Samples</button>
+    </div>
+    <div class="ols-metrics" style="margin-top:10px;">
+      <div class="ols-metric"><div class="m-lbl">Captured &mu;</div><div class="m-val" id="cov-hit" style="color:#1D4ED8;">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">Missed &mu;</div><div class="m-val" id="cov-miss" style="color:#BA0C2F;">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">SE (&sigma;/&radic;n)</div><div class="m-val" id="cov-se">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">CI Half-Width</div><div class="m-val" id="cov-me">&mdash;</div></div>
+    </div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="cov-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  const mu = 69, sigma = 4, K = 25;
+  const zMap = {80:1.28,81:1.31,82:1.34,83:1.37,84:1.41,85:1.44,86:1.48,87:1.51,88:1.55,89:1.60,90:1.645,91:1.70,92:1.75,93:1.81,94:1.88,95:1.96,96:2.05,97:2.17,98:2.33,99:2.576};
+  let zDraws = [];
+  function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+  function resample(){ zDraws = Array.from({length:K}, () => randn()); render(); }
+  const svg = document.getElementById("cov-svg");
+  const W = 680, H = 390, pad = {t:24, r:24, b:40, l:50};
+  const sy = y => H - pad.b - ((y - 63) / 12) * (H - pad.t - pad.b);
+
+  function render() {
+    const n = parseInt(document.getElementById("cov-n").value);
+    const c = parseInt(document.getElementById("cov-c").value);
+    document.getElementById("cov-n-v").textContent = n;
+    document.getElementById("cov-c-v").textContent = c + "%";
+    const se = sigma / Math.sqrt(n), me = (zMap[c] || 1.96) * se;
+    document.getElementById("cov-se").textContent = se.toFixed(2);
+    document.getElementById("cov-me").textContent = "±" + me.toFixed(2);
+
+    let hits = 0, out = "";
+    [64,66,68,69,70,72,74].forEach(y => {
+      const isMu = (y === 69);
+      out += `<line x1="${pad.l}" y1="${sy(y)}" x2="${W-pad.r}" y2="${sy(y)}" stroke="${isMu ? '#181A1D' : '#E2E8F0'}" stroke-width="${isMu ? 2 : 1}" ${isMu ? 'stroke-dasharray="5,4"' : ''}/>`;
+      out += `<text x="${pad.l-8}" y="${sy(y)+4}" text-anchor="end" font-size="11" font-weight="${isMu?700:400}" fill="${isMu?'#181A1D':'#64748B'}">${y}</text>`;
+    });
+    out += `<text x="${W-pad.r-4}" y="${sy(69)-6}" text-anchor="end" font-size="11.5" font-weight="700" fill="#181A1D">True μ = 69</text>`;
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.3"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-10}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">25 Independent Random Samples of Foster Care CBCL Scores</text>`;
+
+    zDraws.forEach((z, i) => {
+      const m = mu + z * se, lo = m - me, hi = m + me;
+      const ok = (lo <= mu && hi >= mu);
+      if (ok) hits++;
+      const col = ok ? "#1D4ED8" : "#BA0C2F";
+      const x = pad.l + 18 + i * ((W - pad.l - pad.r - 36) / (K - 1));
+      out += `<line x1="${x}" y1="${sy(Math.max(63.2, lo))}" x2="${x}" y2="${sy(Math.min(74.8, hi))}" stroke="${col}" stroke-width="2.6"/>`;
+      out += `<circle cx="${x}" cy="${sy(m)}" r="3.8" fill="${col}"/>`;
+    });
+    document.getElementById("cov-hit").textContent  = hits + " / " + K;
+    document.getElementById("cov-miss").textContent = (K - hits) + " / " + K;
+    svg.innerHTML = out;
+  }
+  document.getElementById("cov-n").addEventListener("input", render);
+  document.getElementById("cov-c").addEventListener("input", render);
+  document.getElementById("cov-draw").addEventListener("click", resample);
+  resample();
+})();
+</script>
+```
+
+---
+
+## CLT Redux: From Exponential to Normal ([`clt_fun.R`](dummy/clt_fun.R){download=""})
+
+Taking **$n = 100$** observations from a heavily skewed **Exponential distribution** ($\text{mean} = 0.20$, $\text{rate} = 5$) and repeating **1,200 times**:
+
+```{r clt-exp-plot, fig.width=10.6, fig.height=3.8, dpi=150}
+set.seed(8409)
+x_raw <- tibble(X = rexp(100, rate = 5))
+x_means <- tibble(M = replicate(1200, mean(rexp(100, rate = 5))))
+
+p_e1 <- ggplot(x_raw, aes(X)) +
+  geom_histogram(bins = 20, fill = "#CBD5E1", color = "white") +
+  geom_vline(xintercept = mean(x_raw$X), color = "#BA0C2F", linewidth = 1.3) +
+  labs(title = "1 Raw Sample: Exponential (n = 100, Heavily Skewed)", x = "Observed Value (X)", y = "Count") +
+  theme_minimal(base_size = 11.5)
+
+p_e2 <- ggplot(x_means, aes(M)) +
+  geom_histogram(bins = 28, fill = "#94A3B8", color = "white") +
+  geom_vline(xintercept = mean(x_means$M), color = "#BA0C2F", linewidth = 1.3) +
+  labs(title = "1,200 Sample Means (Each n = 100) → Normal Bell Curve!", x = "Sample Mean (X̄)", y = "Count") +
+  theme_minimal(base_size = 11.5)
+
+gridExtra::grid.arrange(p_e1, p_e2, ncol = 2)
+```
+
+---
+
+## Real-World Social Justice Case: A$AP Rocky Jury Selection
+
+:::: {.columns}
+::: {.column width="54%"}
+> *"It has been brought to my attention by the National Action Network's Los Angeles office that **out of 106 people called** to potentially sit as jurors in A$AP Rocky's trial in Los Angeles, there are **only four Black people**."*  
+> — Rev. Al Sharpton (calling out jury selection fairness)
+
+- In Los Angeles County, roughly **9%** of the population is Black $\implies$ in a 12-person jury, we expect $12 \times 0.09 = \mathbf{1.08}$ Black jurors on average.
+- **Full Write-Up & Code:** [A$AP Rocky CLT Write-Up](dummy/asap.html){target="_blank"} | [`asap.R`](dummy/asap.R){download=""}
+:::
+::: {.column width="46%"}
+![](dummy-media/image18.jpeg){style="max-height:430px; width:auto; display:block; margin:0 auto; border-radius:6px; border:1px solid #E2E8F0;"}
+:::
+::::
+
+---
+
+## Why Is the A$AP Rocky Distribution *Not* Converging to Normal?
+
+```{r asap-sim-plot, fig.width=10.8, fig.height=3.7, dpi=150}
+set.seed(8409)
+sims <- c(10, 50, 100, 1000, 10000, 100000)
+df_asap <- map_dfr(sims, ~tibble(
+  panel = factor(paste0(format(.x, big.mark = ","), " Juries"),
+                 levels = paste0(format(sims, big.mark = ","), " Juries")),
+  k = rbinom(.x, size = 12, prob = 0.09)
+))
+ggplot(df_asap, aes(x = k)) +
+  geom_bar(aes(y = after_stat(prop)), fill = "#1D4ED8", width = 0.72) +
+  geom_vline(xintercept = 1.08, color = "#BA0C2F", linetype = "dashed", linewidth = 1) +
+  facet_wrap(~panel, nrow = 2) +
+  scale_x_continuous(breaks = 0:6, limits = c(-0.5, 6.5)) +
+  labs(title = "Simulated Black Jurors per 12-Person Jury (p = 0.09; Expected = 1.08)",
+       x = "Number of Black Jurors", y = "Probability") +
+  theme_minimal(base_size = 10.5)
+```
+
+::: {.slide-note}
+**Key Diagnostic Insight:** Increasing the **number of simulated juries** (10 $\to$ 100,000) stabilizes the exact **discrete Binomial($n = 12, p = 0.09$)** shape—it does *not* increase $n$! Because $n = 12$ is small and $p = 0.09$ is near 0 ($np = 1.08 < 10$), there is a hard floor at 0 and the distribution stays right-skewed!
+:::
+
+---
+
+## Interactive Dashboard 4: Live CLT & A$AP Rocky Jury Simulator
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Compare <strong>Skewed Exponential (<code>clt_fun.R</code>)</strong> vs. <strong>A$AP Rocky Jury (<code>asap.R</code>)</strong>—adjust <strong>Sample Size (n)</strong> to watch when the CLT bell curve appears and when small <em>n</em> + rare <em>p</em> stays skewed!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:0.95em; border-bottom:1px solid #E2E8F0; padding-bottom:5px; margin-bottom:7px;">Choose Population</div>
+    <div style="display:grid; grid-template-columns:1fr; gap:6px; margin-bottom:8px;">
+      <button class="ols-btn" id="clt-exp" type="button">1. Exponential (rate = 5)</button>
+      <button class="ols-btn secondary" id="clt-jury" type="button">2. Jury Selection (p = 0.09)</button>
+    </div>
+    <label for="clt-n"><span>Sample Size (n)</span><span id="clt-n-v">100</span></label>
+    <input id="clt-n" type="range" min="2" max="150" step="1" value="100" />
+    <label for="clt-s"><span># of Samples</span><span id="clt-s-v">1000</span></label>
+    <input id="clt-s" type="range" min="50" max="2000" step="50" value="1000" />
+    <div id="clt-note" style="margin-top:8px; padding:7px 9px; background:#FFFFFF; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.84em; color:#2D3748; line-height:1.32;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="clt-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  let mode = "exp";
+  const svg = document.getElementById("clt-svg");
+  const W = 680, H = 390, pad = {t:30, r:24, b:46, l:50};
+
+  function draw() {
+    document.getElementById("clt-exp").className  = (mode === "exp")  ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("clt-jury").className = (mode === "jury") ? "ols-btn" : "ols-btn secondary";
+    const n = parseInt(document.getElementById("clt-n").value);
+    const S = parseInt(document.getElementById("clt-s").value);
+    document.getElementById("clt-n-v").textContent = n;
+    document.getElementById("clt-s-v").textContent = S;
+
+    const vals = [];
+    for (let i = 0; i < S; i++) {
+      let sum = 0;
+      if (mode === "exp") {
+        for (let j = 0; j < n; j++) sum += -Math.log(1 - Math.random() + 1e-12) / 5;
+        vals.push(sum / n);
+      } else {
+        for (let j = 0; j < n; j++) if (Math.random() < 0.09) sum++;
+        vals.push(sum / n);
+      }
+    }
+    const mean = vals.reduce((a,b)=>a+b,0)/S;
+    const minV = Math.min(...vals), maxV = Math.max(...vals);
+    const span = Math.max(maxV - minV, 0.01);
+    const bins = 24, counts = Array(bins).fill(0);
+    vals.forEach(v => {
+      const b = Math.min(bins - 1, Math.floor(((v - minV) / span) * bins));
+      counts[b]++;
+    });
+    const maxC = Math.max(...counts, 1);
+
+    const sx = v => pad.l + ((v - minV) / span) * (W - pad.l - pad.r);
+    const bw = (W - pad.l - pad.r) / bins;
+    const sy = c => H - pad.b - (c / maxC) * (H - pad.t - pad.b);
+
+    const title = mode === "exp"
+      ? `Sampling Distribution of Mean — Exponential (n = ${n}, ${S} samples)`
+      : `Proportion of Black Jurors (p = 0.09; n = ${n}, np = ${(n*0.09).toFixed(1)})`;
+
+    document.getElementById("clt-note").textContent = (mode === "exp")
+      ? (n < 15 ? "Small n: Still noticeably right-skewed—increase n toward 30–100 to see CLT kick in!" : "Large n: Smooth symmetric bell curve centered at μ = 0.20, even though raw data are exponential!")
+      : (n * 0.09 < 10 ? `Notice np = ${(n*0.09).toFixed(1)} < 10: Discrete & right-skewed (like a 12-person jury)! Slide n above 110 to see it turn bell-shaped.` : `Now np = ${(n*0.09).toFixed(1)} ≥ 10: Large enough jury pool for CLT normal approximation to work!`);
+
+    let out = `<text x="${W/2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">${title}</text>`;
+    counts.forEach((c, i) => {
+      const h = (c / maxC) * (H - pad.t - pad.b);
+      out += `<rect x="${pad.l + i*bw + 1}" y="${H - pad.b - h}" width="${Math.max(2, bw - 2)}" height="${h}" fill="${mode==='exp' ? '#475569' : '#1D4ED8'}" fill-opacity="0.82"/>`;
+    });
+    const trueMu = mode === "exp" ? 0.20 : 0.09;
+    const mx = sx(Math.max(minV, Math.min(maxV, trueMu)));
+    out += `<line x1="${mx}" y1="${pad.t}" x2="${mx}" y2="${H-pad.b}" stroke="#BA0C2F" stroke-width="2.2" stroke-dasharray="5,4"/>`;
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${pad.l}" y="${H-pad.b+18}" font-size="11" fill="#64748B">${minV.toFixed(2)}</text>`;
+    out += `<text x="${W-pad.r}" y="${H-pad.b+18}" text-anchor="end" font-size="11" fill="#64748B">${maxV.toFixed(2)}</text>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-8}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">Sample Mean (Observed Mean = ${mean.toFixed(3)})</text>`;
+    svg.innerHTML = out;
+  }
+  document.getElementById("clt-exp").addEventListener("click", () => { mode = "exp"; document.getElementById("clt-n").value = 100; draw(); });
+  document.getElementById("clt-jury").addEventListener("click", () => { mode = "jury"; document.getElementById("clt-n").value = 12; draw(); });
+  document.getElementById("clt-n").addEventListener("input", draw);
+  document.getElementById("clt-s").addEventListener("input", draw);
+  draw();
+})();
+</script>
+```
+
+---
+
+## Precision vs. Confidence: The Core Tradeoff
+
+:::: {.columns}
+::: {.column width="46%"}
+- **Higher Precision (Narrow CI)** vs. **More Confidence (Wide CI):**
+  - Holding $n$ fixed, demanding **more confidence** (e.g., 99% vs. 90%) widens your net—**reducing precision**.
+  - The only way to gain **both** high confidence *and* high precision is **more data ($n$)** or **better measurement (lower error)**!
+:::
+::: {.column width="54%"}
+![](dummy-media/image20.png){style="max-height:430px; width:auto; display:block; margin:0 auto; border-radius:6px; border:1px solid #E2E8F0;"}
+:::
+::::
+
+---
+
+## Annotated R Output 2: Lab 6 Diagnostics ([`svi_2022_ohio_tract.csv`](../course-data/svi_2022_ohio_tract.csv){download=""})
+
+*Mirrors [`lab-06-starter.Rmd`](../labs/starters/lab-06-starter.Rmd){download=""} — Housing Cost Burden across Ohio Census Tracts ($N = 3,151$)*
+
+:::: {.columns}
+::: {.column width="54%"}
+```{r lab6-code, echo=TRUE}
+m6 <- lm(EP_HBURD ~ EP_POV150 + EP_UNEMP + EP_NOHSDP, data = svi6)
+cd <- cooks.distance(m6)
+c(R2 = round(summary(m6)$r.squared, 4),
+  Max_Cooks_D = round(max(cd), 4),
+  Above_4_over_n = sum(cd > 4 / nobs(m6)))
+```
+
+```{r lab6-diag, fig.width=5.8, fig.height=2.9, dpi=150}
+d6 <- tibble(fit = fitted(m6), res = resid(m6), cd = cd6)
+p_d1 <- ggplot(d6, aes(fit, res)) +
+  geom_point(alpha = 0.25, size = 1.0, color = "#334155") +
+  geom_hline(yintercept = 0, color = "#BA0C2F", linetype = "dashed") +
+  labs(title = "Residuals vs. Fitted", x = "Fitted % Burden", y = "Residual") + theme_minimal(base_size = 10)
+p_d2 <- ggplot(d6, aes(seq_along(cd), cd)) +
+  geom_segment(aes(xend = seq_along(cd), y = 0, yend = cd), color = "#334155", alpha = 0.5) +
+  geom_hline(yintercept = 4 / nrow(d6), color = "#BA0C2F", linetype = "dashed") +
+  labs(title = "Cook's Distance (Max = 0.074)", x = "Tract Index", y = "Cook's D") + theme_minimal(base_size = 10)
+gridExtra::grid.arrange(p_d1, p_d2, ncol = 2)
+```
+:::
+::: {.column width="46%"}
+```{=html}
+<div style="font-size:0.74em; line-height:1.38;">
+  <div style="background:#FFF9FA; border-left:4px solid #BA0C2F; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[1] R<sup>2</sup> = 0.5918:</strong> Poverty, unemployment, and educational attainment jointly explain <strong>59.2%</strong> of tract-level housing cost burden across Ohio.
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #334155; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[2] Max Cook's D = 0.074 (&lt; 1.0):</strong> Although 200 tracts exceed the strict 4/n flag, <em>no single tract</em> distorts the overall regression slopes.
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #1D4ED8; padding:6px 9px; border-radius:0 5px 5px 0;">
+    <strong>[3] Equity Lens:</strong> Never blindly delete flagged tracts—they often represent communities facing acute disinvestment. Use robust SEs and investigate context!
+  </div>
+</div>
+```
+:::
+::::
+
+---
+
+## Next Steps: Lab 6, NSCAW I & All Week 6 Downloads
+
+- **Today's Hands-On Lab:** **[Lab 6: Regression Assumptions & Diagnostics (Ohio SVI)](../labs/lab-06-assumptions.html){target="_blank"}**
+  - Direct downloads: [`lab-06-starter.Rmd`](../labs/starters/lab-06-starter.Rmd){download=""} + [`svi_2022_ohio_tract.csv`](../course-data/svi_2022_ohio_tract.csv){download=""}
+- **In-Class Demos & Datasets:** [NSCAW I Exercise](../nscaw.html){target="_blank"} ([`nscaw.sav`](../data/nscaw.sav){download=""}) | [`admissions.sav`](../data/admissions.sav){download=""} | [A$AP Rocky Write-Up](dummy/asap.html){target="_blank"} | [Data Catalogue](../data-catalogue.html){target="_blank"}
+- **R Scripts:** [`asap.R`](dummy/asap.R){download=""} | [`clt_fun.R`](dummy/clt_fun.R){download=""} | [`dag_ex.R`](dummy/dag_ex.R){download=""}
+- **Readings:** [Johfre & Freese (2021) — Reference Categories](../static/johfre-freese-2021-reconsidering-the-reference-category.pdf){target="_blank"} | [Barboza-Salerno et al. (`acestrans.pdf`)](../static/acestrans.pdf){target="_blank"}
+- **Original PowerPoint (unchanged):** [`dummy_vars2026.pptx`](dummy/dummy_vars2026.pptx){download=""}

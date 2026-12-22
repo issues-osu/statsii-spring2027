@@ -1,0 +1,783 @@
+---
+title: "Exploratory Factor Analysis (EFA)"
+subtitle: "SW 8409: Statistics for Social Work Research • Week 11"
+author: "Dr. Gia Elise Barboza-Salerno"
+date: "2027-03-23"
+date-format: "MMMM D, YYYY"
+format:
+  revealjs:
+    theme: [default, ../styles/slides-osu.scss]
+    slide-number: c/t
+    footer: "SW 8409: Statistics for Social Work Research • Exploratory Factor Analysis (Week 11)"
+    transition: fade
+    transition-speed: fast
+    width: 1280
+    height: 720
+    margin: 0.06
+    code-line-numbers: false
+    highlight-style: github
+    embed-resources: false
+    controls: true
+    progress: true
+    history: true
+    navigation-mode: linear
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup-w11, include=FALSE}
+library(tidyverse)
+library(haven)
+library(knitr)
+library(psych)
+
+cesd_items <- read_sav("../course-data/depress.sav") %>%
+  select(c1:c20) %>%
+  mutate(across(everything(), ~suppressWarnings(parse_number(as.character(.))))) %>%
+  drop_na()
+
+alpha_res <- psych::alpha(cesd_items, check.keys = TRUE)
+kmo_res   <- psych::KMO(cesd_items)
+fa_res    <- psych::fa(cesd_items, nfactors = 2, rotate = "oblimin", fm = "pa")
+```
+
+## Agenda
+
+- **Part 1 — Foundations:** What is FA? Latent Variables, **EFA vs. PCA**, Measurement Model, Your Redlining Model (`GI / DI / SI`), and the 9-Item Store Image Matrix
+- **Part 2 — Stages 1–3 (Objectives, Design & Assumptions):** Hair's 7-Stage Process, Data Summarization vs. Reduction, Sample Size, **Identity vs. Covariance Matrix**, **Bartlett's Test**, and **KMO / MSA**
+- **Part 3 — Stage 4 (Extraction & Retention):** Variance Partitioning (`Common + Specific + Error`), Factor Loadings, Eigenvalues, **Communalities ($h^2$)** + **Interactive 1**, Kaiser Rule, Scree Plot, and **Interactive 2: Parallel Analysis (Real CES-D)**
+- **Part 4 — Stage 5 (Rotation & Interpretation):** Orthogonal vs. Oblique (**Pattern vs. Structure Matrix**), Full 9-Item Rotation Comparison, **Interactive 3: Live Rotation Explorer**, Practical/Statistical Significance, Cross-Loading Ratios, Respecification, Assumptions, and **EFA vs. CFA**
+- **Part 5 — Annotated Lab 11 R Output (`depress.sav`)** & All Week 11 Downloads
+
+---
+
+## What Is Factor Analysis (FA) & Its Main Types?
+
+- **Factor Analysis (FA):** Analyzes the structure of interrelationships (correlations) among a large number of observed variables by defining common underlying dimensions called **factors**.
+- **Two Main Types:**
+  - **Exploratory Factor Analysis (EFA):** Discovers the factor structure of a construct and examines its internal reliability without imposing an a priori model.
+  - **Confirmatory Factor Analysis (CFA):** Tests whether a pre-specified, theory-driven factor structure fits new data.
+- **Two Main Applications:**
+  - **Data Reduction:** Reduce many variables into fewer factors based on shared variance.
+  - **Data Classification:** Detect structure and group variables measuring a common domain.
+
+---
+
+## What Is a Latent Variable?
+
+- **Latent variables** are **unobserved (hidden) constructs** inferred from patterns of correlation among observed variables (survey items, administrative indicators).
+- **Examples in Social Work:** Depression, psychological distress, school connectedness, community resilience, neighborhood disinvestment.
+- **Core Assumption:** Variables that correlate strongly with one another do so because they measure the **same common underlying domain**.
+  - *Example:* Is intelligence a single unitary construct or multiple dimensions?
+  - *Caution:* Never sum survey items into a composite score without checking the underlying factor structure!
+
+---
+
+## EFA vs. Principal Component Analysis (PCA)
+
+*Core Rule:* **PCA summarizes total variance; EFA explains covariance through latent constructs.**
+
+| Feature | PCA (Data Reduction) | EFA (Latent Measurement) |
+|---|---|---|
+| **Goal** | Reduce variables into orthogonal components | Uncover hidden latent constructs causing correlations |
+| **Variance Used** | **All variance** (common + specific + error) | **Shared (common) variance only** |
+| **Arrow Direction** | Observed Items $\longrightarrow$ Component | **Latent Factor $\longrightarrow$ Observed Items** |
+| **Example (5 Depression Items)** | Combines all variance (including sleep noise) into components | Isolates shared latent depression core; separates unique/error |
+
+---
+
+## EFA as a Measurement Model
+
+:::: {.columns}
+::: {.column width="42%"}
+- **Circles** = Latent Factors (`F1`, `F2`)
+- **Rectangles** = Observed Items (`Item 1–7`)
+- **Single Arrows** = Factor Loadings (latent factor drives each item)
+- **Curved Double Arrow** = Factor Correlation
+- **Small Circles (`e1–e7`)** = Unique / Error Terms
+:::
+::: {.column width="58%"}
+![](efa-media/image3.jpeg){style="max-height:470px; width:auto; display:block; margin:0 auto; border-radius:6px; border:1px solid #E2E8F0;"}
+:::
+::::
+
+---
+
+## Applied Social Work Example: Neighborhood Investment Factors
+
+:::: {.columns}
+::: {.column width="48%"}
+- **Three Latent Neighborhood Factors:**
+  - **GI** (Growing Investment)
+  - **DI** (Disinvestment)
+  - **SI** (Sustained Investment)
+- Notice **Redlining Score, Poverty, and Non-White %** load strongly on **DI**, while **Home Loans, Single-Family & Multi-Family Lending** load on **SI**, and **GI** correlates negatively with **SI**!
+:::
+::: {.column width="52%"}
+![](efa-media/image4.png){style="max-height:480px; width:auto; display:block; margin:0 auto; border-radius:6px; border:1px solid #E2E8F0;"}
+:::
+::::
+
+---
+
+## Illustration: 9 Store-Image Items (Raw Correlation Matrix)
+
+*Situation:* We collect 9 store-image items (`V1–V9`). Visual inspection of the **unorganized** correlation matrix makes patterns hard to spot:
+
+| Item | V1 | V2 | V3 | V4 | V5 | V6 | V7 | V8 | V9 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **V1 Price Level** | 1.00 | | | | | | | | |
+| **V2 Store Personnel** | .43 | 1.00 | | | | | | | |
+| **V3 Return Policy** | .30 | **.77** | 1.00 | | | | | | |
+| **V4 Product Avail.** | .47 | .50 | .43 | 1.00 | | | | | |
+| **V5 Product Quality** | **.77** | .41 | .31 | .43 | 1.00 | | | | |
+| **V6 Assort. Depth** | .28 | .45 | .42 | **.71** | .33 | 1.00 | | | |
+| **V7 Assort. Width** | .35 | .49 | .47 | **.72** | .38 | **.72** | 1.00 | | |
+| **V8 In-Store Service** | .24 | **.72** | **.73** | .43 | .24 | .31 | .44 | 1.00 | |
+| **V9 Store Atmosphere** | .37 | **.74** | **.77** | .48 | .33 | .43 | .47 | **.71** | 1.00 |
+
+---
+
+## Part II: Correlation Matrix After Grouping by EFA (Shaded Blocks!)
+
+After EFA reorders the exact same 9 variables, **three tightly correlated blocks** jump right off the page:
+
+```{=html}
+<table style="width:100%; border-collapse:collapse; font-size:0.68em; text-align:center;">
+  <thead>
+    <tr style="background:#181A1D; color:#FFFFFF;">
+      <th style="padding:5px; text-align:left;">Reordered Variable</th>
+      <th>V3</th><th>V8</th><th>V9</th><th>V2</th><th>V6</th><th>V7</th><th>V4</th><th>V1</th><th>V5</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td style="text-align:left; font-weight:700; padding:4px;">V3 Return Policy</td><td style="background:#FDE8EC; font-weight:700;">1.00</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td style="text-align:left; font-weight:700; padding:4px;">V8 In-Store Service</td><td style="background:#FDE8EC; font-weight:700; color:#BA0C2F;">.773</td><td style="background:#FDE8EC; font-weight:700;">1.00</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td style="text-align:left; font-weight:700; padding:4px;">V9 Store Atmosphere</td><td style="background:#FDE8EC; font-weight:700; color:#BA0C2F;">.774</td><td style="background:#FDE8EC; font-weight:700; color:#BA0C2F;">.710</td><td style="background:#FDE8EC; font-weight:700;">1.00</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td style="text-align:left; font-weight:700; padding:4px;">V2 Store Personnel</td><td style="background:#FDE8EC; font-weight:700; color:#BA0C2F;">.771</td><td style="background:#FDE8EC; font-weight:700; color:#BA0C2F;">.719</td><td style="background:#FDE8EC; font-weight:700; color:#BA0C2F;">.737</td><td style="background:#FDE8EC; font-weight:700;">1.00</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td style="text-align:left; font-weight:700; padding:4px;">V6 Assortment Depth</td><td>.423</td><td>.311</td><td>.429</td><td>.445</td><td style="background:#EFF6FF; font-weight:700;">1.00</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td style="text-align:left; font-weight:700; padding:4px;">V7 Assortment Width</td><td>.471</td><td>.435</td><td>.466</td><td>.490</td><td style="background:#EFF6FF; font-weight:700; color:#1D4ED8;">.724</td><td style="background:#EFF6FF; font-weight:700;">1.00</td><td></td><td></td><td></td></tr>
+    <tr><td style="text-align:left; font-weight:700; padding:4px;">V4 Product Availability</td><td>.427</td><td>.428</td><td>.479</td><td>.497</td><td style="background:#EFF6FF; font-weight:700; color:#1D4ED8;">.713</td><td style="background:#EFF6FF; font-weight:700; color:#1D4ED8;">.719</td><td style="background:#EFF6FF; font-weight:700;">1.00</td><td></td><td></td></tr>
+    <tr><td style="text-align:left; font-weight:700; padding:4px;">V1 Price Level</td><td>.302</td><td>.242</td><td>.372</td><td>.427</td><td>.281</td><td>.354</td><td>.470</td><td style="background:#F0FDF4; font-weight:700;">1.00</td><td></td></tr>
+    <tr><td style="text-align:left; font-weight:700; padding:4px;">V5 Product Quality</td><td>.307</td><td>.240</td><td>.326</td><td>.406</td><td>.325</td><td>.378</td><td>.427</td><td style="background:#F0FDF4; font-weight:700; color:#15803D;">.765</td><td style="background:#F0FDF4; font-weight:700;">1.00</td></tr>
+  </tbody>
+</table>
+```
+
+---
+
+## After EFA Grouping: 3 Clean Latent Factors Emerge!
+
+Rearranging variables by EFA exposes **3 tightly correlated blocks** ($r = .71\text{–}.77$ within each block):
+
+| Factor (Researcher Label) | Grouped Items | Within-Block $r$ |
+|---|---|---|
+| **Factor 1: In-Store Experience** | `V3` Return Policy, `V8` In-Store Service, `V9` Store Atmosphere, `V2` Store Personnel | **`.71 – .77`** |
+| **Factor 2: Product Offerings** | `V6` Assortment Depth, `V7` Assortment Width, `V4` Product Availability | **`.71 – .72`** |
+| **Factor 3: Value** | `V1` Price Level, `V5` Product Quality | **`.765`** |
+
+::: {.slide-note}
+**Key Distinction:** EFA groups **variables (columns)** into latent constructs. Next week (**Latent Class Analysis**), we group **people (rows)** into latent subgroups!
+:::
+
+---
+
+## Hair's 7-Stage EFA Decision Process
+
+1. **Stage 1:** Objectives of Exploratory Factor Analysis
+2. **Stage 2:** Designing an Exploratory Factor Analysis
+3. **Stage 3:** Assumptions in Exploratory Factor Analysis
+4. **Stage 4:** Deriving Factors and Assessing Overall Fit
+5. **Stage 5:** Interpreting the Factors (Extraction, Rotation, Loadings, Respecification, Naming)
+6. **Stage 6:** Validation of Exploratory Factor Analysis
+7. **Stage 7:** Additional Uses of EFA Results (e.g., factor scores in regression)
+
+---
+
+## Stage 1: Objectives, Unit of Analysis & Variable Selection
+
+- **Unit of Analysis:** Variables (columns), not rows/cases.
+- **Data Summarization vs. Data Reduction:**
+  - **Summarization:** Defining structure through underlying dimensions (*basis for scale development*).
+  - **Reduction:** Deriving empirical **factor scores** or **summated scales** to replace correlated variables in downstream regression (*mitigates multicollinearity!*).
+- **Variable Selection Rules:**
+  - EFA *always* outputs factors—the researcher must judge their theoretical validity!
+  - Each factor requires **at least 2** (ideally **$\ge 5$**) correlated items; uncorrelated items may be omitted.
+
+---
+
+## Stage 2: Designing an EFA (Measurement & Sample Size)
+
+- **Measurement Level:**
+  - EFA is designed primarily for **continuous** (or ordinal/Likert) variables.
+  - If your indicators are **categorical / binary**, use **Latent Class Analysis (LCA)**!
+- **Sample Size Rules of Thumb:**
+  - Must have more observations than variables.
+  - Aim for **$N \ge 100$** (ideally **$N \ge 200$** for weaker loadings).
+  - Maximize observations per variable: minimum **5:1**, ideally **10:1** observations per item.
+  - Usually computed on the **correlation matrix** (standardizes differing item scales).
+
+---
+
+## Stage 3: Conceptual & Statistical Assumptions
+
+- **Conceptual Assumptions:**
+  - Strong theoretical foundation that an underlying structure exists.
+  - Assume **homogeneity** across subgroups (or run separate multigroup analyses).
+- **Statistical Factorability Checks:**
+  1. **Sufficient Bivariate Correlations:** Look for substantial correlations **$\ge .30$**.
+  2. **Low Partial Correlations:** High partial correlations ($> .70$) mean items share little broad common variance.
+  3. **Bartlett's Test of Sphericity ($p < .05$):** Rejects $H_0$ that the correlation matrix equals an Identity Matrix.
+  4. **Kaiser-Meyer-Olkin (KMO / MSA):** Must exceed **`.50`** overall and per item (drop lowest `< .50` item one at a time).
+
+---
+
+## Identity Matrix vs. Covariance / Correlation Matrix
+
+Bartlett's Test checks whether your observed correlation matrix differs significantly from an **Identity Matrix** (zero correlations anywhere):
+
+:::: {.columns}
+::: {.column width="50%"}
+### Identity Matrix ($H_0$: No Factors!)
+| | Var1 | Var2 | Var3 |
+|---|---:|---:|---:|
+| **Var1** | `1` | `0` | `0` |
+| **Var2** | `0` | `1` | `0` |
+| **Var3** | `0` | `0` | `1` |
+:::
+::: {.column width="50%"}
+### Factorable Matrix (Reject $H_0$!)
+| | Var1 | Var2 | Var3 |
+|---|---:|---:|---:|
+| **Var1** | `1.0` | **`0.6`** | **`0.4`** |
+| **Var2** | **`0.6`** | `1.0` | **`0.5`** |
+| **Var3** | **`0.4`** | **`0.5`** | `1.0` |
+:::
+::::
+
+- **Summary Factorability Checklist:** Correlations $\ge .30$ | Bartlett's $p < .05$ | KMO/MSA $\ge .50$ (ideally $\ge .80$).
+
+---
+
+## Stage 4: Partitioning Variance in Factor Analysis
+
+When two items correlate at $r = 0.50$, they share $r^2 = 25\%$ of their variance. EFA splits every item's total variance into **three pieces**:
+
+$$\text{Total Variance (100\%)} = \underbrace{\text{Common Variance (Communality, } h^2\text{)}}_{\text{Shared with other items in the factor}} + \underbrace{\text{Specific Variance} + \text{Error Variance}}_{\text{Uniqueness } (1 - h^2)}$$
+
+- **Common Variance ($h^2$):** Shared overlap driving factor formation *(e.g., sadness & fatigue driven by Depression)*.
+- **Specific Variance:** Reliable variance unique to 1 item *(e.g., insomnia unrelated to depression)*.
+- **Error Variance:** Random measurement noise *(e.g., misreading a question)*.
+- **Goal:** High **Communality ($h^2$)** and low **Uniqueness ($1 - h^2$)**!
+
+---
+
+## Factor Loadings, Eigenvalues & Communalities ($h^2$)
+
+- **Factor Loading ($\lambda$):** Correlation between an observed item and a latent factor (`−1` to `+1`). Squaring a loading ($\lambda^2$) gives the % of item variance explained by that factor (`0.60² = 36%`).
+- **Eigenvalue:** Sum of squared loadings **down a factor column** (variance explained by that factor).
+- **Communality ($h^2$):** Sum of squared loadings **across an item row** (variance explained by *all* retained factors combined).
+
+| Item | Depression ($F_1$) | Anxiety ($F_2$) | Communality ($h^2 = \lambda_1^2 + \lambda_2^2$) | Interpretation |
+|---|---:|---:|---:|---|
+| **Trouble sleeping** | `0.60` | `0.30` | **`0.45`** | 36% by $F_1$ + 9% by $F_2$ (55% unique) |
+| **Feeling worthless** | `0.70` | `0.10` | **`0.50`** | 49% by $F_1$ + 1% by $F_2$ |
+| **Racing thoughts** | `0.20` | `0.65` | **`0.46`** | 4% by $F_1$ + 42% by $F_2$ |
+
+---
+
+## Interactive 1: Communality ($h^2$) & Variance Partitioning Calculator
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Slide an item's loadings on <strong>Factor 1 (Depression)</strong> and <strong>Factor 2 (Anxiety)</strong>—or click our 3 class items—to see how squared loadings build <strong>Communality (h<sup>2</sup>)</strong> vs. <strong>Uniqueness (1 &minus; h<sup>2</sup>)</strong>!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="display:grid; grid-template-columns:1fr; gap:5px; margin-bottom:8px;">
+      <button class="ols-btn" id="cm-1" type="button" style="font-size:0.76em; padding:5px 7px;">Trouble Sleeping (0.60, 0.30)</button>
+      <button class="ols-btn secondary" id="cm-2" type="button" style="font-size:0.76em; padding:5px 7px;">Feeling Worthless (0.70, 0.10)</button>
+      <button class="ols-btn secondary" id="cm-3" type="button" style="font-size:0.76em; padding:5px 7px;">Racing Thoughts (0.20, 0.65)</button>
+    </div>
+    <label for="cm-l1"><span>Loading on F1 (&lambda;₁)</span><span id="cm-l1-v">0.60</span></label>
+    <input id="cm-l1" type="range" min="0" max="0.95" step="0.05" value="0.60" />
+    <label for="cm-l2"><span>Loading on F2 (&lambda;₂)</span><span id="cm-l2-v">0.30</span></label>
+    <input id="cm-l2" type="range" min="0" max="0.95" step="0.05" value="0.30" />
+    <div class="ols-metrics" style="margin-top:8px;">
+      <div class="ols-metric"><div class="m-lbl">Communality (h²)</div><div class="m-val" id="cm-h2" style="color:#BA0C2F;">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">Uniqueness (1−h²)</div><div class="m-val" id="cm-u">&mdash;</div></div>
+    </div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="cm-svg" viewBox="0 0 680 340" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  const svg = document.getElementById("cm-svg");
+  function setItem(id, l1, l2) {
+    [1,2,3].forEach(k => document.getElementById("cm-"+k).className = (k===id) ? "ols-btn" : "ols-btn secondary");
+    document.getElementById("cm-l1").value = l1;
+    document.getElementById("cm-l2").value = l2;
+    draw();
+  }
+  function draw() {
+    let l1 = parseFloat(document.getElementById("cm-l1").value);
+    let l2 = parseFloat(document.getElementById("cm-l2").value);
+    let v1 = l1*l1, v2 = l2*l2, h2 = Math.min(1.0, v1 + v2), u = Math.max(0, 1 - h2);
+    document.getElementById("cm-l1-v").textContent = l1.toFixed(2);
+    document.getElementById("cm-l2-v").textContent = l2.toFixed(2);
+    document.getElementById("cm-h2").textContent   = (h2*100).toFixed(1) + "%";
+    document.getElementById("cm-u").textContent    = (u*100).toFixed(1) + "%";
+
+    const x0 = 50, barW = 580;
+    const w1 = Math.min(barW, v1 * barW), w2 = Math.min(barW - w1, v2 * barW), wu = Math.max(0, barW - w1 - w2);
+    let out = `<text x="340" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="#181A1D">Total Item Variance Partitioned = 100%</text>`;
+    out += `<text x="340" y="60" text-anchor="middle" font-size="12.5" fill="#475569">h² = (${l1.toFixed(2)})² + (${l2.toFixed(2)})² = ${v1.toFixed(2)} + ${v2.toFixed(2)} = ${h2.toFixed(2)} (${(h2*100).toFixed(0)}% Common Variance)</text>`;
+    out += `<rect x="${x0}" y="95" width="${w1}" height="74" fill="#BA0C2F"/>`;
+    out += `<rect x="${x0+w1}" y="95" width="${w2}" height="74" fill="#1D4ED8"/>`;
+    out += `<rect x="${x0+w1+w2}" y="95" width="${wu}" height="74" fill="#CBD5E1"/>`;
+    out += `<rect x="${x0}" y="95" width="${barW}" height="74" fill="none" stroke="#181A1D" stroke-width="2"/>`;
+
+    if (w1 > 58) out += `<text x="${x0+w1/2}" y="137" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">F1: ${(v1*100).toFixed(0)}%</text>`;
+    if (w2 > 58) out += `<text x="${x0+w1+w2/2}" y="137" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">F2: ${(v2*100).toFixed(0)}%</text>`;
+    if (wu > 70) out += `<text x="${x0+w1+w2+wu/2}" y="137" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">Unique: ${(u*100).toFixed(0)}%</text>`;
+
+    const msg = h2 >= 0.50 ? "Strong communality (≥ 50%): Well represented by the retained factors!" :
+                (h2 >= 0.30 ? "Moderate communality (30–49%): Acceptable, though substantial unique variance remains." :
+                              "Low communality (< 30%): Mostly unique/noise—consider dropping during respecification!");
+    out += `<rect x="50" y="210" width="580" height="72" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>`;
+    out += `<text x="340" y="240" text-anchor="middle" font-size="13" font-weight="700" fill="${h2>=0.5?'#15803D':(h2>=0.3?'#1D4ED8':'#BA0C2F')}">${msg}</text>`;
+    out += `<text x="340" y="264" text-anchor="middle" font-size="11.5" fill="#475569">Red = Factor 1 Variance (λ₁²)  |  Blue = Factor 2 Variance (λ₂²)  |  Gray = Specific + Error (1 − h²)</text>`;
+    svg.innerHTML = out;
+  }
+  document.getElementById("cm-1").addEventListener("click", () => setItem(1, 0.60, 0.30));
+  document.getElementById("cm-2").addEventListener("click", () => setItem(2, 0.70, 0.10));
+  document.getElementById("cm-3").addEventListener("click", () => setItem(3, 0.20, 0.65));
+  ["cm-l1","cm-l2"].forEach(id => document.getElementById(id).addEventListener("input", draw));
+  draw();
+})();
+</script>
+```
+
+---
+
+## Factor Retention: Full Set of Stopping Criteria
+
+Choosing how many factors to retain is a **crucial decision** combining statistics and judgment:
+
+- **1. A Priori Theory:** Pre-determined number based on prior research; always compare $k - 1$ and $k + 1$ solutions!
+- **2. Percentage of Variance:** Enough factors to explain a target % of variance (often ~60% in social sciences).
+- **3. Kaiser's Rule ($\lambda > 1.0$):** Retain factors with eigenvalue $> 1$ (explains more variance than 1 original variable). *Caution: often over-extracts!*
+- **4. Scree Test Criterion:** Retain all factors *before* the **"elbow"** where the curve flattens into unique variance.
+- **5. Parallel Analysis (Gold Standard!):** Simulate 500–1,000 random datasets of the same $N$ and $p$; retain only factors whose observed eigenvalue beats the random average/95th percentile! *(Use **R `psych::fa.parallel()`**, JASP, or Jamovi — not built into SPSS!)*
+
+---
+
+## Interactive 2: Scree Plot, Kaiser Rule & Parallel Analysis (Real CES-D Data!)
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Uses the <strong>exact eigenvalues</strong> of our 20-item <strong>CES-D Depression Scale</strong> (<code>depress.sav</code>, N = 294)! Toggle each stopping rule to see why <strong>Kaiser (&lambda; &gt; 1)</strong> over-extracts 5 factors while <strong>Parallel Analysis</strong> cleanly selects 2!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:0.9em; margin-bottom:6px;">Select Stopping Rule</div>
+    <div style="display:grid; grid-template-columns:1fr; gap:6px; margin-bottom:10px;">
+      <button class="ols-btn secondary" id="sc-kai" type="button" style="font-size:0.78em; padding:6px 8px;">1. Kaiser's Rule (&lambda; &gt; 1)</button>
+      <button class="ols-btn secondary" id="sc-elb" type="button" style="font-size:0.78em; padding:6px 8px;">2. Scree Plot ("Elbow")</button>
+      <button class="ols-btn" id="sc-par" type="button" style="font-size:0.78em; padding:6px 8px;">3. Parallel Analysis (Gold Std)</button>
+    </div>
+    <div class="ols-metrics">
+      <div class="ols-metric"><div class="m-lbl">Factors Retained</div><div class="m-val" id="sc-k" style="color:#BA0C2F;">2</div></div>
+      <div class="ols-metric"><div class="m-lbl">Top Eigenvalue</div><div class="m-val">7.06</div></div>
+    </div>
+    <div id="sc-note" style="margin-top:8px; padding:7px 9px; background:#FFF9FA; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.79em; color:#2D3748; line-height:1.34;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="sc-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  const obs  = [7.06, 1.49, 1.23, 1.07, 1.01, 0.97, 0.85, 0.78, 0.72, 0.65];
+  const rand = [1.56, 1.44, 1.35, 1.27, 1.20, 1.14, 1.08, 1.02, 0.96, 0.91];
+  const svg = document.getElementById("sc-svg");
+  const W = 680, H = 390, pad = {t:28, r:26, b:46, l:54};
+  const sx = i => pad.l + (i / 9) * (W - pad.l - pad.r);
+  const sy = v => H - pad.b - (v / 7.8) * (H - pad.t - pad.b);
+
+  function draw(mode) {
+    ["kai","elb","par"].forEach(k => document.getElementById("sc-"+k).className = (k===mode) ? "ols-btn" : "ols-btn secondary");
+    const keep = mode === "kai" ? 5 : 2;
+    document.getElementById("sc-k").textContent = keep;
+    document.getElementById("sc-note").textContent =
+      mode === "kai" ? "Kaiser's Rule (λ > 1.0) retains 5 factors—notice Factors 3–5 barely clear 1.0 (1.23, 1.07, 1.01) and are mostly noise!" :
+      mode === "elb" ? "Scree Elbow: Steep drop after Factor 1–2, then flattens into a straight rubble slope—supports 2 factors." :
+                       "Parallel Analysis (Gold Standard): Only Factors 1 (7.06 > 1.56) and 2 (1.49 > 1.44) beat simulated random eigenvalues → cleanly retains 2 factors!";
+
+    let out = `<text x="${W/2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">CES-D Scree Plot (First 10 Eigenvalues, N = 294)</text>`;
+    [0,1,2,4,6].forEach(y => {
+      out += `<line x1="${pad.l}" y1="${sy(y)}" x2="${W-pad.r}" y2="${sy(y)}" stroke="#E2E8F0"/>`;
+      out += `<text x="${pad.l-8}" y="${sy(y)+4}" text-anchor="end" font-size="11" fill="#64748B">${y}</text>`;
+    });
+    for (let i = 0; i < 10; i++) out += `<text x="${sx(i)}" y="${H-pad.b+18}" text-anchor="middle" font-size="11" fill="#64748B">${i+1}</text>`;
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-8}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">Factor Number</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">Eigenvalue</text>`;
+
+    if (mode === "kai") {
+      out += `<line x1="${pad.l}" y1="${sy(1)}" x2="${W-pad.r}" y2="${sy(1)}" stroke="#BA0C2F" stroke-width="2" stroke-dasharray="5,4"/>`;
+      out += `<text x="${W-pad.r-4}" y="${sy(1)-7}" text-anchor="end" font-size="11.5" font-weight="700" fill="#BA0C2F">Kaiser Cutoff (λ = 1.0)</text>`;
+    }
+    if (mode === "par") {
+      const rp = rand.map((v,i) => (i===0?"M":"L") + `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(" ");
+      out += `<path d="${rp}" fill="none" stroke="#15803D" stroke-width="2.4" stroke-dasharray="6,4"/>`;
+      out += `<text x="${sx(8)}" y="${sy(rand[8])-10}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#15803D">Random Data (Parallel)</text>`;
+    }
+    const op = obs.map((v,i) => (i===0?"M":"L") + `${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(" ");
+    out += `<path d="${op}" fill="none" stroke="#1D4ED8" stroke-width="3"/>`;
+    obs.forEach((v,i) => {
+      const col = i < keep ? "#BA0C2F" : "#94A3B8";
+      out += `<circle cx="${sx(i)}" cy="${sy(v)}" r="${i<keep?6.5:4.5}" fill="${col}" stroke="#FFFFFF" stroke-width="1.8"/>`;
+      if (i < 5) out += `<text x="${sx(i)}" y="${sy(v)-10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${col}">${v.toFixed(2)}</text>`;
+    });
+    svg.innerHTML = out;
+  }
+  ["kai","elb","par"].forEach(k => document.getElementById("sc-"+k).addEventListener("click", () => draw(k)));
+  draw("par");
+})();
+</script>
+```
+
+---
+
+## Stage 5: Factor Rotation — Turning a Blurry Picture Sharp!
+
+- **Unrotated Factor Matrix:** Maximizes variance on Factor 1, often leaving items loading moderately on *multiple* factors (messy to interpret!).
+- **What Rotation Does:** Turns the reference axes around the origin while keeping item positions fixed—redistributing variance so each item loads strongly on **one** factor (**simple structure**).
+  - *Example:* On 10 survey items, rotation cleans up messy loadings so Items 1–5 load cleanly on **Anxiety** and Items 6–10 load cleanly on **Depression**.
+
+---
+
+## Orthogonal vs. Oblique Rotation (Pattern vs. Structure Matrix!)
+
+*Ask yourself:* **Do I expect my social work constructs to correlate? YES!**
+
+| Rotation Type | Factors Are... | Examples | When to Use |
+|---|---|---|---|
+| **Orthogonal** | Forced to be **uncorrelated** ($90^\circ$) | **Varimax**, Quartimax | Only if constructs are strictly independent (*rare!*) |
+| **Oblique** | Allowed to **correlate** | **Oblimin**, **Promax** | **Default in social work!** Depression, anxiety, trauma & disinvestment overlap! |
+
+- **Critical Oblique Output Rule (2 Matrices):**
+  - **Structure Matrix:** Simple correlations (unique + shared factor-correlation variance) — use for overall relationships, *not* naming factors.
+  - **Pattern Matrix:** Unique regression-style loadings — **always base factor naming/labeling on the rotated Pattern Matrix!**
+
+---
+
+## Interactive: 9-Item Quality-of-Life Example (Before vs. After Rotation)
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.4em;">
+  Click <strong>Before Rotation</strong> vs. <strong>After Rotation</strong> to watch how turning the axes eliminates messy cross-loadings (look at <strong>Education</strong> and <strong>Crime</strong>!) and snaps each variable onto one clear factor!
+</p>
+<div style="display:flex; gap:10px; align-items:center; margin-bottom:8px;">
+  <button class="ols-btn secondary" id="r9-bef" type="button" style="font-size:0.8em; padding:6px 14px;">1. Before Rotation (Messy / Split)</button>
+  <button class="ols-btn" id="r9-aft" type="button" style="font-size:0.8em; padding:6px 14px;">2. After Rotation (Clean Simple Structure!)</button>
+  <span id="r9-msg" style="font-size:0.78em; font-weight:700; color:#BA0C2F; margin-left:6px;"></span>
+</div>
+<div id="r9-box"></div>
+<script>
+(function() {
+  const rows = [
+    { v:"Climate",        b:[0.286,  0.076,  0.841], a:[ 0.021,  0.239,  0.859], noteB:"Loads on F3 + weak F1", noteA:"Clean Factor 3 (.86)" },
+    { v:"Housing",        b:[0.698,  0.153,  0.084], a:[ 0.438,  0.547,  0.166], noteB:"Loads on F1",           noteA:"Factor 2 (watch cross-load)" },
+    { v:"Health",         b:[0.744, -0.410, -0.020], a:[ 0.829,  0.127,  0.137], noteB:"Split F1 & F2!",        noteA:"Clean Factor 1 (.83)" },
+    { v:"Crime",          b:[0.471,  0.522,  0.135], a:[ 0.031,  0.702,  0.139], noteB:"Split 50/50 F1 & F2!",  noteA:"Clean Factor 2 (.70)" },
+    { v:"Transportation", b:[0.681, -0.156, -0.148], a:[ 0.652,  0.289, -0.028], noteB:"Loads on F1",           noteA:"Clean Factor 1 (.65)" },
+    { v:"Education",      b:[0.498, -0.498, -0.253], a:[ 0.734, -0.094, -0.117], noteB:"Split 50/50 (.50/−.50)!", noteA:"Clean Factor 1 (.73)" },
+    { v:"Arts",           b:[0.861, -0.115,  0.011], a:[ 0.738,  0.432,  0.150], noteB:"Loads on F1",           noteA:"Factor 1 (.74)" },
+    { v:"Recreation",     b:[0.642,  0.322,  0.044], a:[ 0.301,  0.656,  0.099], noteB:"Split F1 & F2",         noteA:"Clean Factor 2 (.66)" },
+    { v:"Economics",      b:[0.298,  0.595, -0.533], a:[-0.022,  0.651, -0.551], noteB:"Split F2 & F3",         noteA:"Bipolar F2 / F3" }
+  ];
+  const cols = ["#BA0C2F", "#1D4ED8", "#15803D"];
+  const bgs  = ["#FDE8EC", "#EFF6FF", "#F0FDF4"];
+
+  function draw(after) {
+    document.getElementById("r9-bef").className = !after ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("r9-aft").className =  after ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("r9-msg").textContent = after
+      ? "After rotation: Education (.73), Health (.83), Crime (.70), and Climate (.86) align cleanly!"
+      : "Before rotation: Education (.50 / −.50), Crime (.47 / .52), and Health (.74 / −.41) are split across factors!";
+
+    let html = `<table style="width:100%; border-collapse:collapse; font-size:0.70em; text-align:center;">` +
+      `<thead><tr style="background:#181A1D; color:#FFFFFF;">` +
+      `<th style="padding:5px 8px; text-align:left;">Variable</th><th style="padding:5px;">Factor 1</th><th style="padding:5px;">Factor 2</th><th style="padding:5px;">Factor 3</th><th style="padding:5px; text-align:left;">Interpretation</th></tr></thead><tbody>`;
+    rows.forEach(r => {
+      const vals = after ? r.a : r.b;
+      const hiCount = vals.filter(v => Math.abs(v) >= 0.40).length;
+      html += `<tr style="border-bottom:1px solid #E2E8F0;"><td style="padding:4px 8px; text-align:left; font-weight:700;">${r.v}</td>`;
+      vals.forEach((v, idx) => {
+        const strong = Math.abs(v) >= 0.50, mod = Math.abs(v) >= 0.40;
+        const st = strong ? `background:${bgs[idx]}; color:${cols[idx]}; font-weight:800;` :
+                   (mod ? `background:#FEF3C7; color:#92400E; font-weight:700;` : `color:#94A3B8;`);
+        html += `<td style="padding:4px; ${st}">${v.toFixed(3)}</td>`;
+      });
+      const note = after ? r.noteA : r.noteB;
+      const nc = hiCount >= 2 ? "#B45309" : "#15803D";
+      html += `<td style="padding:4px 8px; text-align:left; font-weight:600; color:${nc};">${note}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+    document.getElementById("r9-box").innerHTML = html;
+  }
+  document.getElementById("r9-bef").addEventListener("click", () => draw(false));
+  document.getElementById("r9-aft").addEventListener("click", () => draw(true));
+  draw(true);
+})();
+</script>
+```
+
+---
+
+## Interactive 3: Live Factor Rotation Angle Explorer (`V1–V5`)
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Drag the <strong>Rotation Angle (&theta;)</strong> from <strong>0&deg; (Unrotated)</strong> to <strong>32&deg; (Rotated)</strong> on your 5-item class matrix (<code>V1–V5</code>) to watch the axes swing onto the two clusters and eliminate cross-loadings!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <label for="rt-ang"><span>Rotation Angle (&theta;)</span><span id="rt-ang-v">0&deg;</span></label>
+    <input id="rt-ang" type="range" min="0" max="45" step="1" value="0" />
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin:7px 0;">
+      <button class="ols-btn" id="rt-0" type="button" style="font-size:0.76em; padding:5px;">Unrotated (0&deg;)</button>
+      <button class="ols-btn secondary" id="rt-opt" type="button" style="font-size:0.76em; padding:5px;">Clean Rotation (32&deg;)</button>
+    </div>
+    <div id="rt-tbl" style="font-size:0.76em; background:#FFFFFF; border:1px solid #CBD5E1; border-radius:6px; padding:6px;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="rt-svg" viewBox="0 0 640 380" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  const pts = [
+    {n:"V1", x:0.50, y:0.80, c:"#1D4ED8"},
+    {n:"V2", x:0.60, y:0.70, c:"#1D4ED8"},
+    {n:"V3", x:0.90, y:-0.25, c:"#BA0C2F"},
+    {n:"V4", x:0.80, y:-0.30, c:"#BA0C2F"},
+    {n:"V5", x:0.60, y:-0.50, c:"#BA0C2F"}
+  ];
+  const svg = document.getElementById("rt-svg");
+  const cx = 320, cy = 190, sc = 155;
+
+  function draw() {
+    const deg = parseInt(document.getElementById("rt-ang").value);
+    document.getElementById("rt-ang-v").textContent = deg + "°";
+    document.getElementById("rt-0").className   = (deg===0)  ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("rt-opt").className = (deg===32) ? "ols-btn" : "ols-btn secondary";
+    const rad = (-deg) * Math.PI / 180;
+    const cs = Math.cos(rad), sn = Math.sin(rad);
+
+    let tbl = `<table style="width:100%; border-collapse:collapse; text-align:center;"><tr style="background:#181A1D; color:#FFF;"><th style="padding:4px;">Item</th><th>Factor I*</th><th>Factor II*</th></tr>`;
+    pts.forEach(p => {
+      const f1 = p.x * cs + p.y * sn;
+      const f2 = -p.x * sn + p.y * cs;
+      const b1 = Math.abs(f1) >= 0.70 ? "font-weight:800; color:#BA0C2F;" : "color:#64748B;";
+      const b2 = Math.abs(f2) >= 0.70 ? "font-weight:800; color:#1D4ED8;" : "color:#64748B;";
+      tbl += `<tr><td style="padding:3px; font-weight:700;">${p.n}</td><td style="${b1}">${f1.toFixed(2)}</td><td style="${b2}">${f2.toFixed(2)}</td></tr>`;
+    });
+    tbl += `</table>`;
+    document.getElementById("rt-tbl").innerHTML = tbl;
+
+    let out = `<text x="320" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Rotating Factor Axes by ${deg}° (Items Stay Fixed; Axes Turn!)</text>`;
+    out += `<line x1="${cx-175}" y1="${cy}" x2="${cx+175}" y2="${cy}" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4,4"/>`;
+    out += `<line x1="${cx}" y1="${cy-150}" x2="${cx}" y2="${cy+150}" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4,4"/>`;
+    const ax1x = 170 * Math.cos(rad), ax1y = -170 * Math.sin(rad);
+    const ax2x = -145 * Math.sin(rad), ax2y = -145 * Math.cos(rad);
+    out += `<line x1="${cx-ax1x}" y1="${cy-ax1y}" x2="${cx+ax1x}" y2="${cy+ax1y}" stroke="#BA0C2F" stroke-width="2.6"/>`;
+    out += `<line x1="${cx-ax2x}" y1="${cy-ax2y}" x2="${cx+ax2x}" y2="${cy+ax2y}" stroke="#1D4ED8" stroke-width="2.6"/>`;
+    out += `<text x="${cx+ax1x+6}" y="${cy+ax1y+4}" font-size="12" font-weight="700" fill="#BA0C2F">F1*</text>`;
+    out += `<text x="${cx+ax2x+6}" y="${cy+ax2y-4}" font-size="12" font-weight="700" fill="#1D4ED8">F2*</text>`;
+
+    pts.forEach(p => {
+      const px = cx + p.x * sc, py = cy - p.y * sc;
+      out += `<circle cx="${px}" cy="${py}" r="7" fill="${p.c}" stroke="#FFFFFF" stroke-width="2"/>`;
+      out += `<text x="${px+11}" y="${py+4}" font-size="12" font-weight="700" fill="${p.c}">${p.n}</text>`;
+    });
+    svg.innerHTML = out;
+  }
+  document.getElementById("rt-0").addEventListener("click", () => { document.getElementById("rt-ang").value = 0; draw(); });
+  document.getElementById("rt-opt").addEventListener("click", () => { document.getElementById("rt-ang").value = 32; draw(); });
+  document.getElementById("rt-ang").addEventListener("input", draw);
+  draw();
+})();
+</script>
+```
+
+---
+
+## Judging Significance of Factor Loadings (Practical & Statistical)
+
+:::: {.columns}
+::: {.column width="50%"}
+### Practical Significance Rules
+- **`< ±.10`:** Equivalent to zero
+- **`±.30 to ±.40`:** Minimal level for interpreting structure
+- **`≥ ±.50`:** Practically significant
+- **`> ±.70`:** Well-defined structure
+- **Bipolar Factors:** Positive loadings on one set of items and negative on another (reverse-code negative items if needed).
+- *With bigger samples, smaller loadings become statistically significant!*
+:::
+::: {.column width="50%"}
+### Minimum $N$ for Significance ($\alpha = .05$, 80% Power)
+```{=html}
+<table style="width:100%; border-collapse:collapse; font-size:0.74em; text-align:center;">
+  <thead>
+    <tr style="background:#181A1D; color:#FFFFFF;">
+      <th style="padding:5px;">Factor Loading</th><th style="padding:5px;">Min. Sample Size (N)</th>
+      <th style="padding:5px; border-left:2px solid #475569;">Factor Loading</th><th style="padding:5px;">Min. Sample Size (N)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr style="border-bottom:1px solid #E2E8F0;"><td style="padding:5px; font-weight:700;">.30</td><td>350</td><td style="padding:5px; font-weight:700; border-left:2px solid #CBD5E1; color:#1D4ED8;">.55</td><td style="color:#1D4ED8; font-weight:700;">100</td></tr>
+    <tr style="border-bottom:1px solid #E2E8F0; background:#F8FAFC;"><td style="padding:5px; font-weight:700;">.35</td><td>250</td><td style="padding:5px; font-weight:700; border-left:2px solid #CBD5E1;">.60</td><td>85</td></tr>
+    <tr style="border-bottom:1px solid #E2E8F0;"><td style="padding:5px; font-weight:700; color:#BA0C2F;">.40</td><td style="color:#BA0C2F; font-weight:700;">200</td><td style="padding:5px; font-weight:700; border-left:2px solid #CBD5E1;">.65</td><td>70</td></tr>
+    <tr style="border-bottom:1px solid #E2E8F0; background:#F8FAFC;"><td style="padding:5px; font-weight:700;">.45</td><td>150</td><td style="padding:5px; font-weight:700; border-left:2px solid #CBD5E1; color:#15803D;">.70</td><td style="color:#15803D; font-weight:700;">60</td></tr>
+    <tr><td style="padding:5px; font-weight:700; color:#1D4ED8;">.50</td><td style="color:#1D4ED8; font-weight:700;">120</td><td style="padding:5px; font-weight:700; border-left:2px solid #CBD5E1; color:#15803D;">.75</td><td style="color:#15803D; font-weight:700;">50</td></tr>
+  </tbody>
+</table>
+<p style="font-size:0.64em; color:#64748B; margin-top:6px;">Source: Hair, Black, Babin &amp; Anderson (2018), Multivariate Data Analysis (8e).</p>
+```
+:::
+::::
+
+---
+
+## Identifying Cross-Loadings: Squared-Loading Ratio Rule
+
+**Rule (Hair et al.):** Whenever an item loads $\ge .30$ on two factors, compute the **ratio of squared loadings** ($\text{larger }\lambda^2 \div \text{smaller }\lambda^2$):
+- **`> 2.0` (Ignorable)** | **`1.5 – 2.0` (Potential)** | **`1.0 – 1.5` (Problematic — candidate for deletion!)**
+
+```{=html}
+<table style="width:100%; border-collapse:collapse; font-size:0.74em; text-align:center; margin-top:8px;">
+  <thead>
+    <tr style="background:#181A1D; color:#FFFFFF;">
+      <th style="padding:6px; text-align:left;">Item</th>
+      <th style="padding:6px;">F1</th><th style="padding:6px;">F2</th><th style="padding:6px;">F3</th>
+      <th style="padding:6px; border-left:2px solid #475569;">F1²</th><th style="padding:6px;">F2²</th><th style="padding:6px;">F3²</th>
+      <th style="padding:6px; border-left:2px solid #475569;">Ratio (Max²/2nd²)</th>
+      <th style="padding:6px;">Classification</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr style="border-bottom:1px solid #E2E8F0;">
+      <td style="padding:6px; text-align:left; font-weight:700;">Var 1</td><td>.30</td><td style="font-weight:700;">.60</td><td>.40</td>
+      <td style="border-left:2px solid #CBD5E1;">.09</td><td style="font-weight:700; background:#F0FDF4;">.36</td><td style="background:#F8FAFC;">.16</td>
+      <td style="border-left:2px solid #CBD5E1; font-weight:700;">2.25</td>
+      <td style="background:#F0FDF4; color:#15803D; font-weight:700;">Ignorable (&gt; 2.0)</td>
+    </tr>
+    <tr style="border-bottom:1px solid #E2E8F0; background:#F8FAFC;">
+      <td style="padding:6px; text-align:left; font-weight:700;">Var 2</td><td style="font-weight:700;">.68</td><td>.54</td><td>.35</td>
+      <td style="border-left:2px solid #CBD5E1; font-weight:700; background:#FEF3C7;">.46</td><td style="background:#FEF3C7;">.29</td><td>.12</td>
+      <td style="border-left:2px solid #CBD5E1; font-weight:700;">1.59</td>
+      <td style="background:#FEF3C7; color:#92400E; font-weight:700;">Potential (1.5–2.0)</td>
+    </tr>
+    <tr style="border-bottom:1px solid #E2E8F0;">
+      <td style="padding:6px; text-align:left; font-weight:700;">Var 3</td><td style="font-weight:700;">.75</td><td>.37</td><td>.47</td>
+      <td style="border-left:2px solid #CBD5E1; font-weight:700; background:#F0FDF4;">.56</td><td>.14</td><td style="background:#F8FAFC;">.22</td>
+      <td style="border-left:2px solid #CBD5E1; font-weight:700;">2.55</td>
+      <td style="background:#F0FDF4; color:#15803D; font-weight:700;">Ignorable (&gt; 2.0)</td>
+    </tr>
+    <tr>
+      <td style="padding:6px; text-align:left; font-weight:700;">Var 4</td><td>.37</td><td>.53</td><td style="font-weight:700;">.63</td>
+      <td style="border-left:2px solid #CBD5E1;">.14</td><td style="background:#FDE8EC;">.28</td><td style="font-weight:700; background:#FDE8EC;">.40</td>
+      <td style="border-left:2px solid #CBD5E1; font-weight:700; color:#BA0C2F;">1.41</td>
+      <td style="background:#FDE8EC; color:#BA0C2F; font-weight:700;">Problematic (&lt; 1.5)</td>
+    </tr>
+  </tbody>
+</table>
+```
+
+---
+
+## Steps 3–5: Communalities, Respecification & Labeling Factors
+
+- **Step 3 — Assess Communalities ($h^2$):** Items with **$h^2 < .50$** lack sufficient explanation and are candidates for removal. *(High $h^2 \approx .8\text{–}.9$ yields low model error: $\text{RMSR} = .00\text{–}.06$, Preacher & MacCallum, 2002.)*
+- **Step 4 — Re-Specify If Needed:** Triggered by (a) no significant loadings, (b) low communality, or (c) problematic cross-loading.
+  - *Options:* Delete problematic item(s), try a different rotation, extract a different number of factors, or change extraction method.
+- **Step 5 — Label the Factors:** Name each factor from the **highest-loading items** on the rotated Pattern Matrix, grounded in theory!
+- **Sample-Size Robustness:** Factors with $\ge 4$ loadings $\ge .60$ are interpretable at any $N$; loadings around `.40` require $N \ge 200$ and $\ge 10$ items per factor.
+
+---
+
+## EFA Assumptions & Effects When Violated
+
+| Assumption | Effect When Violated |
+|---|---|
+| **Independence of Observations** | Distorts standard errors and hypothesis tests |
+| **Linearity** | Reduces interpretability of the FA solution |
+| **Absence of Outlying Cases/Items** | Exerts undue influence and distorts factor loadings |
+| **Lack of Extreme Multicollinearity** | Reduces ability to separate unique effects of variables |
+| **Multivariate Normality** | Minimal effect *except* under MLE with small samples (use PAF `fm = "pa"`!) |
+| **Sample Size (`10:1` / $N \ge 200$)** | Unstable loadings and non-replicable factors |
+| **Homogeneity of Sample** | Hides distinct subgroup factor structures |
+
+---
+
+## A Priori Comparison: EFA vs. CFA
+
+| Feature | EFA (Exploratory) | CFA (Confirmatory) |
+|---|---|---|
+| **Purpose** | Discover underlying structure | Test a pre-specified factor structure |
+| **When to Use** | New scale development / unclear structure | Validated constructs / theory-driven hypotheses |
+| **Model Specification** | No fixed grouping imposed | Researcher defines factors & item assignments |
+| **Loadings** | All items free to load on all factors | Cross-loadings typically constrained to `0` |
+| **Statistical Fit Indices** | Not the primary focus | Central (`RMSEA`, `CFI`, `TLI`, `SRMR`, $\chi^2$) |
+| **Flexibility** | High — lets the data "speak" | Low — strict hypothesis testing |
+| **Example** | Developing a new anxiety scale | Testing whether PHQ-9 fits a 1-factor model |
+
+---
+
+## Annotated R Output: Lab 11 CES-D Scale ([`depress.sav`](../course-data/depress.sav){download=""})
+
+*Mirrors [`lab-11-starter.Rmd`](../labs/starters/lab-11-starter.Rmd){download=""} — 20-Item CES-D Psychological Distress Scale ($N = 294$)*
+
+:::: {.columns}
+::: {.column width="54%"}
+```{r lab11-code, echo=TRUE}
+alpha_res <- psych::alpha(cesd_items, check.keys = TRUE)
+kmo_res   <- psych::KMO(cesd_items)
+fa_res    <- psych::fa(cesd_items, nfactors = 2,
+                       rotate = "oblimin", fm = "pa")
+```
+
+| Diagnostic / Fit Metric | Verified Value | Rule of Thumb |
+|---|---:|---|
+| **Cronbach's $\alpha$** | **`r round(alpha_res$total$raw_alpha, 4)`** | $\ge .80$ = Strong internal consistency |
+| **KMO (Overall MSA)** | **`r round(kmo_res$MSA, 4)`** | $\ge .80$ = Meritorious factorability |
+| **2-Factor Var. Explained** | **`r round(sum(fa_res$Vaccounted["Proportion Var", ])*100, 1)`%** | Oblimin allows factors to correlate |
+:::
+::: {.column width="46%"}
+```{=html}
+<div style="font-size:0.74em; line-height:1.38;">
+  <div style="background:#FFF9FA; border-left:4px solid #BA0C2F; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[1] Reliability (&alpha; = 0.892):</strong> Strong internal consistency across the 20 CES-D items (<code>check.keys = TRUE</code> handles reverse-scored positive-affect items!).
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #334155; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[2] KMO = 0.895:</strong> Well above the 0.50 minimum—ample shared variance for EFA.
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #1D4ED8; padding:6px 9px; border-radius:0 5px 5px 0;">
+    <strong>[3] Why <code>rotate = "oblimin"</code> &amp; <code>fm = "pa"</code>?</strong> Oblique rotation lets distress &amp; positive-affect dimensions correlate; Principal Axis Factoring handles non-normal items cleanly!
+  </div>
+</div>
+```
+:::
+::::
+
+---
+
+## Next Steps: Lab 11, In-Class Datasets & All Week 11 Downloads
+
+- **Today's Hands-On Lab:** **[Lab 11: Reliability & EFA (CES-D Scale)](../labs/lab-11-efa.html){target="_blank"}**
+  - Direct downloads: [`lab-11-starter.Rmd`](../labs/starters/lab-11-starter.Rmd){download=""} + [`depress.sav`](../course-data/depress.sav){download=""}
+- **In-Class Demos & Datasets:** [EFA in R Demo](../efa_R.html){target="_blank"} | [`SAQ8.sav`](factoranalysis/SAQ8.sav){download=""} | [`sub_prgusap1_2017.sav` (PIAAC)](factoranalysis/sub_prgusap1_2017.sav){download=""} | [`CH10_PIAAC_FA.jasp`](factoranalysis/CH10_PIAAC_FA.jasp){download=""} | [Generations LGB Study (SAV)](factoranalysis/life%20and%20health%20of%20lgbt%20people%20study.sav){download=""}
+- **Readings & Guides:** [`RE_FA.docx`](factoranalysis/RE_FA.docx){download=""} | [Yong & Pearce (2013) Beginner's Guide PDF](factoranalysis/Yong%20and%20Pearce%20-%202013%20-%20A%20beginner%E2%80%99s%20guide%20to%20factor%20analysis%20Focusing%20on%20exploratory%20factor%20analysis.pdf){target="_blank"} | [Johnson et al. (2022) PDF](factoranalysis/s12954-022-00635-3.pdf){target="_blank"}
+- **Original PowerPoints (unchanged):** [`lecture-new.pptx` (2026)](factoranalysis/lecture-new.pptx){download=""} | [`lecture.pptx`](factoranalysis/lecture.pptx){download=""}

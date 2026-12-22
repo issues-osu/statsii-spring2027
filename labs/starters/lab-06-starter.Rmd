@@ -1,0 +1,99 @@
+---
+title: "Lab 6: Regression Assumptions & Diagnostics — Housing Burden & Redlining"
+author: "ENTER YOUR NAME HERE"
+date: "Week 6 • Tue, Feb 16, 2027"
+output: html_document
+---
+
+# Welcome to Your Weekly R Lab!
+
+**How to use this file (no prior coding needed):**
+1. Save this .Rmd file and the dataset (the dataset CSV/SAV file from this week's lab page) in the **same folder** on your computer.
+2. Work through each gray code chunk from top to bottom.
+3. Whenever you see ALL-CAPS instructions (like ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE), replace only that placeholder text—keep the quotation marks " " intact!
+4. Click the **green Play button (▶)** in the top-right corner of each chunk to run it.
+
+---
+
+## Step 0: Load Packages & Self-Check Helper (Just Click ▶!)
+
+You do not need to edit anything in this chunk. Simply click the green **Play ▶** button.
+
+```{r setup, message=FALSE, warning=FALSE}
+library(tidyverse)
+
+
+check_num <- function(val, expected, tol, label, hint) {
+  if (is.null(val) || is.na(val) || !is.numeric(val)) {
+    message(sprintf("[TRY AGAIN] %s -> Please complete the step above first. Hint: %s", label, hint))
+    return(invisible(FALSE))
+  }
+  if (abs(val - expected) <= tol) {
+    message(sprintf("[PASS] %s -> Great job! Your result (%.4f) matches the verified answer.", label, val))
+    return(invisible(TRUE))
+  } else {
+    message(sprintf("[TRY AGAIN] %s -> Got %.4f. Hint: %s", label, val, hint))
+    return(invisible(FALSE))
+  }
+}
+```
+---
+
+## Step 1: Load the Real Dataset from Your Computer
+
+**Instructions:** Find the place below where it says ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE inside the quotes. Replace it with the path to the dataset CSV/SAV file from this week's lab page on your computer (for example, "svi_2022_ohio_tract.csv" if it is in the same folder as this .Rmd file, or "C:/Users/yourname/Downloads/svi_2022_ohio_tract.csv"), and then click **Play ▶**!
+
+```{r step1-load-data}
+my_data <- read_csv("ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE", show_col_types = FALSE)
+
+# Preview the first few rows to confirm it loaded:
+glimpse(my_data)
+```
+---
+
+## Step 2: Run Today's Statistical Analysis
+
+**Instructions:** Replace ENTER_OUTCOME_HERE with EP_HBURD (housing cost burden %) to fit the model and calculate Cook's Distance, then click **Play ▶**.
+
+```{r step2-analysis}
+svi6 <- my_data %>%
+  filter(RPL_THEMES >= 0, EP_POV150 >= 0, EP_HBURD >= 0,
+         EP_AFAM >= 0, EP_AIAN >= 0, EP_UNINSUR >= 0,
+         EP_UNEMP >= 0, EP_NOHSDP >= 0)
+
+m6 <- lm(ENTER_OUTCOME_HERE ~ EP_POV150 + EP_UNEMP + EP_NOHSDP, data = svi6)
+cd <- cooks.distance(m6)
+
+cat("R-squared:", round(summary(m6)$r.squared, 4), "\n")
+cat("Max Cook's D:", round(max(cd), 4), "\n")
+cat("Tracts above 4/n:", sum(cd > 4 / nobs(m6)), "\n")
+```
+---
+
+## Step 3: Visualize Your Findings
+
+**Instructions:** Click **Play ▶** to view the four standard regression diagnostic plots (Residuals vs. Fitted, Normal Q-Q, Scale-Location, and Residuals vs. Leverage).
+
+```{r step3-plot}
+par(mfrow = c(2, 2))
+plot(m6)
+par(mfrow = c(1, 1))
+```
+---
+
+## Automatic Self-Check (Just Click ▶!)
+
+Click the green **Play ▶** button below to verify your answers automatically in RStudio.
+
+```{r self-check}
+check_num(round(summary(m6)$r.squared, 4), 0.5918, 0.002, "Model R-squared", "Replace ENTER_OUTCOME_HERE with EP_HBURD.")
+check_num(round(max(cd), 4), 0.0740, 0.002, "Max Cook's Distance", "Compute max(cooks.distance(m6)).")
+check_num(sum(cd > 4 / nobs(m6)), 200, 2, "Count above 4/n", "Check sum(cd > 4 / nobs(m6)).")
+```
+---
+
+## Step 4: Social Work Interpretation (Write 2–4 Sentences)
+
+*Using person-first, humanizing language, explain what your statistical output means for social work practice, communities, or policy:*
+
+> **Your reflection:** (Type your answer here, then click **Knit** at the top of RStudio to save your HTML report!)

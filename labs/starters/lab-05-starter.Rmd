@@ -1,0 +1,103 @@
+---
+title: "Lab 5: Effect Sizes & Confidence Intervals — Maternal Stress, ACEs & IPV"
+author: "ENTER YOUR NAME HERE"
+date: "Week 5 • Tue, Feb 9, 2027"
+output: html_document
+---
+
+# Welcome to Your Weekly R Lab!
+
+**How to use this file (no prior coding needed):**
+1. Save this .Rmd file and the dataset (the dataset CSV/SAV file from this week's lab page) in the **same folder** on your computer.
+2. Work through each gray code chunk from top to bottom.
+3. Whenever you see ALL-CAPS instructions (like ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE), replace only that placeholder text—keep the quotation marks " " intact!
+4. Click the **green Play button (▶)** in the top-right corner of each chunk to run it.
+
+---
+
+## Step 0: Load Packages & Self-Check Helper (Just Click ▶!)
+
+You do not need to edit anything in this chunk. Simply click the green **Play ▶** button.
+
+```{r setup, message=FALSE, warning=FALSE}
+library(tidyverse)
+
+
+check_num <- function(val, expected, tol, label, hint) {
+  if (is.null(val) || is.na(val) || !is.numeric(val)) {
+    message(sprintf("[TRY AGAIN] %s -> Please complete the step above first. Hint: %s", label, hint))
+    return(invisible(FALSE))
+  }
+  if (abs(val - expected) <= tol) {
+    message(sprintf("[PASS] %s -> Great job! Your result (%.4f) matches the verified answer.", label, val))
+    return(invisible(TRUE))
+  } else {
+    message(sprintf("[TRY AGAIN] %s -> Got %.4f. Hint: %s", label, val, hint))
+    return(invisible(FALSE))
+  }
+}
+```
+---
+
+## Step 1: Load the Real Dataset from Your Computer
+
+**Instructions:** Find the place below where it says ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE inside the quotes. Replace it with the path to the dataset CSV/SAV file from this week's lab page on your computer (for example, "KSPRAMS_SUB_COR.csv" if it is in the same folder as this .Rmd file, or "C:/Users/yourname/Downloads/KSPRAMS_SUB_COR.csv"), and then click **Play ▶**!
+
+```{r step1-load-data}
+my_data <- read_csv("ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE", show_col_types = FALSE)
+
+# Preview the first few rows to confirm it loaded:
+glimpse(my_data)
+```
+---
+
+## Step 2: Run Today's Statistical Analysis
+
+**Instructions:** Replace ENTER_PREDICTOR_HERE with IPV in both the unstandardized and standardized models below, then click **Play ▶**.
+
+```{r step2-analysis}
+prams_clean <- my_data %>% drop_na(STRESS, ACEs, Hardship, IPV)
+
+m_raw <- lm(STRESS ~ ACEs + Hardship + ENTER_PREDICTOR_HERE, data = prams_clean)
+m_std <- lm(scale(STRESS) ~ scale(ACEs) + scale(Hardship) + scale(ENTER_PREDICTOR_HERE), data = prams_clean)
+
+summary(m_raw)
+confint(m_raw)
+coef(m_std)
+```
+---
+
+## Step 3: Visualize Your Findings
+
+**Instructions:** Click **Play ▶** to compare the standardized effect sizes (betas) visually.
+
+```{r step3-plot}
+tibble(
+  predictor = c("ACEs", "Material Hardship", "Intimate Partner Violence"),
+  std_beta = as.numeric(coef(m_std)[-1])
+) %>%
+  ggplot(aes(x = reorder(predictor, std_beta), y = std_beta)) +
+  geom_col(fill = "#BA0C2F") +
+  coord_flip() +
+  labs(title = "Standardized Effect Sizes Predicting Prenatal Stress (Kansas PRAMS)",
+       x = NULL, y = "Standardized Beta") +
+  theme_minimal(base_size = 13)
+```
+---
+
+## Automatic Self-Check (Just Click ▶!)
+
+Click the green **Play ▶** button below to verify your answers automatically in RStudio.
+
+```{r self-check}
+check_num(round(coef(m_raw)["ACEs"], 4), 0.4022, 0.005, "Unstandardized b (ACEs)", "Verify STRESS ~ ACEs + Hardship + IPV.")
+check_num(round(coef(m_std)[2], 4), 0.2830, 0.005, "Standardized Beta (ACEs)", "Use scale() on all variables in m_std.")
+check_num(round(coef(m_raw)["IPV"], 4), 2.8658, 0.01, "Unstandardized b (IPV)", "Replace ENTER_PREDICTOR_HERE with IPV.")
+```
+---
+
+## Step 4: Social Work Interpretation (Write 2–4 Sentences)
+
+*Using person-first, humanizing language, explain what your statistical output means for social work practice, communities, or policy:*
+
+> **Your reflection:** (Type your answer here, then click **Knit** at the top of RStudio to save your HTML report!)

@@ -1,0 +1,101 @@
+---
+title: "Lab 2: Data Wrangling with New Mexico Child Welfare Data"
+author: "ENTER YOUR NAME HERE"
+date: "Week 2 • Tue, Jan 19, 2027"
+output: html_document
+---
+
+# Welcome to Your Weekly R Lab!
+
+**How to use this file (no prior coding needed):**
+1. Save this .Rmd file and the dataset (the dataset CSV/SAV file from this week's lab page) in the **same folder** on your computer.
+2. Work through each gray code chunk from top to bottom.
+3. Whenever you see ALL-CAPS instructions (like ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE), replace only that placeholder text—keep the quotation marks " " intact!
+4. Click the **green Play button (▶)** in the top-right corner of each chunk to run it.
+
+---
+
+## Step 0: Load Packages & Self-Check Helper (Just Click ▶!)
+
+You do not need to edit anything in this chunk. Simply click the green **Play ▶** button.
+
+```{r setup, message=FALSE, warning=FALSE}
+library(tidyverse)
+
+
+check_num <- function(val, expected, tol, label, hint) {
+  if (is.null(val) || is.na(val) || !is.numeric(val)) {
+    message(sprintf("[TRY AGAIN] %s -> Please complete the step above first. Hint: %s", label, hint))
+    return(invisible(FALSE))
+  }
+  if (abs(val - expected) <= tol) {
+    message(sprintf("[PASS] %s -> Great job! Your result (%.4f) matches the verified answer.", label, val))
+    return(invisible(TRUE))
+  } else {
+    message(sprintf("[TRY AGAIN] %s -> Got %.4f. Hint: %s", label, val, hint))
+    return(invisible(FALSE))
+  }
+}
+```
+---
+
+## Step 1: Load the Real Dataset from Your Computer
+
+**Instructions:** Find the place below where it says ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE inside the quotes. Replace it with the path to the dataset CSV/SAV file from this week's lab page on your computer (for example, "nm_cps_accepted.csv" if it is in the same folder as this .Rmd file, or "C:/Users/yourname/Downloads/nm_cps_accepted.csv"), and then click **Play ▶**!
+
+```{r step1-load-data}
+my_data <- read_csv("ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE", show_col_types = FALSE)
+
+# Preview the first few rows to confirm it loaded:
+glimpse(my_data)
+```
+---
+
+## Step 2: Run Today's Statistical Analysis
+
+**Instructions:** Replace ENTER_COLUMN_NAME_HERE with 	ribal_jurisdiction to count how many accepted reports involved Tribal Jurisdiction (ICWA), then click **Play ▶**.
+
+```{r step2-analysis}
+n_reports <- nrow(my_data)
+n_tribal  <- sum(my_data$ENTER_COLUMN_NAME_HERE == 1, na.rm = TRUE)
+n_neglect <- sum(grepl("Neglect", my_data$Allegation, ignore.case = TRUE))
+
+cat("Total accepted reports:", n_reports, "\n")
+cat("Tribal Jurisdiction (ICWA) cases:", n_tribal, "\n")
+cat("Reports involving Neglect:", n_neglect, "\n")
+```
+---
+
+## Step 3: Visualize Your Findings
+
+**Instructions:** Click **Play ▶** to plot the most frequent allegation categories in New Mexico accepted CPS reports.
+
+```{r step3-plot}
+my_data %>%
+  count(Allegation, sort = TRUE) %>%
+  slice_head(n = 8) %>%
+  ggplot(aes(x = reorder(Allegation, n), y = n)) +
+  geom_col(fill = "#BA0C2F") +
+  coord_flip() +
+  labs(title = "Top Allegation Categories in New Mexico Accepted CPS Reports",
+       x = NULL, y = "Number of Reports") +
+  theme_minimal(base_size = 13)
+```
+---
+
+## Automatic Self-Check (Just Click ▶!)
+
+Click the green **Play ▶** button below to verify your answers automatically in RStudio.
+
+```{r self-check}
+check_num(n_reports, 7653, 0, "Step 1 (Total Rows)", "Load nm_cps_accepted.csv.")
+check_num(n_tribal, 44, 0, "Step 2 (Tribal Jurisdiction)", "Replace ENTER_COLUMN_NAME_HERE with tribal_jurisdiction.")
+check_num(n_neglect, 4676, 0, "Step 2 (Neglect Count)", "Check that Allegation was searched for 'Neglect'.")
+```
+---
+
+## Step 4: Social Work Interpretation (Write 2–4 Sentences)
+
+*Using person-first, humanizing language, explain what your statistical output means for social work practice, communities, or policy:*
+
+> **Your reflection:** (Type your answer here, then click **Knit** at the top of RStudio to save your HTML report!)

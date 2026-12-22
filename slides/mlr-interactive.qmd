@@ -1,0 +1,761 @@
+---
+title: "Multiple Linear Regression"
+subtitle: "SW 8409: Statistics for Social Work Research • Week 4: Hypothesis Testing & Decomposition of Effects"
+author: "Dr. Gia Elise Barboza-Salerno"
+date: "2027-02-02"
+date-format: "MMMM D, YYYY"
+format:
+  revealjs:
+    theme: [default, ../styles/slides-osu.scss]
+    slide-number: c/t
+    footer: "SW 8409: Statistics for Social Work Research • Multiple Linear Regression (Week 4)"
+    transition: fade
+    transition-speed: fast
+    width: 1280
+    height: 720
+    margin: 0.06
+    code-line-numbers: false
+    highlight-style: github
+    embed-resources: false
+    controls: true
+    progress: true
+    history: true
+    navigation-mode: linear
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup-mlr, include=FALSE}
+library(tidyverse)
+library(haven)
+library(knitr)
+library(broom)
+
+adm <- read_sav("../data/admissions.sav") %>%
+  mutate(
+    SAT_math = as.numeric(SAT_math),
+    SAT_verbal = as.numeric(SAT_verbal),
+    HS_class_size = as.numeric(HS_class_size)
+  )
+
+adm_m1 <- adm %>% filter(!is.na(SAT_math), !is.na(SAT_verbal))
+adm_m2 <- adm %>% filter(!is.na(SAT_math), !is.na(SAT_verbal), !is.na(HS_class_size))
+
+m1 <- lm(SAT_math ~ SAT_verbal, data = adm_m1)
+m2 <- lm(SAT_math ~ SAT_verbal + HS_class_size, data = adm_m2)
+
+svi <- read_csv("../course-data/svi_2022_ohio_tract.csv", show_col_types = FALSE) %>%
+  filter(RPL_THEMES >= 0, EP_POV150 >= 0, EP_HBURD >= 0, EP_AFAM >= 0, EP_AIAN >= 0, EP_UNINSUR >= 0, EP_UNEMP >= 0, EP_MINRTY >= 0, EP_NOHSDP >= 0)
+
+# Lab 4 exact model for annotated R output slide
+m_lab4 <- lm(RPL_THEMES ~ EP_POV150 + EP_HBURD + EP_AFAM + EP_AIAN + EP_UNINSUR, data = svi)
+
+# 88 Ohio counties for interactive R2 vs Adjusted R2 dashboard
+cty <- svi %>%
+  group_by(COUNTY) %>%
+  summarise(
+    hburd  = mean(EP_HBURD),
+    pov    = mean(EP_POV150),
+    minrty = mean(EP_MINRTY),
+    unemp  = mean(EP_UNEMP),
+    nohs   = mean(EP_NOHSDP),
+    .groups = "drop"
+  )
+set.seed(2027)
+for (j in 1:8) cty[[paste0("noise", j)]] <- rnorm(nrow(cty))
+
+calc_stats <- function(formula_str) {
+  fit <- lm(as.formula(formula_str), data = cty)
+  s <- summary(fit)
+  ssr <- sum((fitted(fit) - mean(cty$hburd))^2)
+  sse <- sum(resid(fit)^2)
+  list(
+    r2 = round(s$r.squared, 4),
+    adj = round(s$adj.r.squared, 4),
+    ssr = round(ssr, 1),
+    sse = round(sse, 1),
+    ssto = round(ssr + sse, 1),
+    k = length(coef(fit)) - 1
+  )
+}
+
+s1 <- calc_stats("hburd ~ pov")
+s2 <- calc_stats("hburd ~ pov + minrty")
+s3 <- calc_stats("hburd ~ pov + minrty + unemp")
+s4 <- calc_stats("hburd ~ pov + minrty + unemp + nohs")
+s5 <- calc_stats("hburd ~ pov + minrty + unemp + nohs + noise1 + noise2 + noise3 + noise4")
+s6 <- calc_stats("hburd ~ pov + minrty + unemp + nohs + noise1 + noise2 + noise3 + noise4 + noise5 + noise6 + noise7 + noise8")
+
+r2_models_json <- sprintf(
+  '[
+    {"label":"M1: Poverty Only","k":%d,"r2":%.4f,"adj":%.4f,"ssr":%.1f,"sse":%.1f,"ssto":%.1f,"note":"Baseline model: Poverty alone explains %.1f%%%% of county housing cost burden."},
+    {"label":"M2: + %% Racial/Ethnic Minority","k":%d,"r2":%.4f,"adj":%.4f,"ssr":%.1f,"sse":%.1f,"ssto":%.1f,"note":"Strong addition! Both R² and Adjusted R² jump by +21 percentage points—this predictor truly adds new information."},
+    {"label":"M3: + Unemployment Rate","k":%d,"r2":%.4f,"adj":%.4f,"ssr":%.1f,"sse":%.1f,"ssto":%.1f,"note":"Overlapping predictor: Regular R² nudges up (+0.0015), but Adjusted R² slightly DROPS because unemployment adds little beyond poverty."},
+    {"label":"M4: + %% No HS Diploma","k":%d,"r2":%.4f,"adj":%.4f,"ssr":%.1f,"sse":%.1f,"ssto":%.1f,"note":"Tiny improvement: Regular R² rises to 0.680, while Adjusted R² stays flat around 0.665."},
+    {"label":"M5: + 4 Pure Random Noise Vars","k":%d,"r2":%.4f,"adj":%.4f,"ssr":%.1f,"sse":%.1f,"ssto":%.1f,"note":"LOOK CLOSELY: Pure random noise still pushes Regular R² UP (0.692), while Adjusted R² catches the overfitting and DROPS (0.661)!"},
+    {"label":"M6: + 8 Pure Random Noise Vars","k":%d,"r2":%.4f,"adj":%.4f,"ssr":%.1f,"sse":%.1f,"ssto":%.1f,"note":"With 8 meaningless predictors, Regular R² inflates to 0.710 (+3 pts for nothing!), while Adjusted R² stays penalized."}
+  ]',
+  s1$k, s1$r2, s1$adj, s1$ssr, s1$sse, s1$ssto, s1$r2*100,
+  s2$k, s2$r2, s2$adj, s2$ssr, s2$sse, s2$ssto,
+  s3$k, s3$r2, s3$adj, s3$ssr, s3$sse, s3$ssto,
+  s4$k, s4$r2, s4$adj, s4$ssr, s4$sse, s4$ssto,
+  s5$k, s5$r2, s5$adj, s5$ssr, s5$sse, s5$ssto,
+  s6$k, s6$r2, s6$adj, s6$ssr, s6$sse, s6$ssto
+)
+```
+
+## Today's Roadmap
+
+- **SLR Bridge (3 Slides):** Deterministic vs. Stochastic models & Variance Partitioning ($\text{SSTO} = \text{SSR} + \text{SSE}$)
+- **Part 1 — Inference & Hypothesis Testing:** $t$-tests, CIs, Type I/II error, and reading **Model 0 vs. Model 1** (`admissions.sav`)
+- **Part 2 — Multiple Linear Regression:** Partial slopes (*ceteris paribus*), $F$-test (Signal vs. Noise), Adjusted $R^2$, Standardized $\beta$, Dummy Coding, and Diagnostics
+- **Part 3 — Partial vs. Semipartial Correlation:** Isolating unique variance (interactive Kansas PRAMS explorer)
+- **Part 4 — Lab 4 Annotated R Output & ML Bridge:** Reading `summary(m_mlr)` line by line on Ohio CDC SVI 2022
+
+---
+
+## Brief Recap: Deterministic vs. Stochastic Relationships
+
+:::: {.columns}
+::: {.column width="50%"}
+### Deterministic (Zero Error)
+$$\text{Test Score} = 200 \times \text{ACEs}$$
+
+| Age | ACEs | Test Score |
+|---|---|---|
+| 5 | 7 | 1,400 |
+| 10 | 1 | 200 |
+| 20 | 3 | 600 |
+:::
+
+::: {.column width="50%"}
+### Stochastic (Real Life)
+$$Y_i = \beta_0 + \beta_1 X_i + \varepsilon_i$$
+
+Real observations never fall perfectly on a line. The error term $\varepsilon_i$ captures unmeasured human, clinical, and structural factors.
+:::
+::::
+
+::: {.slide-note}
+**Why we care:** Every social work outcome (trauma, housing stability, poverty) is stochastic—which is why we need **inference** (standard errors, $p$-values, confidence intervals) to separate real patterns from random noise.
+:::
+
+---
+
+## Brief Recap: Variance Partitioning ($\text{SSTO} = \text{SSR} + \text{SSE}$)
+
+Regression splits total variation in $Y$ around its mean into two pieces:
+
+$$\underbrace{\sum (Y_i - \bar{Y})^2}_{\text{SSTO (Total Variation)}} \;=\; \underbrace{\sum (\hat{Y}_i - \bar{Y})^2}_{\text{SSR (Explained by Model)}} \;+\; \underbrace{\sum (Y_i - \hat{Y}_i)^2}_{\text{SSE (Unexplained Error)}}$$
+
+- **Example:** If $\text{SSR} = 6{,}679.3$ and $\text{SSE} = 1{,}708.5$, then $\text{SSTO} = 8{,}387.8$, and **$R^2 = \text{SSR} / \text{SSTO} = 79.6\%$**.
+
+::: {.slide-note-slate}
+**Implication:** A good model pushes more total variation into **SSR** (signal) and leaves less in **SSE** (noise). This exact ratio powers both **$R^2$** and the **overall $F$-test**.
+:::
+
+---
+
+## Brief Recap: Sample Estimates vs. Population Parameters
+
+- The **population line** ($\beta_0 + \beta_1 X$) is unknown; our **sample line** ($b_0 + b_1 X$) wobbles slightly from sample to sample.
+- For valid statistical inference ($t$-tests, $F$-tests, CIs), we assume the population errors are normally distributed with constant spread: $\varepsilon_i \sim N(0, \sigma^2)$.
+
+::: {.slide-note}
+**Why we care:** Without sampling inference, we cannot tell whether a slope in our sample reflects a genuine pattern in the community or a fluke of who happened to be surveyed.
+:::
+
+---
+
+## Hypothesis Testing & Confidence Intervals for Slopes
+
+For any single predictor $X_k$ in our model:
+
+- **Null Hypothesis ($H_0$):** $\beta_k = 0$ *(this predictor has no linear association with $Y$, holding other predictors constant)*
+- **$t$-statistic:** $t = \dfrac{b_k}{SE(b_k)}$ *(how many standard errors our slope is from zero)*
+- **95% Confidence Interval:** $b_k \pm t^* \cdot SE(b_k)$
+  - If the 95% CI **excludes 0**, then $p < 0.05$ and we reject $H_0$.
+
+::: {.slide-note-slate}
+**Implication:** A $p$-value tells you *whether* an effect is distinguishable from zero; the **95% CI** tells you the plausible range of *how big* the effect actually is in real-world units.
+:::
+
+---
+
+## Critical Thinking: Inference, Errors & Model Misspecification
+
+:::: {.columns}
+::: {.column width="50%"}
+### If You *Fail to Reject* $H_0$ ($p \ge .05$)
+1. **Type II error** (missed a real effect due to small $N$ or low power).
+2. There truly is little or no linear relationship.
+3. **There IS a relationship—it is just nonlinear!**
+:::
+
+::: {.column width="50%"}
+### If You *Reject* $H_0$ ($p < .05$)
+1. **Type I error** (false positive).
+2. The relationship is genuinely linear.
+3. A straight line fits *okay*, **but a curved function fits better** (model misspecification).
+:::
+::::
+
+::: {.slide-note}
+**Why we care:** A non-significant $p$-value does **not** prove "no relationship," and a significant $p$-value does **not** prove your model is correctly specified. Always plot your data and residuals!
+:::
+
+---
+
+## Worked Example: Admissions Data (`admissions.sav`)
+
+| Variable | Valid $N$ | Mean | Std. Dev. | Min | Max |
+|---|---|---|---|---|---|
+| `SAT_math` | 864 | 588.958 | 68.607 | 420 | 800 |
+| `SAT_verbal` | 864 | 564.688 | 69.000 | 370 | 800 |
+| `HS_class_size` | 707 | 315.704 | 177.768 | 25 | 906 |
+
+- `SAT_math` & `SAT_verbal`: **$r = 0.464$** ($p < .001$)
+- `SAT_math` & `HS_class_size`: **$r = 0.176$** ($p < .001$)
+- `SAT_verbal` & `HS_class_size`: **$r = 0.045$** ($p = .240$)
+
+::: {.slide-note-slate}
+**Why check correlations first?** Before fitting a regression, inspect whether predictors correlate with $Y$ *and* whether predictors correlate strongly with *each other* (multicollinearity).
+:::
+
+---
+
+## Reading Regression Tables: Model 0 ("The Blind Guess")
+
+| Model | Term | Unstandardized ($b$) | Std. Error | Standardized ($\beta$) | $t$ | $p$ |
+|---|---|---|---|---|---|---|
+| **$M_0$** | **(Intercept)** | **588.958** | **2.334** | — | 252.333 | < .001 |
+| $M_1$ | (Intercept) | 328.665 | 17.071 | — | 19.253 | < .001 |
+| $M_1$ | `SAT_verbal` | 0.461 | 0.030 | 0.464 | 15.361 | < .001 |
+
+- **Model $M_0$ (Intercept-Only Baseline):** Imagine predicting a student's Math score knowing **nothing** about them. Your best guess is simply the **sample mean (`588.96`)**.
+- **Why we care:** Every regression model is judged against this "blind guess" baseline—does adding predictors meaningfully reduce prediction error below just guessing $\bar{Y}$?
+
+---
+
+## Reading Regression Tables: Model 1 ("The Informed Prediction")
+
+| Model | Term | Unstandardized ($b$) | Std. Error | Standardized ($\beta$) | $t$ | $p$ |
+|---|---|---|---|---|---|---|
+| $M_1$ | (Intercept) | 328.665 | 17.071 | — | 19.253 | < .001 |
+| **$M_1$** | **`SAT_verbal`** | **0.461** | **0.030** | **0.464** | **15.361** | **< .001** |
+
+- **Unstandardized ($b = 0.461$):** The "exchange rate"—each +1 point in Verbal predicts **+0.46 points** in Math (+10 Verbal $\rightarrow +4.6$ Math).
+- **Standardized ($\beta = 0.464$):** Removes units so we can judge strength directly (moderately strong positive predictor).
+- **Trust Metrics:** Small **SE (`0.030`)** = high precision; **$p < .001$** = extremely unlikely if the true relationship were zero.
+
+---
+
+## Model Summary, ANOVA & Durbin-Watson ($M_1$)
+
+| Model | $R$ | $R^2$ | Adjusted $R^2$ | RMSE | Durbin-Watson |
+|---|---|---|---|---|---|
+| $M_0$ (Baseline) | 0.000 | 0.000 | 0.000 | 68.607 | 1.993 ($p = .920$) |
+| $M_1$ (`SAT_verbal`) | 0.464 | **0.215** | **0.214** | 60.824 | **1.939** ($p = .372$) |
+
+- **ANOVA $F(1, 862) = 235.97, \; p < .001$:** Overall model improves significantly over the blind guess.
+- **Durbin-Watson ($\approx 2$):** Tests independence of residuals; values near 2 suggest residuals are not strongly autocorrelated.
+
+::: {.slide-note}
+**Implication:** `SAT_verbal` explains **21.5%** of variance in `SAT_math`—which means **78.5% remains unexplained**. That is why we need **Multiple Linear Regression**!
+:::
+
+---
+
+## Five Key Questions in Multiple Linear Regression (MLR)
+
+1. **Overall usefulness:** Is the regression model as a whole statistically significant ($F$-test)?
+2. **Individual predictors:** Which specific predictors are significant ($t$-tests), and what do they mean?
+3. **Direction & magnitude:** Are predictors positively or negatively related to $Y$, holding all else constant?
+4. **Explanatory power:** How much total variance in $Y$ is explained ($R^2$ and Adjusted $R^2$)?
+5. **Diagnostics:** Are the OLS assumptions reasonably met?
+
+---
+
+## What Changes When We Move from SLR to MLR?
+
+| Concept | Simple Regression (SLR) | Multiple Regression (MLR) |
+|---|---|---|
+| **Overall $F$-test** | Tests $H_0: \beta_1 = 0$ | Tests **$H_0: \beta_1 = \beta_2 = \dots = \beta_k = 0$** |
+| **Intercept ($\beta_0$)** | Expected $Y$ when $X = 0$ | Expected $Y$ when **ALL predictors = 0** |
+| **Slopes ($\beta_j$)** | Raw change in $Y$ per +1 in $X$ | **Partial slope:** change in $Y$ per +1 in $X_j$, **holding all other predictors constant** |
+| **Model Fit** | Regular $R^2$ | **Adjusted $R^2$** (penalizes adding unnecessary predictors) |
+
+::: {.slide-note}
+**Why we care:** In social work, single-variable models are almost always confounded. Partial slopes let us control for competing explanations (*ceteris paribus*).
+:::
+
+---
+
+## Unstandardized vs. Standardized MLR Models
+
+:::: {.columns}
+::: {.column width="52%"}
+### Unstandardized Model
+$$Y_i = a + b_1 X_{1i} + b_2 X_{2i} + \dots + b_m X_{mi} + e_i$$
+
+- Keeps **real-world units** (dollars, percentage points, trauma scores).
+- Best for **policy & clinical interpretation** and comparing across studies.
+:::
+
+::: {.column width="48%"}
+### Standardized Model
+$$\hat{Z}_{Y_i} = b_1^* Z_{1i} + b_2^* Z_{2i} + \dots + b_m^* Z_{mi}$$
+
+- Converts all variables to **$z$-scores** (no intercept needed).
+- Best for **ranking relative predictor strength** within *one* sample—but unstable across different samples.
+:::
+::::
+
+---
+
+## Interactive Dashboard: Variance Partitioning & $R^2$ vs. Adjusted $R^2$
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Click M1–M6 on real <strong>Ohio Counties (N = 88, CDC SVI 2022)</strong> predicting housing cost burden. Notice what happens when we add <strong>pure random noise</strong> in M5 and M6!
+</p>
+
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:1.0em; border-bottom:1px solid #E2E8F0; padding-bottom:6px; margin-bottom:8px;">
+      Step Through Models
+    </div>
+    <div style="display:grid; grid-template-columns:1fr; gap:6px;">
+      <button class="ols-btn" id="r2-0" type="button">M1: Poverty Only (k = 1)</button>
+      <button class="ols-btn secondary" id="r2-1" type="button">M2: + % Minority (k = 2)</button>
+      <button class="ols-btn secondary" id="r2-2" type="button">M3: + Unemployment (k = 3)</button>
+      <button class="ols-btn secondary" id="r2-3" type="button">M4: + % No HS Diploma (k = 4)</button>
+      <button class="ols-btn secondary" id="r2-4" type="button">M5: + 4 Random Noise Vars (k = 8)</button>
+      <button class="ols-btn secondary" id="r2-5" type="button">M6: + 8 Random Noise Vars (k = 12)</button>
+    </div>
+  </div>
+
+  <div class="ols-svg-wrap" style="padding:12px 16px;">
+    <div id="r2-title" style="font-weight:700; font-size:0.92em; color:#181A1D; margin-bottom:6px;"></div>
+    <svg id="r2-svg" viewBox="0 0 640 225" style="width:100%; height:auto; display:block;"></svg>
+    <div class="ols-metrics" style="grid-template-columns:repeat(4,1fr); margin-top:8px;">
+      <div class="ols-metric"><div class="m-lbl">Predictors (k)</div><div class="m-val" id="r2-k">—</div></div>
+      <div class="ols-metric"><div class="m-lbl">Regular R²</div><div class="m-val" id="r2-reg" style="color:#1D4ED8;">—</div></div>
+      <div class="ols-metric"><div class="m-lbl">Adjusted R²</div><div class="m-val" id="r2-adj" style="color:#BA0C2F;">—</div></div>
+      <div class="ols-metric"><div class="m-lbl">Penalty Gap</div><div class="m-val" id="r2-gap">—</div></div>
+    </div>
+    <div id="r2-note" style="margin-top:8px; padding:8px 10px; background:#F8FAFC; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.74em; color:#2D3748; line-height:1.35;"></div>
+  </div>
+</div>
+```
+
+```{r r2-dash-script, results='asis'}
+cat(sprintf('
+<script>
+(function() {
+  const models = %s;
+  const svg = document.getElementById("r2-svg");
+
+  function render(idx) {
+    const m = models[idx];
+    for (let i = 0; i < models.length; i++) {
+      document.getElementById("r2-" + i).className = (i === idx) ? "ols-btn" : "ols-btn secondary";
+    }
+    document.getElementById("r2-title").textContent = m.label + " (Ohio Counties, N = 88)";
+    document.getElementById("r2-k").textContent = m.k;
+    document.getElementById("r2-reg").textContent = m.r2.toFixed(4);
+    document.getElementById("r2-adj").textContent = m.adj.toFixed(4);
+    document.getElementById("r2-gap").textContent = "−" + (m.r2 - m.adj).toFixed(4);
+    document.getElementById("r2-note").textContent = m.note;
+
+    const barX = 20, barW = 600;
+    const ssrW = (m.ssr / m.ssto) * barW;
+    const sseW = barW - ssrW;
+
+    let out = "";
+    out += `<text x="${barX}" y="16" font-size="11.5" font-weight="700" fill="#181A1D">Variance Partitioning: SSTO (${m.ssto.toFixed(0)}) = SSR Explained (${m.ssr.toFixed(0)}) + SSE Residual (${m.sse.toFixed(0)})</text>`;
+    out += `<rect x="${barX}" y="24" width="${ssrW}" height="30" rx="4" fill="#BA0C2F"/>`;
+    out += `<rect x="${barX + ssrW}" y="24" width="${sseW}" height="30" rx="4" fill="#CBD5E1"/>`;
+    out += `<text x="${barX + ssrW/2}" y="44" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">SSR: ${(m.r2*100).toFixed(1)}%%</text>`;
+    out += `<text x="${barX + ssrW + sseW/2}" y="44" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E242B">SSE: ${((1-m.r2)*100).toFixed(1)}%%</text>`;
+
+    // Trajectory chart with properly scaled y-axis [0.40, 0.75]
+    const gx0 = 56, gx1 = 612, gy0 = 196, gy1 = 76;
+    const yMin = 0.40, yMax = 0.75;
+    const px = i => gx0 + (i / (models.length - 1)) * (gx1 - gx0);
+    const py = v => gy0 - ((v - yMin) / (yMax - yMin)) * (gy0 - gy1);
+
+    out += `<line x1="${gx0}" y1="${gy0}" x2="${gx1}" y2="${gy0}" stroke="#334155" stroke-width="1.3"/>`;
+    out += `<line x1="${gx0}" y1="${gy1}" x2="${gx0}" y2="${gy0}" stroke="#334155" stroke-width="1.3"/>`;
+    [0.45, 0.55, 0.65, 0.75].forEach(v => {
+      out += `<line x1="${gx0}" y1="${py(v)}" x2="${gx1}" y2="${py(v)}" stroke="#E2E8F0" stroke-width="1"/>`;
+      out += `<text x="${gx0-8}" y="${py(v)+4}" text-anchor="end" font-size="10.5" fill="#64748B">${v.toFixed(2)}</text>`;
+    });
+
+    let dReg = "", dAdj = "";
+    models.forEach((pt, i) => {
+      dReg += (i === 0 ? "M" : "L") + px(i).toFixed(1) + "," + py(pt.r2).toFixed(1) + " ";
+      dAdj += (i === 0 ? "M" : "L") + px(i).toFixed(1) + "," + py(pt.adj).toFixed(1) + " ";
+      out += `<text x="${px(i)}" y="${gy0+16}" text-anchor="middle" font-size="10.5" fill="#475569">M${i+1} (k=${pt.k})</text>`;
+    });
+    out += `<path d="${dReg}" fill="none" stroke="#1D4ED8" stroke-width="2.5"/>`;
+    out += `<path d="${dAdj}" fill="none" stroke="#BA0C2F" stroke-width="2.5" stroke-dasharray="5,3"/>`;
+    models.forEach((pt, i) => {
+      const r = i === idx ? 5.8 : 3.2;
+      out += `<circle cx="${px(i)}" cy="${py(pt.r2)}" r="${r}" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.3"/>`;
+      out += `<circle cx="${px(i)}" cy="${py(pt.adj)}" r="${r}" fill="#BA0C2F" stroke="#FFFFFF" stroke-width="1.3"/>`;
+    });
+    out += `<text x="${gx1}" y="${gy1+14}" text-anchor="end" font-size="11" font-weight="700" fill="#1D4ED8">― Regular R² (always rises)</text>`;
+    out += `<text x="${gx1}" y="${gy1+30}" text-anchor="end" font-size="11" font-weight="700" fill="#BA0C2F">--- Adjusted R² (penalizes noise)</text>`;
+
+    svg.innerHTML = out;
+  }
+
+  models.forEach((_, i) => {
+    document.getElementById("r2-" + i).addEventListener("click", () => render(i));
+  });
+  render(0);
+})();
+</script>
+', r2_models_json))
+```
+
+---
+
+## Methods of Entering Predictors
+
+```{=html}
+<div class="cmap-grid">
+  <div class="cmap-box highlight">
+    <div class="cmap-title">Theory-Driven Entry</div>
+    <ul>
+      <li><strong>Simultaneous:</strong> enter all theoretically grounded predictors together</li>
+      <li><strong>Hierarchical:</strong> enter blocks in a planned sequence to test how much &Delta;R<sup>2</sup> a new block adds</li>
+    </ul>
+  </div>
+
+  <div class="cmap-box">
+    <div class="cmap-title">Data-Driven Selection</div>
+    <ul>
+      <li><strong>Forward / Backward / Stepwise:</strong> algorithm adds or drops variables by p-value</li>
+      <li><strong>All Possible Subsets:</strong> compares every combination</li>
+    </ul>
+  </div>
+
+  <div class="cmap-box">
+    <div class="cmap-title">Why We Care</div>
+    <ul>
+      <li>Stepwise selection can <strong>overfit noise</strong> and distort p-values</li>
+      <li>In social work, <strong>theory should drive</strong> which covariates belong in your model!</li>
+    </ul>
+  </div>
+</div>
+```
+
+---
+
+## Key MLR Extensions: Curves, Interactions, Power & $f^2$
+
+- **Nonlinear Relationships (Polynomials):** Add $X^2$ (quadratic) or $X^3$ (cubic) when scatterplots show curves (e.g., age and risk).
+- **Interactions (Moderation):** When the slope of $X_1$ depends on $X_2$ *(covered in depth in Week 9)*.
+- **Sample Size & Power:** Statistical power depends on sample size ($N$), number of predictors ($k$), significance level ($\alpha$), and true effect size.
+- **Global Effect Size:** Cohen's $f^2 = \dfrac{R^2}{1 - R^2}$ ($0.02$ small, $0.15$ medium, $0.35$ large).
+
+::: {.slide-note-slate}
+**Implication:** Always estimate required sample size *before* collecting data—underpowered studies miss real community needs (Type II error).
+:::
+
+---
+
+## Categorical Predictors & Dummy Coding ($k - 1$ Rule)
+
+When a categorical predictor has **$k$ categories**, create **$k - 1$ dummy (0/1) variables**. The omitted category becomes the **reference group**.
+
+```{=html}
+<div class="concept-check">
+  <p><strong>Concept Check:</strong> A dataset includes a 4-category housing variable (<em>Stable Housing, Doubled-Up, Emergency Shelter, Unsheltered</em>). How many dummy variables do we include, and why not all 4?</p>
+  <details>
+    <summary>Reveal Answer</summary>
+    <div class="answer-box">
+      Include <strong>3 dummy variables (k &minus; 1 = 3)</strong> and leave one category (e.g., <em>Stable Housing</em>) as the reference group. Including all 4 creates <strong>perfect multicollinearity</strong> because the 4th group is 100% determined once the first 3 are known.
+    </div>
+  </details>
+</div>
+```
+
+---
+
+## Worked 2-Predictor MLR: `SAT Math ~ SAT Verbal + HS Class Size`
+
+**Question:** How does Math SAT relate to Verbal SAT *and* High School Class Size (`admissions.sav`, $N = 691$)?
+
+```{r adm-m2-table}
+broom::tidy(m2, conf.int = TRUE) %>%
+  select(Term = term, `Unstd. b` = estimate, SE = std.error, t = statistic, p = p.value, `95% CI Low` = conf.low, `95% CI High` = conf.high) %>%
+  knitr::kable(digits = 3)
+```
+
+$$\widehat{\text{SAT Math}} = 314.147 + 0.449(\text{SAT Verbal}) + 0.060(\text{HS Class Size})$$
+
+::: {.slide-note}
+**Why we care:** Before running the model, we guessed bigger classes would *hurt* math scores. The data showed the opposite (**+0.060**, $p < .001$)—larger high schools may offer more advanced math courses! Always test intuition against data.
+:::
+
+---
+
+## Understanding the Overall $F$-Test: Signal vs. Noise
+
+| ANOVA ($M_1$) | Sum of Squares | df | Mean Square | $F$ | $p$ |
+|---|---|---|---|---|---|
+| Regression (Signal) | 738,352.69 | 2 | **369,176.35** | **100.80** | **< .001** |
+| Residual (Noise) | 2,519,722.40 | 688 | **3,662.39** | | |
+| Total | 3,258,075.09 | 690 | | | |
+
+$$F = \frac{\text{MSR (Signal Explained per Predictor)}}{\text{MSE (Average Unexplained Noise)}} = \frac{369{,}176.35}{3{,}662.39} = \mathbf{100.80}$$
+
+::: {.slide-note-slate}
+**Implication:** $F$ compares **signal** to **noise**. Because $F = 100.80$ ($p < .001$), we reject $H_0: \beta_1 = \beta_2 = 0$ and conclude that at least one predictor explains meaningful variance ($R^2 = 22.7\%$, Adj. $R^2 = 22.4\%$).
+:::
+
+---
+
+## Interpreting Partial Slopes (*Ceteris Paribus*)
+
+$$\widehat{\text{SAT Math}} = 314.147 + 0.449(\text{SAT Verbal}) + 0.060(\text{HS Class Size})$$
+
+- **SAT Verbal ($b_1 = 0.449$, $\beta^* = 0.443$, $p < .001$):**  
+  Every +1 point in Verbal predicts **+0.449 points in Math**, *holding high school class size constant*.
+- **HS Class Size ($b_2 = 0.060$, $\beta^* = 0.156$, $p < .001$):**  
+  Every +100 students in class size predicts **+6.0 points in Math**, *holding Verbal score constant*.
+- **Comparing Standardized $\beta^*$:** Verbal (`0.443`) is nearly **3× stronger** than Class Size (`0.156`).
+
+---
+
+## Checking Residual Diagnostics & CI Width
+
+:::: {.columns}
+::: {.column width="58%"}
+```{r adm-diag, fig.width=6.6, fig.height=3.9, dpi=150}
+diag_df <- tibble(fitted = fitted(m2), std_resid = rstandard(m2))
+p1 <- ggplot(diag_df, aes(fitted, std_resid)) +
+  geom_point(alpha = 0.35, color = "#334155", size = 1.5) +
+  geom_hline(yintercept = 0, color = "#BA0C2F", linetype = "dashed") +
+  labs(title = "Residuals vs. Fitted", x = "Fitted Values", y = "Std. Residuals") +
+  theme_minimal(base_size = 11)
+p2 <- ggplot(diag_df, aes(sample = std_resid)) +
+  stat_qq(alpha = 0.4, color = "#334155", size = 1.4) +
+  stat_qq_line(color = "#BA0C2F", linewidth = 0.9) +
+  labs(title = "Normal Q-Q Plot", x = "Theoretical", y = "Sample") +
+  theme_minimal(base_size = 11)
+gridExtra::grid.arrange(p1, p2, ncol = 2)
+```
+:::
+
+::: {.column width="42%"}
+- **Residuals vs. Fitted:** No funnel or curve $\rightarrow$ linearity & constant variance look good.
+- **Normal Q-Q Plot:** Dots hug the line $\rightarrow$ normality of errors satisfied.
+- **What narrows a CI?** Larger $N$, less residual noise ($\sigma$), wider spread in $X$, and lower confidence level (90% vs. 99%).
+:::
+::::
+
+---
+
+## Partial vs. Semipartial Correlation: The Plain-English Idea
+
+When predictors overlap (like ACEs and Maternal Education), we need to know what is **unique**:
+
+- **Partial Correlation ($r_{Y1.2}$):** Removes $X_2$ from **BOTH** $Y$ and $X_1$, then correlates what is left over.  
+  *Question:* *"If everyone had the exact same maternal education, how strongly would ACEs correlate with prenatal stress?"*
+- **Semipartial (Part) Correlation ($sr_1$):** Removes $X_2$ from **ONLY $X_1$**, keeping all of $Y$ intact.  
+  *Question:* *"How much **unique $R^2$** ($sr_1^2$) does ACEs add to predicting prenatal stress above and beyond maternal education?"*
+
+---
+
+## Interactive Explorer: Partial vs. Semipartial Correlation (Kansas PRAMS)
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Click each correlation type on real <strong>Kansas PRAMS data</strong> (<code>ACEs</code> &harr; <code>STRESS</code>, controlling for <code>Meduc</code>) to see which overlapping variance is kept vs. removed.
+</p>
+
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:1.0em; border-bottom:1px solid #E2E8F0; padding-bottom:6px; margin-bottom:8px;">
+      Select Correlation Type
+    </div>
+    <div style="display:grid; grid-template-columns:1fr; gap:8px;">
+      <button class="ols-btn" id="pc-zero" type="button">1. Zero-Order Correlation (r)</button>
+      <button class="ols-btn secondary" id="pc-part" type="button">2. Partial Correlation (r<sub>12.3</sub>)</button>
+      <button class="ols-btn secondary" id="pc-semi" type="button">3. Semipartial Correlation (sr)</button>
+    </div>
+
+    <div class="ols-metrics" style="margin-top:12px;">
+      <div class="ols-metric" style="grid-column:1 / -1;">
+        <div class="m-lbl">Kansas PRAMS (ACEs &harr; STRESS)</div>
+        <div class="m-val" id="pc-val" style="color:#BA0C2F; font-size:1.05em;">r = 0.341</div>
+      </div>
+    </div>
+
+    <div id="pc-note" style="margin-top:10px; padding:8px 10px; background:#FFFFFF; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.88em; color:#2D3748; line-height:1.35;"></div>
+  </div>
+
+  <div class="ols-svg-wrap" style="padding:10px;">
+    <svg id="pc-svg" viewBox="0 0 640 385" style="width:100%; height:auto; display:block;"></svg>
+  </div>
+</div>
+
+<script>
+(function() {
+  const modes = {
+    zero: {
+      val: "r = 0.341  (r² = 11.6%)",
+      header: "Zero-Order: Raw overlap between ACEs and STRESS (Meduc ignored)",
+      note: "Measures the raw association between ACEs and Prenatal Stress WITHOUT removing Maternal Education (Meduc) from either variable.",
+      footer: "Numerator: All ACEs–STRESS overlap (green)  |  Denominator: Total variance of both"
+    },
+    part: {
+      val: "Partial r = 0.306  (pr² = 9.4%)",
+      header: "Partial: Remove Meduc (gray) from BOTH ACEs and STRESS",
+      note: "Removes Maternal Education from BOTH ACEs and Stress, then correlates the leftover residuals. Parallel to a standardized regression slope.",
+      footer: "Numerator: Pure overlap outside Meduc (green)  |  Denominator: Remaining variance of both"
+    },
+    semi: {
+      val: "Semipartial sr = 0.297  (sr² = 8.8%)",
+      header: "Semipartial: Remove Meduc ONLY from ACEs (keep full STRESS)",
+      note: "Removes Meduc ONLY from ACEs while keeping 100% of Stress intact. Squaring sr (0.297² = 8.8%) gives the exact unique R² ACEs adds above Meduc!",
+      footer: "Numerator: Pure overlap outside Meduc (green)  |  Denominator: 100% of STRESS variance"
+    }
+  };
+
+  const svg = document.getElementById("pc-svg");
+
+  function render(mode) {
+    ["zero","part","semi"].forEach(k => {
+      document.getElementById("pc-" + k).className = (k === mode) ? "ols-btn" : "ols-btn secondary";
+    });
+    const M = modes[mode];
+    document.getElementById("pc-val").textContent = M.val;
+    document.getElementById("pc-note").textContent = M.note;
+
+    const cxA = 250, cyA = 148, r = 92;
+    const cxB = 390, cyB = 148;
+    const cxC = 320, cyC = 238;
+
+    let out = `
+      <defs>
+        <clipPath id="clipA"><circle cx="${cxA}" cy="${cyA}" r="${r}"/></clipPath>
+        <clipPath id="clipB"><circle cx="${cxB}" cy="${cyB}" r="${r}"/></clipPath>
+        <mask id="notC">
+          <rect x="0" y="0" width="640" height="385" fill="white"/>
+          <circle cx="${cxC}" cy="${cyC}" r="${r}" fill="black"/>
+        </mask>
+      </defs>
+      <text x="320" y="24" text-anchor="middle" font-size="13.5" font-weight="700" fill="#181A1D">${M.header}</text>
+    `;
+
+    // Base soft circles
+    out += `<circle cx="${cxA}" cy="${cyA}" r="${r}" fill="#1D4ED8" fill-opacity="0.12" stroke="#1D4ED8" stroke-width="2.2"/>`;
+    out += `<circle cx="${cxB}" cy="${cyB}" r="${r}" fill="#BA0C2F" fill-opacity="0.12" stroke="#BA0C2F" stroke-width="2.2"/>`;
+
+    // Highlight exact numerator intersection using clipPath!
+    if (mode === "zero") {
+      out += `<g clip-path="url(#clipA)"><circle cx="${cxB}" cy="${cyB}" r="${r}" fill="#15803D" fill-opacity="0.38"/></g>`;
+      out += `<circle cx="${cxC}" cy="${cyC}" r="${r}" fill="#64748B" fill-opacity="0.08" stroke="#64748B" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+    } else if (mode === "part") {
+      out += `<g clip-path="url(#clipA)" mask="url(#notC)"><circle cx="${cxB}" cy="${cyB}" r="${r}" fill="#15803D" fill-opacity="0.45"/></g>`;
+      out += `<circle cx="${cxC}" cy="${cyC}" r="${r}" fill="#475569" fill-opacity="0.35" stroke="#1E242B" stroke-width="2.2"/>`;
+    } else {
+      out += `<g clip-path="url(#clipA)" mask="url(#notC)"><circle cx="${cxB}" cy="${cyB}" r="${r}" fill="#15803D" fill-opacity="0.45"/></g>`;
+      out += `<g clip-path="url(#clipA)"><circle cx="${cxC}" cy="${cyC}" r="${r}" fill="#475569" fill-opacity="0.38"/></g>`;
+      out += `<circle cx="${cxC}" cy="${cyC}" r="${r}" fill="#475569" fill-opacity="0.12" stroke="#334155" stroke-width="2.0"/>`;
+    }
+
+    // Clean OUTER labels (never overlapping circles!)
+    out += `<text x="112" y="138" text-anchor="end" font-size="14" font-weight="700" fill="#1D4ED8">ACEs (X₁)</text>`;
+    out += `<text x="112" y="156" text-anchor="end" font-size="11.5" fill="#475569">Childhood</text>`;
+    out += `<text x="112" y="170" text-anchor="end" font-size="11.5" fill="#475569">Adversity</text>`;
+
+    out += `<text x="528" y="138" text-anchor="start" font-size="14" font-weight="700" fill="#BA0C2F">STRESS (Y)</text>`;
+    out += `<text x="528" y="156" text-anchor="start" font-size="11.5" fill="#475569">Prenatal</text>`;
+    out += `<text x="528" y="170" text-anchor="start" font-size="11.5" fill="#475569">Stress</text>`;
+
+    out += `<text x="320" y="352" text-anchor="middle" font-size="13.5" font-weight="700" fill="#334155">Maternal Education (X₂ — Control)</text>`;
+
+    // Footer legend bar
+    out += `<rect x="24" y="362" width="592" height="22" rx="4" fill="#F8FAFC"/>`;
+    out += `<text x="320" y="377" text-anchor="middle" font-size="11.2" font-weight="600" fill="#1E242B">${M.footer}</text>`;
+
+    svg.innerHTML = out;
+  }
+
+  document.getElementById("pc-zero").addEventListener("click", () => render("zero"));
+  document.getElementById("pc-part").addEventListener("click", () => render("part"));
+  document.getElementById("pc-semi").addEventListener("click", () => render("semi"));
+  render("zero");
+})();
+</script>
+```
+
+---
+
+## Summary: Partial vs. Semipartial Correlation
+
+| Type | What Gets Removed? | Practical Meaning | Regression Parallel |
+|---|---|---|---|
+| **Partial Correlation** | $X_3$ removed from **both** $X_1$ and $Y$ | "Pure" link between $X_1$ and $Y$ independent of $X_3$ | Standardized $\beta$ coefficient |
+| **Semipartial (Part)** | $X_3$ removed from **only** $X_1$ | **Unique $R^2$** ($sr^2$) that $X_1$ adds beyond $X_3$ | Unique $\Delta R^2$ contribution |
+
+::: {.slide-note-slate}
+*Full R walkthrough:* [PRAMS 8 Partial & Semipartial Correlation Demo](../PRAMS_Correlation_Analysis.html) & `KSPRAMS_SUB_COR.jasp`.
+:::
+
+---
+
+## Annotated R Output: Mimicking Lab 4 (`Ohio CDC SVI 2022`)
+
+Below is the **exact `summary(m_mlr)` output** you will produce in **Lab 4** predicting overall Social Vulnerability (`RPL_THEMES`) across $N = 3,151$ Ohio census tracts:
+
+:::: {.columns}
+::: {.column width="57%"}
+```{r lab4-raw-summary, echo=TRUE}
+m_mlr <- lm(RPL_THEMES ~ EP_POV150 + EP_HBURD + EP_AFAM + EP_AIAN + EP_UNINSUR,
+            data = svi)
+```
+
+```{r lab4-print-clean}
+cat(paste(capture.output(summary(m_mlr))[9:22], collapse = "\n"))
+```
+:::
+
+::: {.column width="43%"}
+```{=html}
+<div style="font-size:0.74em; line-height:1.38;">
+  <div style="background:#FFF9FA; border-left:4px solid #BA0C2F; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[1] Estimate (Partial Slopes):</strong> Holding other variables constant, each +1% in poverty (<code>EP_POV150</code>) raises tract vulnerability by <strong>+0.0083</strong> percentile points.
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #334155; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[2] Std. Error &amp; t value:</strong> Small SEs mean precise estimates; large |t| values (&gt; 2) signal slopes far from zero.
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #1D4ED8; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[3] Pr(&gt;|t|) (p-values):</strong> Notice <code>EP_POV150</code>, <code>EP_HBURD</code>, <code>EP_AFAM</code>, and <code>EP_UNINSUR</code> are highly significant (<code>***</code>), whereas <code>EP_AIAN</code> is not (small tract-level variation in Ohio).
+  </div>
+  <div style="background:#F0FDF4; border-left:4px solid #15803D; padding:6px 9px; border-radius:0 5px 5px 0;">
+    <strong>[4] Multiple &amp; Adjusted R² (0.666) + F-stat (1256, p &lt; .001):</strong> Together, these 5 structural factors explain <strong>66.6%</strong> of Ohio's tract-level climate &amp; social vulnerability!
+  </div>
+</div>
+```
+:::
+::::
+
+---
+
+## Next Steps: Lab 4 & Optional ML Extension
+
+- **Today's Hands-On Lab:** Open **[Lab 4: Multiple Regression (Ohio Climate & Social Vulnerability)](../labs/lab-04-multiple-regression.html)** and download `lab-04-starter.Rmd` + `svi_2022_ohio_tract.csv`.
+- **Optional Machine Learning Bridge:** Curious how OLS extends to **LASSO (`glmnet`)** and **Random Forest Regression (`ranger`)** when you have 10+ correlated neighborhood predictors? Open the collapsible **Extra Optional Content** box on [Week 4: Multiple Linear Regression](../03-multiple-regression.html) or visit [AI & Machine Learning](../ai-and-machine-learning.html).
+
+::: {.slide-note-slate}
+*Original PowerPoint archived unchanged:* [`slides/MLR/lecture.pptx`](MLR/lecture.pptx)
+:::

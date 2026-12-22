@@ -1,0 +1,553 @@
+---
+title: "Notebook 03. Psychological Networks: Health, Victimization, and Parenting Risk"
+subtitle: "Everything Is Connected: Network Science for Social Work Research (SSWR 2027)"
+author: "Gia Elise Barboza-Salerno, JD, MA, MS, PhD | The Ohio State University | ISSUES Lab"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-tools: true
+    embed-resources: true
+    theme: cosmo
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(fig.width = 8, fig.height = 6, dpi = 120)
+```
+
+::: {.callout-important title="All data in this notebook are simulated"}
+The data were created by `data-raw/simulate_data.R`. The first dataset has the same twelve yes/no items, the same sample sizes by gender, and item frequencies close to those in the published study of unsheltered adults in Los Angeles County. The connections between items are a teaching approximation. The second dataset copies the variable list of the published harsh parenting study. No row describes a real person.
+:::
+
+## Learning objectives
+
+By the end of this notebook you will be able to:
+
+1. Explain how a psychological network differs from a social network: the ties are *estimated* from data, not observed.
+2. Tell a plain correlation from a conditional association.
+3. Estimate a network for yes/no items with the Ising model and draw it.
+4. Compute strength, closeness, betweenness, expected influence, and bridge centrality.
+5. Find communities of items.
+6. Check how much you can trust the edges and the centrality ranking.
+7. Test whether two groups have the same network.
+
+## The research questions
+
+> **1. Among unsheltered adults, how are mental illness, substance use, physical health conditions, and victimization connected once all the other conditions are taken into account? Which conditions are most central, which ones link the clusters together, and is the network the same for women and men?**
+>
+> **2. Among mothers and fathers of young children, which risk factors for harsh parenting are most central, and how are mothers' and fathers' risk factors tied to each other?** (extended pathway)
+
+::: {.callout-note title="Published research spotlight"}
+**Homelessness.** Barboza-Salerno, G. E., Kosloski, A., Weir, H., Thompson, D., & Bukreyev, A. (2023). A network analysis of the relationship between mental and physical health in unsheltered homeless persons in Los Angeles County. *Journal of Interpersonal Violence, 38*(7-8), 5902 to 5936. <https://doi.org/10.1177/08862605221127222>
+
+- Data: the 2017 demographic survey of unsheltered adults run by the Los Angeles Homeless Services Authority. The gender comparison used 1,220 women and 3,226 men.
+- Twelve yes/no items: physical or sexual abuse by an intimate partner (PS), sex trafficking (ST), physical disability (PD), physical illness (PI), alcohol abuse (AA), drug abuse (DA), serious mental illness (MI), major depression (MDD), PTSD, traumatic brain injury (TBI), developmental disability (DD), HIV.
+- Model: Ising model with LASSO and EBIC (gamma = 0.25).
+- Four communities: sexual victimization and health (PS, ST, HIV), disability (PI, PD, DD, TBI), substance use (DA, AA), mental health (MDD, PTSD, MI).
+- Mental illness, PTSD, and drug abuse had the highest strength. Mental illness and intimate partner violence had the highest betweenness.
+- Centrality was stable (CS-coefficients 0.75 for strength, 0.67 for closeness, 0.75 for betweenness).
+- The overall network did not differ by gender (p = .602). Two edges did: PS with AA (p = .003) and PS with DD (p = .035).
+- A directed acyclic graph pointed to drug abuse and physical disability as drivers of the system.
+
+**Harsh parenting.** Zhang, Y., Johnson-Motoyama, M., Yoon, S., & Barboza-Salerno, G. (2026). Rethinking parental risk factors of harsh parenting: The perspective of psychometric networks. *Child & Family Social Work*. <https://doi.org/10.1111/cfs.70160>
+
+- Data: Future of Families and Child Wellbeing Study, 3,003 families in which both parents were interviewed when the child was 5.
+- Eight risk factors for each parent, some counts and scales and one yes/no item, so a mixed graphical model was used.
+- Depression was the most central node for mothers (1.18) and fathers (1.42), followed by material hardship (0.92 and 0.83).
+- In the combined network, mothers' and fathers' coparenting difficulties were strongly tied, and the centrality of coparenting rose for both parents.
+:::
+
+::: {.callout-tip title="Theory: two ways to think about co-occurring problems"}
+- **Common cause (latent variable).** One hidden condition produces all the observed problems. The problems are related to each other only because they share that cause.
+- **Network.** The problems act on each other directly. Violence can lead to PTSD, PTSD to drug use, drug use to more victimization. The cluster of problems *is* the condition, not a sign of something underneath.
+
+The two views suggest different actions. If there is one common cause, treat the cause. If problems sustain each other, look for the ones that hold the system together and the ones that connect one cluster to another.
+:::
+
+## Packages
+
+```{r}
+#| label: packages
+library(bootnet)                # estimation and bootstrapping
+library(qgraph)                 # network plots and centrality
+library(IsingFit)               # Ising model for yes/no data
+library(igraph)                 # community detection
+library(networktools)           # bridge centrality
+library(NetworkComparisonTest)  # compare two groups
+library(bnlearn)                # directed acyclic graphs (extended pathway)
+library(mgm)                    # mixed graphical models (extended pathway)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+```
+
+## The data
+
+Psychological network data look like any survey file: one row per person, one column per item. There is no edge list. The edges are what we estimate.
+
+```{r}
+#| label: read-data
+health <- read.csv("data/homeless_health.csv")
+items  <- health |> select(PS:HIV)
+
+head(health)
+table(health$gender)
+```
+
+### Data dictionary
+
+| Variable | Item (1 = yes, 0 = no) | Community in the published study |
+|---|---|---|
+| `PS` | Physical or sexual abuse by an intimate partner | Sexual victimization and health |
+| `ST` | Sex trafficking | Sexual victimization and health |
+| `HIV` | HIV positive | Sexual victimization and health |
+| `PD` | Physical disability | Disability |
+| `PI` | Physical illness, chronic or ongoing | Disability |
+| `TBI` | Traumatic brain injury | Disability |
+| `DD` | Developmental disability | Disability |
+| `AA` | Problematic alcohol use, ever | Substance use |
+| `DA` | Problematic drug use, ever | Substance use |
+| `MI` | Serious mental illness, ever | Mental health |
+| `MDD` | Major depressive disorder | Mental health |
+| `PTSD` | Post-traumatic stress disorder | Mental health |
+
+```{r}
+#| label: fig-prevalence
+#| fig-height: 4
+#| fig-cap: "Share of respondents answering yes to each item (simulated)."
+prev <- tibble(item = names(items), prevalence = colMeans(items))
+ggplot(prev, aes(reorder(item, prevalence), prevalence)) +
+  geom_col(fill = "#BA0C2F") + coord_flip() +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = NULL, y = "Percent yes") + theme_minimal()
+```
+
+::: {.callout-warning title="Interpret with caution"}
+Very rare items (HIV at about 2%, TBI and DD at about 5%) carry little information. Their edges are estimated with more error and can be shrunk to zero even when a real relationship exists. Always look at how common each item is before reading its edges.
+:::
+
+## Workshop pathway
+
+### Step 1. Signature demonstration: correlation versus conditional association
+
+Start with the network most people would draw first: connect two items if they are correlated.
+
+```{r}
+#| label: fig-correlation
+#| fig-cap: "Correlation network. Almost everything is connected to almost everything."
+groups <- list("Sexual victimization and health" = c(1, 2, 12),
+               "Disability"    = c(3, 4, 10, 11),
+               "Substance use" = c(5, 6),
+               "Mental health" = c(7, 8, 9))
+group_cols <- c("#BA0C2F", "#A7B1B7", "#3F4443", "#E3A5AF")
+
+cor_mat <- cor(items)
+set.seed(1)
+layout_fixed <- qgraph(cor_mat, layout = "spring", DoNotPlot = TRUE)$layout
+
+qgraph(cor_mat, layout = layout_fixed, groups = groups, color = group_cols,
+       labels = colnames(items), legend = FALSE, posCol = "#3F4443", negCol = "#BA0C2F",
+       title = "Correlation network")
+```
+
+How many of the 66 pairs of items are significantly correlated?
+
+```{r}
+#| label: n-correlated
+p_values <- outer(1:12, 1:12, Vectorize(function(i, j)
+  if (i < j) cor.test(items[[i]], items[[j]])$p.value else NA))
+n_correlated <- sum(p_values < 0.05, na.rm = TRUE)
+n_correlated
+```
+
+**Before running the next chunk, predict:** how many of these connections will remain once each pair is examined with all the other items held constant?
+
+### Step 2. Estimate the Ising model
+
+The Ising model is the network model for yes/no data. For each item it fits a logistic regression that predicts the item from all the others, with a penalty (the LASSO) that shrinks weak coefficients to exactly zero. An edge is kept only if it is non-zero in both directions (the "AND" rule). The amount of penalty is chosen by the extended BIC with gamma = 0.25, as in the published study.
+
+The question each edge answers:
+
+> *Is PTSD still related to drug abuse after accounting for the other ten conditions?*
+
+```{r}
+#| label: estimate
+#| results: hide
+set.seed(5902)
+net <- estimateNetwork(items, default = "IsingFit", tuning = 0.25)
+```
+
+```{r}
+#| label: fig-ising
+#| fig-cap: "Estimated Ising network. Line thickness shows the strength of the conditional association. Red lines are negative."
+W <- net$graph    # 12 by 12 matrix of edge weights
+
+qgraph(W, layout = layout_fixed, groups = groups, color = group_cols,
+       labels = colnames(items), legend = FALSE, posCol = "#3F4443", negCol = "#BA0C2F",
+       title = "Ising network (conditional associations)")
+```
+
+```{r}
+#| label: edge-count
+tibble(possible_pairs       = choose(12, 2),
+       significant_correlations = n_correlated,
+       ising_edges          = sum(W[upper.tri(W)] != 0),
+       negative_edges       = sum(W[upper.tri(W)] < 0)) |>
+  knitr::kable()
+```
+
+The strongest edges:
+
+```{r}
+#| label: top-edges
+edge_tbl <- which(upper.tri(W) & W != 0, arr.ind = TRUE) |>
+  as.data.frame() |>
+  transmute(item_1 = rownames(W)[row], item_2 = colnames(W)[col], weight = W[cbind(row, col)]) |>
+  arrange(desc(abs(weight)))
+head(edge_tbl, 8) |> knitr::kable(digits = 2, row.names = FALSE)
+```
+
+::: {.callout-note title="Under the hood"}
+An edge weight in the Ising model is a log odds ratio. A weight of 1.6 between MI and MDD means the odds of reporting major depression are about exp(1.6), or roughly 5 times higher for a person who reports serious mental illness than for a person who does not, with the other ten items held at the same values. Each item also has a **threshold**: its tendency to be present when none of its neighbors are.
+:::
+
+::: {.callout-tip title="Social work application"}
+The edges that survive show which problems travel together even among people who are alike on everything else that was measured. That is where integrated services matter most. An edge that disappears was carried by a third condition.
+:::
+
+### Step 3. Which conditions are most central?
+
+```{r}
+#| label: fig-centrality
+#| fig-height: 5
+#| fig-cap: "Standardized centrality. Higher means more central."
+centralityPlot(net, include = c("Strength", "Closeness", "Betweenness", "ExpectedInfluence"),
+               orderBy = "Strength")
+```
+
+| Measure | Plain-language meaning | Reading in this study |
+|---|---|---|
+| Strength | Sum of the absolute weights of a node's edges | How strongly a condition is tied to its direct neighbors |
+| Expected influence | Same sum, keeping the signs | Use when some edges are negative |
+| Closeness | How short the paths are from this node to all others | A change here can reach the rest of the network quickly |
+| Betweenness | How often the node lies on the shortest path between two others | The condition links other conditions together |
+
+```{r}
+#| label: centrality-table
+centralityTable(net, standardized = FALSE) |>
+  filter(measure %in% c("Strength", "Closeness", "Betweenness")) |>
+  select(node, measure, value) |>
+  pivot_wider(names_from = measure, values_from = value) |>
+  arrange(desc(Strength)) |>
+  knitr::kable(digits = 3)
+```
+
+### Step 4. Communities and bridges
+
+The walktrap method takes short random walks over the network. Walks tend to stay inside tightly connected groups, and the method uses that to find communities.
+
+```{r}
+#| label: communities
+g <- graph_from_adjacency_matrix(abs(W), mode = "undirected", weighted = TRUE, diag = FALSE)
+set.seed(1)
+wt <- cluster_walktrap(g)
+
+split(names(membership(wt)), membership(wt))
+modularity(wt)
+```
+
+A **bridge** node has strong ties to communities other than its own. Bridges are how one kind of problem spills into another.
+
+```{r}
+#| label: fig-bridge
+#| fig-height: 4.5
+#| fig-cap: "Bridge expected influence: the summed weight of a node's ties to other communities."
+br <- bridge(W, communities = membership(wt))
+tibble(item = names(br$`Bridge Expected Influence (1-step)`),
+       bridge_expected_influence = br$`Bridge Expected Influence (1-step)`) |>
+  ggplot(aes(reorder(item, bridge_expected_influence), bridge_expected_influence)) +
+  geom_col(fill = "#BA0C2F") + coord_flip() +
+  labs(x = NULL, y = "Bridge expected influence (1-step)") + theme_minimal()
+```
+
+::: {.callout-tip title="Social work application"}
+In the published study, mental illness and intimate partner violence connected the other conditions to one another, and PTSD was highly affected by changes anywhere in the network. The authors concluded that services for people who are homeless need to be trauma-informed and integrated across mental health, substance use, and housing, because the problems do not come one at a time.
+:::
+
+### Step 5. How far can we trust these results?
+
+A network estimated from a sample will change if the sample changes. Two bootstrap checks tell us how much.
+
+The bootstraps take several minutes, so the workshop uses saved results. The code that produced them is in `data-raw/precompute_bootstraps.R`.
+
+```{r}
+#| label: load-boot
+boot_edges <- readRDS("data/precomputed/boot_edges.rds")   # 500 resamples of people
+boot_case  <- readRDS("data/precomputed/boot_case.rds")    # 500 samples with people dropped
+```
+
+```{r}
+#| label: boot-code
+#| eval: false
+# What was run to create those files:
+boot_edges <- bootnet(net, nBoots = 500, type = "nonparametric", nCores = 2)
+boot_case  <- bootnet(net, nBoots = 500, type = "case", nCores = 2,
+                      statistics = c("strength", "closeness", "betweenness"))
+```
+
+**Edge accuracy.** Each row is an edge. The red dot is the estimate in our sample and the grey band is the range across resamples. Narrow bands mean the edge is estimated precisely. When two bands overlap a lot, do not claim that one edge is stronger than the other.
+
+```{r}
+#| label: fig-boot-edges
+#| fig-height: 7
+plot(boot_edges, order = "sample", labels = FALSE)
+```
+
+**Centrality stability.** We drop a growing share of respondents and ask whether the centrality ranking stays the same. The CS-coefficient is the largest share of the sample that can be dropped while the ranking still correlates at 0.7 or more with the original in 95% of samples. It should be above 0.25 and preferably above 0.5.
+
+```{r}
+#| label: fig-boot-case
+#| fig-height: 4.5
+plot(boot_case, statistics = c("strength", "closeness", "betweenness"))
+```
+
+```{r}
+#| label: cs
+corStability(boot_case, verbose = FALSE)
+```
+
+::: {.callout-warning title="Interpret with caution"}
+If the CS-coefficient for a measure is low, do not report which node is "the most central" on that measure. Betweenness and closeness are usually less stable than strength, in this simulation as in many published networks.
+:::
+
+### Step 6. Is the network the same for women and men?
+
+The Network Comparison Test shuffles group labels many times and asks whether the observed difference between the two networks is larger than the shuffled differences. It tests three things: the overall structure, the overall level of connection (global strength), and specific edges we name in advance.
+
+```{r}
+#| label: nct-code
+#| eval: false
+nct <- NCT(items[health$gender == "Female", ], items[health$gender == "Male", ],
+           it = 250, binary.data = TRUE, test.edges = TRUE,
+           edges = list(c(1, 5), c(1, 11)),     # PS with AA, and PS with DD
+           progressbar = FALSE)
+```
+
+```{r}
+#| label: nct
+nct <- readRDS("data/precomputed/nct_gender.rds")
+
+tibble(test = c("Network structure (largest edge difference)", "Global strength"),
+       statistic = c(nct$nwinv.real, nct$glstrinv.real),
+       p_value   = c(nct$nwinv.pval, nct$glstrinv.pval)) |>
+  knitr::kable(digits = 3)
+
+nct$einv.pvals |> knitr::kable(digits = 3, row.names = FALSE)
+```
+
+```{r}
+#| label: fig-gender
+#| fig-width: 11
+#| fig-height: 5.5
+#| fig-cap: "Networks estimated separately for women and men, drawn with the same layout and the same scale."
+#| results: hide
+net_f <- estimateNetwork(items[health$gender == "Female", ], default = "IsingFit")
+net_m <- estimateNetwork(items[health$gender == "Male", ],   default = "IsingFit")
+top <- max(abs(c(net_f$graph, net_m$graph)))
+
+par(mfrow = c(1, 2))
+qgraph(net_f$graph, layout = layout_fixed, groups = groups, color = group_cols, maximum = top,
+       labels = colnames(items), legend = FALSE, posCol = "#3F4443", negCol = "#BA0C2F",
+       title = "Women (n = 1,220)")
+qgraph(net_m$graph, layout = layout_fixed, groups = groups, color = group_cols, maximum = top,
+       labels = colnames(items), legend = FALSE, posCol = "#3F4443", negCol = "#BA0C2F",
+       title = "Men (n = 3,226)")
+par(mfrow = c(1, 1))
+```
+
+::: {.callout-warning title="Interpret with caution"}
+The two groups differ in size. The LASSO keeps fewer edges in a smaller sample, so the women's network can look sparser for that reason alone. Trust the permutation test over a visual comparison of the two plots.
+:::
+
+### Step 7. Does the most central node make the best intervention target?
+
+Not automatically. Before recommending a target, ask:
+
+1. **Is the ranking stable?** (Step 5.)
+2. **Can the condition be changed?** A traumatic brain injury cannot be undone. PTSD symptoms can be treated.
+3. **Which way does the influence run?** A node can be central because many things lead *to* it. Treating it would then change little else.
+4. **Is this about people or about the group?** A network estimated across people describes how conditions go together in a population. It does not show that the same process runs inside each person.
+5. **Is it cross-sectional?** These items ask about "ever." They cannot order events in time.
+
+## Extended pathway
+
+### A. A possible direction of influence: directed acyclic graphs
+
+A directed acyclic graph (DAG) is one way to ask which variables might come first. The hill-climbing method tries adding, removing, and reversing arrows to improve fit. We repeat this on 500 resamples and keep arrows that appear often. The published study used this approach and identified drug abuse and physical disability as nodes that other conditions depended on.
+
+```{r}
+#| label: fig-dag
+#| fig-cap: "Averaged DAG across 500 bootstrap resamples (simulated data)."
+dag_strength <- readRDS("data/precomputed/dag_strength.rds")
+avg_dag <- averaged.network(dag_strength)
+
+dag_strength |>
+  filter(strength > 0.85, direction > 0.5) |>
+  arrange(desc(strength), desc(direction)) |>
+  head(12) |> knitr::kable(digits = 2)
+
+qgraph(arcs(avg_dag), directed = TRUE, layout = "spring", labels = TRUE,
+       color = "#E3A5AF", edge.color = "#3F4443", asize = 4)
+```
+
+::: {.callout-warning title="Interpret with caution"}
+With cross-sectional yes/no data, many different arrow patterns fit equally well. The `direction` column shows how often an arrow pointed one way across resamples. Values near 0.5 mean the data cannot tell the direction. Treat a DAG from data like these as a set of hypotheses for a longitudinal study.
+:::
+
+### B. A network with mixed variable types: parental risk factors for harsh parenting
+
+The second published study has counts, scales, and a yes/no item in the same network, for two parents in the same family. A **mixed graphical model** handles this by fitting the right kind of regression for each variable.
+
+```{r}
+#| label: parent-data
+parent <- read.csv("data/parenting_risk.csv") |> select(-family_id)
+names(parent)
+```
+
+| Suffix | Risk factor | Type |
+|---|---|---|
+| `hardship` | Material hardship (count of 8 items) | Treated as continuous |
+| `impulsivity` | Impulsivity (2 items) | Continuous |
+| `alcohol` | Frequency of 4 or more drinks in a day | Continuous |
+| `drug` | Frequency of drug use | Continuous |
+| `depression` | Probable major depression | Yes/no |
+| `stress` | Parenting stress (4 items) | Continuous |
+| `coparenting` | Coparenting difficulties (8 items) | Continuous |
+| `cohesion` | Low neighborhood social cohesion (5 items) | Continuous |
+
+Prefix `m_` is the mother's report and `f_` is the father's.
+
+```{r}
+#| label: mgm
+var_type  <- ifelse(grepl("depression", names(parent)), "c", "g")   # c = categorical, g = Gaussian
+var_level <- ifelse(var_type == "c", 2, 1)
+
+set.seed(70160)
+fit <- mgm(as.matrix(parent), type = var_type, level = var_level,
+           lambdaSel = "EBIC", lambdaGam = 0.25, ruleReg = "AND", pbar = FALSE)
+```
+
+```{r}
+#| label: fig-mgm
+#| fig-cap: "Combined network of mothers' (red) and fathers' (grey) risk factors (simulated)."
+labels_short <- c("Hard", "Imp", "Alc", "Drug", "Dep", "Stress", "Copar", "Cohes")
+qgraph(fit$pairwise$wadj, edge.color = fit$pairwise$edgecolor, layout = "spring",
+       groups = list(Mothers = 1:8, Fathers = 9:16), color = c("#E3A5AF", "#CFD4D8"),
+       labels = rep(labels_short, 2), legend = TRUE)
+```
+
+```{r}
+#| label: mgm-strength
+strength <- colSums(fit$pairwise$wadj)
+tibble(risk_factor = sub("^[mf]_", "", names(parent)),
+       parent = ifelse(grepl("^m_", names(parent)), "Mother", "Father"),
+       strength = strength) |>
+  pivot_wider(names_from = parent, values_from = strength) |>
+  arrange(desc(Mother + Father)) |>
+  knitr::kable(digits = 2)
+```
+
+Which edges cross between the two parents?
+
+```{r}
+#| label: cross-parent
+wadj <- fit$pairwise$wadj; dimnames(wadj) <- list(names(parent), names(parent))
+cross <- wadj[1:8, 9:16]
+which(cross != 0, arr.ind = TRUE) |> as.data.frame() |>
+  transmute(mother = rownames(cross)[row], father = colnames(cross)[col],
+            weight = cross[cbind(row, col)]) |>
+  arrange(desc(weight)) |> knitr::kable(digits = 2, row.names = FALSE)
+```
+
+::: {.callout-tip title="Social work application"}
+The published study concluded that programs focused on parental depression and material hardship are likely to reach the most other risk factors, and that both parents belong in the intervention because their risk factors are tied together, most strongly through coparenting.
+:::
+
+### C. Sensitivity: does the choice of penalty change the picture?
+
+```{r}
+#| label: sensitivity
+#| results: hide
+net_loose  <- estimateNetwork(items, default = "IsingFit", tuning = 0)
+net_strict <- estimateNetwork(items, default = "IsingFit", tuning = 0.5)
+```
+
+```{r}
+#| label: sensitivity-table
+tibble(gamma = c(0, 0.25, 0.5),
+       edges = c(sum(net_loose$graph[upper.tri(W)] != 0), sum(W[upper.tri(W)] != 0),
+                 sum(net_strict$graph[upper.tri(W)] != 0)),
+       strength_rank_correlation_with_main = c(
+         cor(colSums(abs(net_loose$graph)),  colSums(abs(W)), method = "spearman"), 1,
+         cor(colSums(abs(net_strict$graph)), colSums(abs(W)), method = "spearman"))) |>
+  knitr::kable(digits = 3)
+```
+
+## Common mistakes
+
+1. **Reading the plot layout as meaning.** In a spring layout, position is chosen to make the picture readable. Only the edges carry information.
+2. **Including two items that measure the same thing.** They will have a very strong edge between them and inflate each other's centrality. Check for overlapping items before estimating.
+3. **Using the wrong model for the data type.** Yes/no items need the Ising model. Mixed types need a mixed graphical model.
+4. **Reporting the most central node without a stability check.**
+5. **Reading an undirected edge as a cause.**
+6. **Applying a group-level network to an individual client.**
+7. **Forgetting what was not measured.** An edge between PTSD and drug abuse is conditional on the other ten items only. Housing history, income, and service contact are not in the model.
+
+## Try it yourself
+
+1. Remove `PTSD` from `items` and re-estimate. Which edges appear or get stronger? What does that tell you about what PTSD was doing in the network?
+2. Estimate the network for women only and compare its strength ranking with the full-sample ranking using a Spearman correlation.
+3. In the parenting data, estimate separate networks for mothers (columns 1 to 8) and fathers (columns 9 to 16). Is depression the most central node in both?
+
+<details>
+<summary>Solution to exercise 1</summary>
+
+```{r}
+#| label: solution-1
+#| results: hide
+net_no_ptsd <- estimateNetwork(items |> select(-PTSD), default = "IsingFit")
+```
+
+```{r}
+#| label: solution-1b
+keep <- setdiff(colnames(W), "PTSD")
+change <- net_no_ptsd$graph - W[keep, keep]
+which(upper.tri(change) & abs(change) > 0.05, arr.ind = TRUE) |> as.data.frame() |>
+  transmute(item_1 = keep[row], item_2 = keep[col],
+            with_ptsd = W[keep, keep][cbind(row, col)],
+            without_ptsd = net_no_ptsd$graph[cbind(row, col)]) |>
+  knitr::kable(digits = 2, row.names = FALSE)
+```
+
+Edges between PTSD's neighbors get stronger when PTSD is left out, because part of their association ran through it. Leaving a variable out of a network changes the edges that remain.
+</details>
+
+## Writing it up
+
+**Methods (example).** "We estimated a network of twelve binary indicators using the Ising model with LASSO regularization, selecting the penalty with the extended Bayesian information criterion (gamma = 0.25) and retaining edges under the AND rule (IsingFit, via bootnet). We computed strength, closeness, betweenness, and expected influence, identified communities with the walktrap algorithm, and computed bridge expected influence. Edge-weight accuracy was assessed with 500 nonparametric bootstrap samples and centrality stability with 500 case-dropping samples, summarized by the correlation stability coefficient. Networks for women and men were compared with the Network Comparison Test."
+
+**Results (example, fill in from your own output).** "[E] of 66 possible edges were retained. [Node] had the highest strength. The walktrap algorithm identified [K] communities (modularity = [X]). CS-coefficients were [X] for strength, [X] for closeness, and [X] for betweenness. Network structure did not differ by gender (M = [X], p = [X])."
+
+## References
+
+- Barboza-Salerno, G. E., Kosloski, A., Weir, H., Thompson, D., & Bukreyev, A. (2023). A network analysis of the relationship between mental and physical health in unsheltered homeless persons in Los Angeles County. *Journal of Interpersonal Violence, 38*(7-8), 5902 to 5936.
+- Borsboom, D., & Cramer, A. O. J. (2013). Network analysis: An integrative approach to the structure of psychopathology. *Annual Review of Clinical Psychology, 9*, 91 to 121.
+- Epskamp, S., Borsboom, D., & Fried, E. I. (2018). Estimating psychological networks and their accuracy: A tutorial paper. *Behavior Research Methods, 50*(1), 195 to 212.
+- Haslbeck, J. M. B., & Waldorp, L. J. (2020). mgm: Estimating time-varying mixed graphical models in high-dimensional data. *Journal of Statistical Software, 93*(8).
+- van Borkulo, C. D., Borsboom, D., Epskamp, S., Blanken, T. F., Boschloo, L., Schoevers, R. A., & Waldorp, L. J. (2014). A new method for constructing networks from binary data. *Scientific Reports, 4*, 5918.
+- Zhang, Y., Johnson-Motoyama, M., Yoon, S., & Barboza-Salerno, G. (2026). Rethinking parental risk factors of harsh parenting: The perspective of psychometric networks. *Child & Family Social Work*.

@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-html/tabby.min.js"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/light-border.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.11.9">
+
+  <meta name="author" content="Dr.&nbsp;Gia Elise Barboza-Salerno">
+  <meta name="dcterms.date" content="2027-02-09">
+  <title>Statistics for Social Work Research – Effect Sizes, Confidence Intervals &amp; Diagnostic Criteria</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="../site_libs/revealjs/dist/reset.css">
+  <link rel="stylesheet" href="../site_libs/revealjs/dist/reveal.css">
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+      }
+    pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+    div.sourceCode
+      { color: #24292e;  }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span { color: #24292e; } /* Normal */
+    code span.al { color: #ff5555; font-weight: bold; } /* Alert */
+    code span.an { color: #6a737d; } /* Annotation */
+    code span.at { color: #d73a49; } /* Attribute */
+    code span.bn { color: #005cc5; } /* BaseN */
+    code span.bu { color: #d73a49; } /* BuiltIn */
+    code span.cf { color: #d73a49; } /* ControlFlow */
+    code span.ch { color: #032f62; } /* Char */
+    code span.cn { color: #005cc5; } /* Constant */
+    code span.co { color: #6a737d; } /* Comment */
+    code span.cv { color: #6a737d; } /* CommentVar */
+    code span.do { color: #6a737d; } /* Documentation */
+    code span.dt { color: #d73a49; } /* DataType */
+    code span.dv { color: #005cc5; } /* DecVal */
+    code span.er { color: #ff5555; text-decoration: underline; } /* Error */
+    code span.ex { color: #d73a49; font-weight: bold; } /* Extension */
+    code span.fl { color: #005cc5; } /* Float */
+    code span.fu { color: #6f42c1; } /* Function */
+    code span.im { color: #032f62; } /* Import */
+    code span.in { color: #6a737d; } /* Information */
+    code span.kw { color: #d73a49; } /* Keyword */
+    code span.op { color: #24292e; } /* Operator */
+    code span.ot { color: #6f42c1; } /* Other */
+    code span.pp { color: #d73a49; } /* Preprocessor */
+    code span.re { color: #6a737d; } /* RegionMarker */
+    code span.sc { color: #005cc5; } /* SpecialChar */
+    code span.ss { color: #032f62; } /* SpecialString */
+    code span.st { color: #032f62; } /* String */
+    code span.va { color: #e36209; } /* Variable */
+    code span.vs { color: #032f62; } /* VerbatimString */
+    code span.wa { color: #ff5555; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="../site_libs/revealjs/dist/theme/quarto-b4d01ebb4bef3076ff6fe66db2dad2fa.css">
+  <link href="../site_libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
+  <link href="../site_libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
+  <link href="../site_libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
+  <link href="../site_libs/revealjs/plugin/quarto-support/footer.css" rel="stylesheet">
+  <style type="text/css">
+    .reveal div.sourceCode {
+      margin: 0;
+      overflow: auto;
+    }
+    .reveal div.hanging-indent {
+      margin-left: 1em;
+      text-indent: -1em;
+    }
+    .reveal .slide:not(.center) {
+      height: 100%;
+    }
+    .reveal .slide.scrollable {
+      overflow-y: auto;
+    }
+    .reveal .footnotes {
+      height: 100%;
+      overflow-y: auto;
+    }
+    .reveal .slide .absolute {
+      position: absolute;
+      display: block;
+    }
+    .reveal .footnotes ol {
+      counter-reset: ol;
+      list-style-type: none; 
+      margin-left: 0;
+    }
+    .reveal .footnotes ol li:before {
+      counter-increment: ol;
+      content: counter(ol) ". "; 
+    }
+    .reveal .footnotes ol li > p:first-child {
+      display: inline-block;
+    }
+    .reveal .slide ul,
+    .reveal .slide ol {
+      margin-bottom: 0.5em;
+    }
+    .reveal .slide ul li,
+    .reveal .slide ol li {
+      margin-top: 0.4em;
+      margin-bottom: 0.2em;
+    }
+    .reveal .slide ul[role="tablist"] li {
+      margin-bottom: 0;
+    }
+    .reveal .slide ul li > *:first-child,
+    .reveal .slide ol li > *:first-child {
+      margin-block-start: 0;
+    }
+    .reveal .slide ul li > *:last-child,
+    .reveal .slide ol li > *:last-child {
+      margin-block-end: 0;
+    }
+    .reveal .slide .columns:nth-child(3) {
+      margin-block-start: 0.8em;
+    }
+    .reveal blockquote {
+      box-shadow: none;
+    }
+    .reveal .tippy-content>* {
+      margin-top: 0.2em;
+      margin-bottom: 0.7em;
+    }
+    .reveal .tippy-content>*:last-child {
+      margin-bottom: 0.2em;
+    }
+    .reveal .slide > img.stretch.quarto-figure-center,
+    .reveal .slide > img.r-stretch.quarto-figure-center {
+      display: block;
+      margin-left: auto;
+      margin-right: auto; 
+    }
+    .reveal .slide > img.stretch.quarto-figure-left,
+    .reveal .slide > img.r-stretch.quarto-figure-left  {
+      display: block;
+      margin-left: 0;
+      margin-right: auto; 
+    }
+    .reveal .slide > img.stretch.quarto-figure-right,
+    .reveal .slide > img.r-stretch.quarto-figure-right  {
+      display: block;
+      margin-left: auto;
+      margin-right: 0; 
+    }
+  </style>
+</head>
+<body class="quarto-light">
+  <div class="reveal">
+    <div class="slides">
+
+<section id="title-slide" class="quarto-title-block center">
+  <h1 class="title">Effect Sizes, Confidence Intervals &amp; Diagnostic Criteria</h1>
+  <p class="subtitle">SW 8409: Statistics for Social Work Research • Week 5</p>
+
+<div class="quarto-title-authors">
+<div class="quarto-title-author">
+<div class="quarto-title-author-name">
+Dr.&nbsp;Gia Elise Barboza-Salerno
+</div>
+</div>
+</div>
+
+  <p class="date">February 9, 2027</p>
+</section>
+<section id="agenda" class="slide level2">
+<h2>Agenda</h2>
+<ul>
+<li><strong>Research Spotlight:</strong> Proximity-Based Social Networks (PBSN) in Chicago</li>
+<li><strong>Part 1 — Partial &amp; Semipartial Correlation:</strong> Education–Income–Gender, Admissions, PRAMS, and GRE–GPA (<code>gregpa.sav</code>)</li>
+<li><strong>Part 2 — Confounding &amp; Over-Adjustment:</strong> <em>Injury Epidemiology</em> redlining study &amp; <em>Smoking → Lung Damage → Cancer</em> analogy</li>
+<li><strong>Part 3 — Confidence Intervals:</strong> 4 levers controlling CI width (<strong>Boston vs.&nbsp;Dublin commute</strong>) + <strong>Interactive CI Width Simulator</strong></li>
+<li><strong>Part 4 — OLS Assumptions &amp; Diagnostics:</strong> <code>Alcohol → PTSS</code> residuals &amp; heteroskedasticity + <strong>Interactive Residuals &amp; Heteroskedasticity Explorer</strong>, Normality, Independence (<em>Child Maltreatment</em>, 2025), Multicollinearity &amp; VIF, and <strong>Outliers / Leverag-ors / Influencers</strong> + <strong>Interactive Outlier/Leverage Explorer</strong></li>
+<li><strong>Part 5 — Effect Sizes &amp; Lab 5:</strong> Cohen’s <span class="math inline">\(d\)</span> (ADI &amp; Ohio SVI) + <strong>Annotated Lab 5 Kansas PRAMS R Output</strong></li>
+</ul>
+</section>
+<section id="research-spotlight-proximity-based-social-networks-pbsn" class="slide level2">
+<h2>Research Spotlight: Proximity-Based Social Networks (PBSN)</h2>
+<div class="columns">
+<div class="column" style="width:52%;">
+<ul>
+<li><strong>Data:</strong> Chicago gun violence, suicide records, and city boundary GeoJSON.</li>
+<li><strong>Method:</strong> Links events using both <strong>spatial</strong> (Haversine distance) and <strong>temporal</strong> proximity thresholds, testing sensitivity across cutoffs.</li>
+<li><strong>Why do this?</strong>
+<ul>
+<li>Identify clusters of incidents that are socially or environmentally connected.</li>
+<li>Detect social contagion patterns in suicides and homicides.</li>
+</ul></li>
+<li><strong>Policy Implication:</strong> Guides targeted, community-based violence prevention toward high-risk relational networks.</li>
+</ul>
+</div><div class="column" style="width:48%;">
+<p><img data-src="effect-sizes-media/image1.png" style="max-height:480px; width:auto; display:block; margin:0 auto; border-radius:6px;"></p>
+</div></div>
+</section>
+<section id="how-multiple-linear-regression-mlr-works" class="slide level2">
+<h2>How Multiple Linear Regression (MLR) Works</h2>
+<p>In MLR, we include <strong>two or more predictors</strong> (<span class="math inline">\(X_1, X_2, \dots, X_k\)</span>) to explain one continuous outcome (<span class="math inline">\(Y\)</span>).</p>
+<ul>
+<li>Additional predictors enter the model via <strong>partial</strong> and <strong>semipartial (part) correlations</strong>.</li>
+<li><strong>Five core questions every MLR analysis answers:</strong>
+<ol type="1">
+<li>Is the overall model useful (<span class="math inline">\(F\)</span>-test)?</li>
+<li>Which individual predictors are statistically significant (<span class="math inline">\(t\)</span>-tests)?</li>
+<li>What is the direction and practical size of each partial slope?</li>
+<li>How much variance in <span class="math inline">\(Y\)</span> is explained (<span class="math inline">\(R^2\)</span> and Adjusted <span class="math inline">\(R^2\)</span>)?</li>
+<li>Are the OLS diagnostic assumptions reasonably satisfied?</li>
+</ol></li>
+</ul>
+</section>
+<section id="similarities-differences-slr-vs.-mlr" class="slide level2">
+<h2>Similarities &amp; Differences: SLR vs.&nbsp;MLR</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Feature</th>
+<th>Simple Regression (SLR)</th>
+<th>Multiple Regression (MLR)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Overall <span class="math inline">\(F\)</span>-test</strong></td>
+<td>Tests <span class="math inline">\(H_0: \beta_1 = 0\)</span> (equals <span class="math inline">\(t^2\)</span>)</td>
+<td>Tests <span class="math inline">\(H_0: \beta_1 = \beta_2 = \dots = \beta_k = 0\)</span></td>
+</tr>
+<tr class="even">
+<td><strong>Intercept (<span class="math inline">\(\beta_0\)</span>)</strong></td>
+<td>Expected <span class="math inline">\(Y\)</span> when <span class="math inline">\(X = 0\)</span></td>
+<td>Expected <span class="math inline">\(Y\)</span> when <strong>all predictors = 0</strong></td>
+</tr>
+<tr class="odd">
+<td><strong>Slopes (<span class="math inline">\(\beta_i\)</span>)</strong></td>
+<td>Raw change in <span class="math inline">\(Y\)</span> per +1 in <span class="math inline">\(X\)</span></td>
+<td><strong>Partial slope:</strong> change in <span class="math inline">\(Y\)</span> per +1 in <span class="math inline">\(X_i\)</span>, <strong>holding all other predictors constant</strong></td>
+</tr>
+<tr class="even">
+<td><strong>Model Fit</strong></td>
+<td>Regular <span class="math inline">\(R^2\)</span></td>
+<td><strong>Adjusted <span class="math inline">\(R^2\)</span></strong> (penalizes unnecessary predictors)</td>
+</tr>
+</tbody>
+</table>
+<div class="slide-note">
+<p><strong>Why we care:</strong> Regular <span class="math inline">\(R^2\)</span> <em>always</em> rises when you add more predictors—even random noise. Adjusted <span class="math inline">\(R^2\)</span> protects social work researchers from overfitting.</p>
+</div>
+</section>
+<section id="partial-correlation-the-plain-english-intuition" class="slide level2">
+<h2>Partial Correlation: The Plain-English Intuition</h2>
+<p><strong>Definition:</strong> The linear relationship between <span class="math inline">\(X_1\)</span> and <span class="math inline">\(Y\)</span> after removing the influence of a third variable (<span class="math inline">\(X_2\)</span>) from <strong>BOTH</strong> <span class="math inline">\(X_1\)</span> and <span class="math inline">\(Y\)</span>.</p>
+<ul>
+<li><strong>Study Time &amp; Exam Scores:</strong> You see a positive correlation between study hours (<span class="math inline">\(X_1\)</span>) and exam scores (<span class="math inline">\(Y\)</span>), but prior preparation (<span class="math inline">\(X_2\)</span>) influences <em>both</em>. Partial correlation removes <span class="math inline">\(X_2\)</span> from both before correlating the leftovers.</li>
+<li><strong>Education, Income &amp; Gender:</strong>
+<ol type="1">
+<li>Remove gender from <strong>income</strong> <span class="math inline">\(\rightarrow\)</span> residual income.</li>
+<li>Remove gender from <strong>education</strong> <span class="math inline">\(\rightarrow\)</span> residual education.</li>
+<li>Correlate those two residuals <span class="math inline">\(\rightarrow\)</span> education–income link <strong>net of gender on both sides</strong>.</li>
+</ol></li>
+</ul>
+</section>
+<section id="semipartial-part-correlation-the-plain-english-intuition" class="slide level2">
+<h2>Semipartial (Part) Correlation: The Plain-English Intuition</h2>
+<p><strong>Definition:</strong> The linear relationship between <span class="math inline">\(X_1\)</span> and <span class="math inline">\(Y\)</span> after removing the influence of <span class="math inline">\(X_2\)</span> from <strong>ONLY the predictor (<span class="math inline">\(X_1\)</span>)</strong>—leaving raw <span class="math inline">\(Y\)</span> untouched.</p>
+<ul>
+<li><strong>Education, Income &amp; Gender:</strong>
+<ol type="1">
+<li>Remove gender from <strong>education only</strong> (“pure education”).</li>
+<li>Keep raw, unadjusted <strong>income</strong>.</li>
+<li>Correlate pure education with raw income.</li>
+</ol></li>
+</ul>
+<div class="slide-note">
+<p><strong>Why we care:</strong> Squaring the semipartial correlation (<strong><span class="math inline">\(sr^2\)</span></strong>) equals the <strong>exact unique <span class="math inline">\(R^2\)</span> added</strong> when <span class="math inline">\(X_1\)</span> enters a regression model already containing <span class="math inline">\(X_2\)</span>!</p>
+</div>
+</section>
+<section id="summary-partial-vs.-semipartial-correlation" class="slide level2">
+<h2>Summary: Partial vs.&nbsp;Semipartial Correlation</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Type</th>
+<th>What Gets Removed?</th>
+<th>Meaning (<span class="math inline">\(Y, X_1, X_2\)</span>)</th>
+<th>Regression Parallel</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Partial Correlation</strong></td>
+<td>Removes <span class="math inline">\(X_2\)</span> from <strong>both</strong> <span class="math inline">\(Y\)</span> and <span class="math inline">\(X_1\)</span></td>
+<td>“Pure” link between <span class="math inline">\(Y\)</span> and <span class="math inline">\(X_1\)</span> independent of <span class="math inline">\(X_2\)</span></td>
+<td>Closely parallels standardized <span class="math inline">\(\beta\)</span></td>
+</tr>
+<tr class="even">
+<td><strong>Semipartial (Part)</strong></td>
+<td>Removes <span class="math inline">\(X_2\)</span> from <strong>only</strong> <span class="math inline">\(X_1\)</span></td>
+<td>Unique variance in total <span class="math inline">\(Y\)</span> explained by <span class="math inline">\(X_1\)</span> beyond <span class="math inline">\(X_2\)</span></td>
+<td><strong><span class="math inline">\(sr^2\)</span> = unique <span class="math inline">\(\Delta R^2\)</span> added</strong></td>
+</tr>
+</tbody>
+</table>
+<div class="slide-note-slate">
+<p><em>Full R walkthrough:</em> <a href="MLR/correlate.R"><code>correlate.R</code></a> &amp; <a href="../PRAMS_Correlation_Analysis.html">PRAMS 8 Partial &amp; Semipartial Correlation Demo</a>.</p>
+</div>
+</section>
+<section id="what-is-confounding-omitted-variable-bias" class="slide level2">
+<h2>What Is Confounding &amp; Omitted Variable Bias?</h2>
+<p><strong>Confounding</strong> happens when a third variable influences <strong>both</strong> a predictor and an outcome, distorting their apparent relationship (<strong>omitted variable bias</strong>).</p>
+<h3 id="three-required-conditions-for-a-confounder">Three Required Conditions for a Confounder</h3>
+<ol type="1">
+<li>Associated with the <strong>exposure/predictor</strong> (but <em>not</em> caused by it).</li>
+<li>Associated with the <strong>outcome</strong> independently of the exposure.</li>
+<li><strong>Cannot be an intermediary step (mediator)</strong> on the causal pathway from exposure to outcome.</li>
+</ol>
+<div class="slide-note">
+<p><strong>Two ways to handle confounding:</strong> (1) <strong>Study design</strong> (randomization, restriction, matching) or (2) <strong>Data analysis</strong> (stratification, propensity scores, MLR).</p>
+</div>
+</section>
+<section id="research-example-redlining-reinvestment-firearm-violence" class="slide level2">
+<h2>Research Example: Redlining, Reinvestment &amp; Firearm Violence</h2>
+<p><em>Barboza-Salerno et al.&nbsp;(Injury Epidemiology): “Redlining, Reinvestment, and Racial Segregation: A Bayesian Spatial Analysis of Mortgage Lending Trajectories and Firearm-Related Violence”</em></p>
+<ul>
+<li><strong>Main Exposure:</strong> Mortgage Lending Trajectory (<em>Sustained Disinvestment, Disinvestment [ref], Growing Investment, High Investment</em>)</li>
+<li><strong>Outcome:</strong> Firearm-Related Homicide Victimization</li>
+<li><strong>Candidate Covariates:</strong> <strong>Area Deprivation Index (ADI)</strong> and <strong>Racial Segregation</strong></li>
+</ul>
+<div class="slide-note-slate">
+<p><strong>The Modeling Dilemma:</strong><br>
+- <strong>Omit ADI &amp; segregation?</strong> Risk <strong>confounding / omitted variable bias</strong> (overstating lending’s direct effect).<br>
+- <strong>Include ADI &amp; segregation?</strong> Risk <strong>over-adjustment</strong> if deprivation and segregation are <em>mediators</em> on the causal pathway from redlining to violence!</p>
+</div>
+</section>
+<section id="table-3-what-happens-when-we-adjust-for-adi-segregation" class="slide level2">
+<h2>Table 3: What Happens When We Adjust for ADI &amp; Segregation?</h2>
+<p><em>Exponentiated Fixed Effects (Mean [95% Credible Interval]; Reference = Disinvestment)</em></p>
+<div class="columns">
+<div class="column" style="width:60%;">
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Lending Trajectory</th>
+<th>Model <strong>Without</strong> ADI &amp; Segregation</th>
+<th>Model <strong>With</strong> ADI &amp; Segregation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>(Intercept)</strong></td>
+<td>0.432 [0.265, 0.698]</td>
+<td>0.038 [0.011, 0.124]</td>
+</tr>
+<tr class="even">
+<td><strong>Trajectory 1</strong></td>
+<td>0.782 [0.452, 1.349]</td>
+<td><strong>1.987 [1.144, 3.458]</strong></td>
+</tr>
+<tr class="odd">
+<td><strong>Trajectory 2</strong></td>
+<td><strong>0.146 [0.054, 0.397]</strong></td>
+<td>1.031 [0.382, 2.770]</td>
+</tr>
+<tr class="even">
+<td><strong>Trajectory 3</strong></td>
+<td><strong>2.230 [1.352, 3.681]</strong></td>
+<td><strong>1.714 [1.054, 2.791]</strong></td>
+</tr>
+</tbody>
+</table>
+<div class="slide-note">
+<p><strong>Implication:</strong> Adjusting for ADI &amp; segregation flips Trajectory 1 from <code>0.782</code> (n.s.) to <code>1.987</code> (significant) and erases Trajectory 2’s effect (<code>0.146 → 1.031</code>). Theory—not software defaults—must guide control variables!</p>
+</div>
+</div><div class="column" style="width:40%;">
+<p><img data-src="effect-sizes-media/image8.png" style="max-height:460px; width:auto; display:block; margin:0 auto; border-radius:6px;"></p>
+</div></div>
+</section>
+<section id="a-clear-analogy-why-over-adjustment-hides-real-effects" class="slide level2">
+<h2>A Clear Analogy: Why Over-Adjustment Hides Real Effects</h2>
+<div style="display:flex; align-items:center; justify-content:center; gap:16px; margin:16px 0;">
+  <div style="background:#F8FAFC; border:2px solid #334155; border-radius:8px; padding:10px 22px; font-weight:700;">Smoking</div>
+  <div style="font-size:1.5em; font-weight:700; color:#BA0C2F;">→</div>
+  <div style="background:#FFF9FA; border:2px solid #BA0C2F; border-radius:8px; padding:10px 22px; font-weight:700;">Lung Damage (Mediator)</div>
+  <div style="font-size:1.5em; font-weight:700; color:#BA0C2F;">→</div>
+  <div style="background:#F8FAFC; border:2px solid #334155; border-radius:8px; padding:10px 22px; font-weight:700;">Lung Cancer</div>
+</div>
+<ul>
+<li>Modeling <code>Cancer ~ Smoking + Lung Damage</code> asks: <em>“Among people with the exact same lung damage, does smoking still predict cancer?”</em></li>
+<li>Because lung damage is <strong>how</strong> smoking causes cancer, controlling for it <strong>hides part of smoking’s effect</strong>.</li>
+<li><strong>Same logic in social work:</strong> <code>Lending practices → neighborhood deprivation &amp; segregation → violence</code>. Controlling for mediators blocks the very structural mechanism you want to study!</li>
+</ul>
+</section>
+<section id="admissions-example-zero-order-vs.-partial-correlations" class="slide level2">
+<h2>Admissions Example: Zero-Order vs.&nbsp;Partial Correlations</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<h3 id="bivariate-correlations-admissions.sav">Bivariate Correlations (<a href="../data/admissions.sav" download=""><code>admissions.sav</code></a>)</h3>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>Pair</th>
+<th>Pearson’s <span class="math inline">\(r\)</span></th>
+<th><span class="math inline">\(p\)</span>-value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>SAT Math</code> – <code>SAT Verbal</code></td>
+<td><strong>0.464</strong></td>
+<td>&lt; .001</td>
+</tr>
+<tr class="even">
+<td><code>SAT Math</code> – <code>HS Class Size</code></td>
+<td><strong>0.176</strong></td>
+<td>&lt; .001</td>
+</tr>
+<tr class="odd">
+<td><code>SAT Verbal</code> – <code>HS Class Size</code></td>
+<td>0.045</td>
+<td>.240</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Partial <span class="math inline">\(r\)</span> (controlling for <code>HS Class Size</code>):</strong> <strong><span class="math inline">\(0.449\)</span></strong> (<span class="math inline">\(p &lt; .001\)</span>, barely changed from <code>0.464</code>).</li>
+</ul>
+</div><div class="column" style="width:50%;">
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure>
+<p><img data-src="effect-sizes-interactive_files/figure-revealjs/adm-scatter-clean-1.png" width="870"></p>
+</figure>
+</div>
+</div>
+</div>
+</div></div>
+<div class="slide-note-slate">
+<p><strong>Interpretation:</strong> Because <code>HS Class Size</code> barely correlates with <code>SAT Verbal</code> (<span class="math inline">\(r = 0.045\)</span>), controlling for class size does <strong>not</strong> confound the Math–Verbal relationship.</p>
+</div>
+</section>
+<section id="recall-inference-error-model-misspecification" class="slide level2">
+<h2>Recall: Inference, Error &amp; Model Misspecification</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<h3 id="if-we-fail-to-reject-h_0-p-ge-.05">If We <em>Fail to Reject</em> <span class="math inline">\(H_0\)</span> (<span class="math inline">\(p \ge .05\)</span>)</h3>
+<ul>
+<li>Committed a <strong>Type II error</strong> (low power / missed real effect).</li>
+<li>Truly little or no linear relationship.</li>
+<li><strong>There IS a relationship—it is just nonlinear!</strong></li>
+</ul>
+</div><div class="column" style="width:50%;">
+<h3 id="if-we-reject-h_0-p-.05">If We <em>Reject</em> <span class="math inline">\(H_0\)</span> (<span class="math inline">\(p &lt; .05\)</span>)</h3>
+<ul>
+<li>Committed a <strong>Type I error</strong> (false positive).</li>
+<li>Relationship is genuinely linear.</li>
+<li>Linear fits <em>okay</em>, <strong>but a curved function fits better</strong> (misspecification).</li>
+</ul>
+</div></div>
+<div class="slide-note">
+<p><strong>Why we care:</strong> A <span class="math inline">\(p\)</span>-value never replaces plotting your data and checking residuals!</p>
+</div>
+</section>
+<section id="worked-2-predictor-mlr-sat-math-sat-verbal-hs-class-size" class="slide level2">
+<h2>Worked 2-Predictor MLR: <code>SAT Math ~ SAT Verbal + HS Class Size</code></h2>
+<p><strong>Question:</strong> How does <code>SAT Math</code> relate to <code>SAT Verbal</code> and <code>HS Class Size</code> (<a href="../data/admissions.sav" download=""><code>admissions.sav</code></a>, <span class="math inline">\(N = 691\)</span>)?</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Term</th>
+<th style="text-align: right;">Unstd. b</th>
+<th style="text-align: right;">SE</th>
+<th style="text-align: right;">t</th>
+<th style="text-align: right;">p</th>
+<th style="text-align: right;">95% CI Low</th>
+<th style="text-align: right;">95% CI High</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">(Intercept)</td>
+<td style="text-align: right;">314.147</td>
+<td style="text-align: right;">19.477</td>
+<td style="text-align: right;">16.129</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">275.904</td>
+<td style="text-align: right;">352.389</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">SAT_verbal</td>
+<td style="text-align: right;">0.449</td>
+<td style="text-align: right;">0.034</td>
+<td style="text-align: right;">13.192</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.382</td>
+<td style="text-align: right;">0.515</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">HS_class_size</td>
+<td style="text-align: right;">0.060</td>
+<td style="text-align: right;">0.013</td>
+<td style="text-align: right;">4.656</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.035</td>
+<td style="text-align: right;">0.086</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p><span class="math display">\[\widehat{\text{SAT Math}} = 314.147 + 0.449(\text{SAT Verbal}) + 0.060(\text{HS Class Size})\]</span></p>
+<div class="slide-note">
+<p><strong>Why test intuition against data?</strong> We initially guessed larger classes would <em>lower</em> math scores; instead, every +100 students predicts <strong>+6.0 higher Math points</strong>, holding Verbal constant!</p>
+</div>
+</section>
+<section id="overall-f-test-signal-vs.-noise-standardized-beta" class="slide level2">
+<h2>Overall <span class="math inline">\(F\)</span>-Test (Signal vs.&nbsp;Noise) &amp; Standardized <span class="math inline">\(\beta\)</span></h2>
+<table class="caption-top" style="width:100%;">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>ANOVA (<span class="math inline">\(M_1\)</span>)</th>
+<th>Sum of Squares</th>
+<th>df</th>
+<th>Mean Square</th>
+<th><span class="math inline">\(F\)</span></th>
+<th><span class="math inline">\(p\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Regression (Signal)</strong></td>
+<td>738,352.69</td>
+<td>2</td>
+<td><strong>369,176.35</strong></td>
+<td><strong>100.802</strong></td>
+<td><strong>&lt; .001</strong></td>
+</tr>
+<tr class="even">
+<td><strong>Residual (Noise)</strong></td>
+<td>2,519,722.40</td>
+<td>688</td>
+<td><strong>3,662.39</strong></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td><strong>Total</strong></td>
+<td>3,258,075.09</td>
+<td>690</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong><span class="math inline">\(F = \text{MSR} / \text{MSE} = 100.80\)</span> (<span class="math inline">\(p &lt; .001\)</span>):</strong> Signal overwhelms noise—we reject <span class="math inline">\(H_0: \beta_1 = \beta_2 = 0\)</span>.</li>
+<li><strong>Partial Slopes:</strong> Verbal (<span class="math inline">\(b = 0.449, \beta^* = 0.443\)</span>) is nearly <strong>3× stronger</strong> than Class Size (<span class="math inline">\(b = 0.060, \beta^* = 0.156\)</span>) once both are placed on the same standardized footing!</li>
+</ul>
+</section>
+<section id="confidence-intervals-4-factors-controlling-precision-1-of-2" class="slide level2">
+<h2>Confidence Intervals: 4 Factors Controlling Precision (1 of 2)</h2>
+<p>How do we make a Confidence Interval <strong>narrower</strong> (more precise)?</p>
+<ol type="1">
+<li><strong>Lower Confidence Level <span class="math inline">\(\rightarrow\)</span> Narrower CI:</strong><br>
+Asking for 90% certainty instead of 99% requires a smaller interval <em>(like guessing a bench press weight—higher confidence demands a wider safety net)</em>.</li>
+<li><strong>Lower Regression Error (MSE) <span class="math inline">\(\rightarrow\)</span> Narrower CI:</strong>
+<ul>
+<li><strong>Boston Commute (High MSE):</strong> Unpredictable traffic <span class="math inline">\(\rightarrow\)</span> <em>“20 to 60 minutes”</em> (wide CI, hard to be certain).</li>
+<li><strong>Dublin Commute (Low MSE):</strong> Consistent traffic <span class="math inline">\(\rightarrow\)</span> <em>“28 to 32 minutes”</em> (narrow CI, easy to make a firm decision!).</li>
+</ul></li>
+</ol>
+</section>
+<section id="confidence-intervals-4-factors-controlling-precision-2-of-2" class="slide level2">
+<h2>Confidence Intervals: 4 Factors Controlling Precision (2 of 2)</h2>
+<ol start="3" type="1">
+<li><strong>Greater Spread in Predictor (<span class="math inline">\(s_x\)</span>) <span class="math inline">\(\rightarrow\)</span> Narrower CI:</strong><br>
+If everyone studies <strong>2–4 hours</strong>, it is hard to detect a slope. If students range from <strong>0 to 10+ hours</strong>, the slope <span class="math inline">\(b_1\)</span> becomes far more reliable and the CI narrows.</li>
+<li><strong>Larger Sample Size (<span class="math inline">\(N\)</span>) <span class="math inline">\(\rightarrow\)</span> Narrower CI:</strong><br>
+Polling <strong>5 people</strong> yields noisy guesses; polling <strong>500 people</strong> slashes standard errors (<span class="math inline">\(\text{SE} \propto 1/\sqrt{N}\)</span>) and narrows the CI.</li>
+</ol>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Lever</th>
+<th>Intuitive Example</th>
+<th>Practical Takeaway</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Lower confidence level</td>
+<td>Guessing my bench press</td>
+<td>Less certainty = tighter interval</td>
+</tr>
+<tr class="even">
+<td>Less error (MSE)</td>
+<td>Dublin vs.&nbsp;Boston commute</td>
+<td>Lower noise = smaller margin of error</td>
+</tr>
+<tr class="odd">
+<td>More spread in <span class="math inline">\(X\)</span></td>
+<td>Studying 0–10 vs.&nbsp;2–4 hrs</td>
+<td>Wider predictor spread = sharper slope</td>
+</tr>
+<tr class="even">
+<td>Larger sample size (<span class="math inline">\(N\)</span>)</td>
+<td>Polling 500 vs.&nbsp;5 students</td>
+<td>More data = smaller SE &amp; narrower CI</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="interactive-dashboard-1-confidence-interval-width-simulator" class="slide level2">
+<h2>Interactive Dashboard 1: Confidence Interval Width Simulator</h2>
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Adjust all <strong>4 levers</strong> around an estimated slope (<strong>b<sub>1</sub> = 0.45</strong>) to watch the Confidence Interval expand or shrink—and see when it crosses zero (dashed red line)!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <label for="ci-conf"><span>1. Confidence Level</span><span id="ci-conf-v">95%</span></label>
+    <input id="ci-conf" type="range" min="80" max="99" step="1" value="95">
+    <label for="ci-err"><span>2. Residual Error SD (σ)</span><span id="ci-err-v">3.0</span></label>
+    <input id="ci-err" type="range" min="0.8" max="6.0" step="0.2" value="3.0">
+    <label for="ci-sx"><span>3. Predictor Spread (s<sub>x</sub>)</span><span id="ci-sx-v">2.0</span></label>
+    <input id="ci-sx" type="range" min="0.5" max="5.0" step="0.1" value="2.0">
+    <label for="ci-n"><span>4. Sample Size (N)</span><span id="ci-n-v">80</span></label>
+    <input id="ci-n" type="range" min="15" max="500" step="5" value="80">
+    <div class="ols-btn-row"><button class="ols-btn secondary" id="ci-reset" type="button">Reset Defaults</button></div>
+  </div>
+  <div class="ols-svg-wrap" style="padding:14px 16px;">
+    <svg id="ci-svg" viewbox="0 0 640 210" style="width:100%; height:auto; display:block;"></svg>
+    <div class="ols-metrics" style="grid-template-columns:repeat(4,1fr); margin-top:10px;">
+      <div class="ols-metric"><div class="m-lbl">Std. Error</div><div class="m-val" id="ci-se">—</div></div>
+      <div class="ols-metric"><div class="m-lbl">CI Width</div><div class="m-val" id="ci-w">—</div></div>
+      <div class="ols-metric"><div class="m-lbl">CI Bounds</div><div class="m-val" id="ci-b" style="font-size:0.95em;">—</div></div>
+      <div class="ols-metric"><div class="m-lbl">Decision</div><div class="m-val" id="ci-dec" style="font-size:0.9em;">—</div></div>
+    </div>
+  </div>
+</div>
+<script>
+(function() {
+  const b1 = 0.45;
+  const zMap = {80:1.28,81:1.31,82:1.34,83:1.37,84:1.41,85:1.44,86:1.48,87:1.51,88:1.55,89:1.60,90:1.645,91:1.70,92:1.75,93:1.81,94:1.88,95:1.96,96:2.05,97:2.17,98:2.33,99:2.576};
+  const svg = document.getElementById("ci-svg");
+  function draw() {
+    const conf = parseInt(document.getElementById("ci-conf").value);
+    const sig  = parseFloat(document.getElementById("ci-err").value);
+    const sx   = parseFloat(document.getElementById("ci-sx").value);
+    const n    = parseInt(document.getElementById("ci-n").value);
+    document.getElementById("ci-conf-v").textContent = conf + "%";
+    document.getElementById("ci-err-v").textContent  = sig.toFixed(1);
+    document.getElementById("ci-sx-v").textContent   = sx.toFixed(1);
+    document.getElementById("ci-n-v").textContent    = n;
+    const se = sig / (sx * Math.sqrt(n - 1)), z = zMap[conf] || 1.96, me = z * se;
+    const lo = b1 - me, hi = b1 + me, ok = lo > 0;
+    document.getElementById("ci-se").textContent = se.toFixed(3);
+    document.getElementById("ci-w").textContent  = (hi - lo).toFixed(3);
+    document.getElementById("ci-b").textContent  = "[" + lo.toFixed(2) + ", " + hi.toFixed(2) + "]";
+    const dec = document.getElementById("ci-dec");
+    dec.textContent = ok ? "Reject H0" : "Includes 0";
+    dec.style.color = ok ? "#15803D" : "#BA0C2F";
+    const W = 640, xMin = -0.8, xMax = 1.7;
+    const px = v => 44 + (Math.max(xMin, Math.min(xMax, v)) - xMin) / (xMax - xMin) * (W - 88);
+    let out = `<line x1="44" y1="150" x2="${W-44}" y2="150" stroke="#334155" stroke-width="1.4"/>`;
+    [-0.5, 0, 0.5, 1.0, 1.5].forEach(v => {
+      out += `<line x1="${px(v)}" y1="145" x2="${px(v)}" y2="155" stroke="#334155" stroke-width="1.2"/>`;
+      out += `<text x="${px(v)}" y="172" text-anchor="middle" font-size="11.5" fill="#475569">${v.toFixed(1)}</text>`;
+    });
+    out += `<line x1="${px(0)}" y1="24" x2="${px(0)}" y2="150" stroke="#BA0C2F" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+    out += `<text x="${px(0)}" y="18" text-anchor="middle" font-size="11.5" font-weight="700" fill="#BA0C2F">Null (β = 0)</text>`;
+    const col = ok ? "#15803D" : "#BA0C2F";
+    out += `<rect x="${px(lo)}" y="74" width="${Math.max(2, px(hi)-px(lo))}" height="28" rx="5" fill="${col}" fill-opacity="0.18" stroke="${col}" stroke-width="2.2"/>`;
+    out += `<line x1="${px(lo)}" y1="68" x2="${px(lo)}" y2="108" stroke="${col}" stroke-width="2.5"/>`;
+    out += `<line x1="${px(hi)}" y1="68" x2="${px(hi)}" y2="108" stroke="${col}" stroke-width="2.5"/>`;
+    out += `<circle cx="${px(b1)}" cy="88" r="6.5" fill="#181A1D" stroke="#FFFFFF" stroke-width="1.8"/>`;
+    out += `<text x="${px(b1)}" y="56" text-anchor="middle" font-size="12.5" font-weight="700" fill="#181A1D">b₁ = 0.45</text>`;
+    svg.innerHTML = out;
+  }
+  ["ci-conf","ci-err","ci-sx","ci-n"].forEach(id => document.getElementById(id).addEventListener("input", draw));
+  document.getElementById("ci-reset").addEventListener("click", () => {
+    document.getElementById("ci-conf").value = 95; document.getElementById("ci-err").value = 3.0;
+    document.getElementById("ci-sx").value = 2.0; document.getElementById("ci-n").value = 80; draw();
+  });
+  draw();
+})();
+</script>
+</section>
+<section id="worked-partial-slope-example-gre-graduate-gpa-gregpa.sav" class="slide level2">
+<h2>Worked Partial-Slope Example: GRE &amp; Graduate GPA (<a href="../data/gregpa.sav" download=""><code>gregpa.sav</code></a>)</h2>
+<p>Can we predict <strong>Graduate GPA (<span class="math inline">\(Y\)</span>)</strong> from <strong>GRE Total (<span class="math inline">\(X_1\)</span>)</strong> and <strong>Undergraduate GPA (<span class="math inline">\(X_2\)</span>)</strong>? (<span class="math inline">\(N = 11\)</span>)</p>
+<div class="columns">
+<div class="column" style="width:52%;">
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th style="text-align: right;">Student</th>
+<th style="text-align: right;">GRE (X1)</th>
+<th style="text-align: right;">UG GPA (X2)</th>
+<th style="text-align: right;">Grad GPA (Y)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">145</td>
+<td style="text-align: right;">3.2</td>
+<td style="text-align: right;">4.0</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">120</td>
+<td style="text-align: right;">3.7</td>
+<td style="text-align: right;">3.9</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">125</td>
+<td style="text-align: right;">3.6</td>
+<td style="text-align: right;">3.8</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">130</td>
+<td style="text-align: right;">2.9</td>
+<td style="text-align: right;">3.7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">110</td>
+<td style="text-align: right;">3.5</td>
+<td style="text-align: right;">3.6</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">3.3</td>
+<td style="text-align: right;">3.5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">95</td>
+<td style="text-align: right;">3.0</td>
+<td style="text-align: right;">3.4</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">115</td>
+<td style="text-align: right;">2.7</td>
+<td style="text-align: right;">3.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">105</td>
+<td style="text-align: right;">3.1</td>
+<td style="text-align: right;">3.2</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">90</td>
+<td style="text-align: right;">2.8</td>
+<td style="text-align: right;">3.1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">105</td>
+<td style="text-align: right;">2.4</td>
+<td style="text-align: right;">3.0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div><div class="column" style="width:48%;">
+<h3 id="descriptives-zero-order-r">Descriptives &amp; Zero-Order <span class="math inline">\(r\)</span></h3>
+<ul>
+<li><code>GRE</code> (<span class="math inline">\(M = 112.73, SD = 16.34\)</span>) <span class="math inline">\(\leftrightarrow\)</span> <code>Grad GPA</code>: <strong><span class="math inline">\(r = 0.784\)</span></strong></li>
+<li><code>UG GPA</code> (<span class="math inline">\(M = 3.11, SD = 0.40\)</span>) <span class="math inline">\(\leftrightarrow\)</span> <code>Grad GPA</code>: <strong><span class="math inline">\(r = 0.752\)</span></strong></li>
+<li><code>GRE</code> <span class="math inline">\(\leftrightarrow\)</span> <code>UG GPA</code>: <span class="math inline">\(r = 0.301\)</span></li>
+</ul>
+<h3 id="partial-slopes-lm">Partial Slopes (<code>lm()</code>)</h3>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Term</th>
+<th style="text-align: right;">b</th>
+<th style="text-align: right;">SE</th>
+<th style="text-align: right;">p</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">(Intercept)</td>
+<td style="text-align: right;">0.638</td>
+<td style="text-align: right;">0.327</td>
+<td style="text-align: right;">0.087</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">GRETotal</td>
+<td style="text-align: right;">0.012</td>
+<td style="text-align: right;">0.002</td>
+<td style="text-align: right;">0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">UndergraduateGPA</td>
+<td style="text-align: right;">0.469</td>
+<td style="text-align: right;">0.093</td>
+<td style="text-align: right;">0.001</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div></div>
+</section>
+<section id="gregpa-takeaway-isolating-unique-predictive-power" class="slide level2">
+<h2>GRE–GPA Takeaway: Isolating Unique Predictive Power</h2>
+<p><span class="math display">\[\widehat{\text{Grad GPA}} = 0.634 + 0.013(\text{GRE}) + 0.466(\text{UG GPA})\]</span></p>
+<ul>
+<li><strong>Zero-order vs.&nbsp;Partial:</strong> Both GRE and Undergrad GPA look similarly strong alone (<span class="math inline">\(r = 0.78\)</span> vs.&nbsp;<span class="math inline">\(0.75\)</span>).</li>
+<li><strong>After controlling for shared variance:</strong> Removing Undergrad GPA sharply reduces GRE’s unique effect, whereas <strong>Undergraduate GPA remains the much stronger predictor</strong> of Graduate GPA!</li>
+<li><strong>Why we care:</strong> In social work and admissions policy, separating overlapping predictors prevents over-relying on biased standardized tests when stronger predictors exist.</li>
+</ul>
+</section>
+<section id="model-evaluation-four-core-ols-assumptions-two-mlr-threats" class="slide level2">
+<h2>Model Evaluation: Four Core OLS Assumptions + Two MLR Threats</h2>
+<p>In OLS, <span class="math inline">\(p\)</span>-values, <span class="math inline">\(t\)</span>-tests, and CIs are <strong>highly sensitive</strong> to assumptions:</p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Assumption / Threat</th>
+<th>What Can Go Wrong</th>
+<th>Primary Diagnostic</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>1. Linearity</strong></td>
+<td>True relationship is curved</td>
+<td>Residuals vs.&nbsp;Fitted plot</td>
+</tr>
+<tr class="even">
+<td><strong>2. Equal Variance (Homoscedasticity)</strong></td>
+<td>Error spread widens/narrows (fan)</td>
+<td>Residuals vs.&nbsp;Fitted plot</td>
+</tr>
+<tr class="odd">
+<td><strong>3. Normality of Residuals</strong></td>
+<td>Errors (not <span class="math inline">\(Y\)</span>!) are heavily skewed</td>
+<td>Normal Q-Q plot &amp; Histogram</td>
+</tr>
+<tr class="even">
+<td><strong>4. Independence</strong></td>
+<td>Clustered/repeated observations</td>
+<td><strong>Durbin-Watson</strong> &amp; study design</td>
+</tr>
+<tr class="odd">
+<td><strong>5. Multicollinearity (MLR)</strong></td>
+<td>Correlated predictors inflate SEs</td>
+<td><strong>VIF &amp; Tolerance</strong></td>
+</tr>
+<tr class="even">
+<td><strong>6. Influential Outliers</strong></td>
+<td>Extreme cases tilt the slope</td>
+<td><strong>Leverage (<span class="math inline">\(h_{ii}\)</span>)</strong> &amp; Cook’s <span class="math inline">\(D\)</span></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="substantive-meaning-of-residuals-alcohol-ptss" class="slide level2">
+<h2>Substantive Meaning of Residuals (<code>Alcohol → PTSS</code>)</h2>
+<p>Suppose we model <strong>Post-Traumatic Stress Symptoms (PTSS)</strong> from <strong>Alcohol Use</strong>:</p>
+<ul>
+<li><strong>What is a residual here?</strong> After accounting for alcohol use, how far above or below their “expected” PTSS score a person sits—capturing measurement noise, omitted trauma/support factors, and genuine individual variability.</li>
+<li><strong>Homoscedasticity (Constant Variance):</strong> Across low, medium, and high alcohol use, the spread of unexplained PTSS is roughly the <strong>same</strong>—predictability is constant across the spectrum.</li>
+<li><em>Discussion:</em> What omitted social work factors (trauma severity, housing stability, social support) live inside these residuals?</li>
+</ul>
+</section>
+<section id="heteroskedasticity-in-context-alcohol-ptss" class="slide level2">
+<h2>Heteroskedasticity in Context (<code>Alcohol → PTSS</code>)</h2>
+<p>What does <strong>non-constant variance</strong> tell us substantively?</p>
+<ul>
+<li><strong>Fan Shape (Increasing Variance):</strong> Among people with heavier alcohol use, PTSS becomes <strong>much more heterogeneous</strong> (some face severe ongoing trauma/comorbid depression; others have strong support)—so unexplained variance widens!</li>
+<li><strong>Reverse Fan (Decreasing Variance):</strong> At high alcohol levels, PTSS is uniformly high (ceiling effect).</li>
+<li><strong>Curved Pattern + Subgroup Variance-Regimes:</strong> Apparent heteroskedasticity can also signal a <strong>nonlinear threshold</strong> (flat from 0–3 drinks, then sharp rise) or mixed subgroups (gender, trauma type, treatment status).</li>
+</ul>
+</section>
+<section id="interactive-dashboard-2-residuals-vs.-fitted-heteroskedasticity-explorer" class="slide level2">
+<h2>Interactive Dashboard 2: Residuals vs.&nbsp;Fitted &amp; Heteroskedasticity Explorer</h2>
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Click each diagnostic pattern below to see what the <strong>Residuals vs. Fitted</strong> plot looks like, what it means substantively, and what to do in R!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:1.0em; border-bottom:1px solid #E2E8F0; padding-bottom:6px; margin-bottom:8px;">
+      Choose Residual Pattern
+    </div>
+    <div style="display:grid; grid-template-columns:1fr; gap:7px;">
+      <button class="ols-btn" id="rf-good" type="button">1. Good: Random Band</button>
+      <button class="ols-btn secondary" id="rf-curve" type="button">2. Bad: Curvilinear (API2000)</button>
+      <button class="ols-btn secondary" id="rf-fan" type="button">3. Bad: Fan Shape (Alcohol → PTSS)</button>
+      <button class="ols-btn secondary" id="rf-clust" type="button">4. Bad: Clustered Districts</button>
+    </div>
+    <div id="rf-status" style="margin-top:10px; font-weight:700; font-size:0.95em; color:#15803D;"></div>
+    <div id="rf-note" style="margin-top:6px; padding:8px 10px; background:#FFFFFF; border-left:4px solid #15803D; border-radius:0 5px 5px 0; font-size:0.86em; color:#2D3748; line-height:1.34;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="rf-svg" viewbox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+  function randn(r){return Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(2*Math.PI*r());}
+  const rng = mulberry32(8409), N = 72;
+  const xs = Array.from({length:N}, (_,i)=> 1 + (9*i)/(N-1));
+
+  const modes = {
+    good: {
+      title: "Good: Homoscedastic & Linear (Random Horizontal Band)",
+      status: "Assumptions Met", col: "#15803D",
+      pts: xs.map(x => ({x, y: randn(rng)*1.1, g: 0})),
+      note: "Residuals bounce randomly around 0 with constant vertical spread across all fitted values. OLS standard errors and p-values are trustworthy."
+    },
+    curve: {
+      title: "Bad: Curvilinear Pattern (Wrong Functional Form)",
+      status: "Linearity Violated!", col: "#BA0C2F",
+      pts: xs.map(x => ({x, y: 0.22*(x-5.5)*(x-5.5) - 1.9 + randn(rng)*0.45, g: 0})),
+      note: "U-shaped residuals (like API2000 vs. Enrollment) mean a straight line systematically over- and under-predicts. Fix: add a quadratic term (X²) or transform X."
+    },
+    fan: {
+      title: "Bad: Heteroskedasticity / Fan Shape (Alcohol → PTSS)",
+      status: "Equal Variance Violated!", col: "#BA0C2F",
+      pts: xs.map(x => ({x, y: randn(rng)*(0.28*x), g: 0})),
+      note: "Spread widens sharply at higher fitted values (heavier alcohol use has much more heterogeneous PTSS). Fix: use heteroskedasticity-robust SEs (sandwich/HC3) or check omitted subgroups."
+    },
+    clust: {
+      title: "Bad: Clustered School Districts (Violated Independence)",
+      status: "Independence Violated!", col: "#BA0C2F",
+      pts: xs.map((x,i) => { const d = Math.floor(i/12); const shift = [-2.2, 1.8, -1.4, 2.3, 0.2, -1.9][d]; return {x, y: shift + randn(rng)*0.55, g: d}; }),
+      note: "Units within the same district/agency share systematically positive or negative residuals! Fix: fit a multilevel / mixed-effects model (lme4) or cluster-robust SEs."
+    }
+  };
+
+  const palette = ["#1D4ED8","#BA0C2F","#15803D","#D97706","#7C3AED","#0F766E"];
+  const svg = document.getElementById("rf-svg");
+  const W = 680, H = 390, pad = {t:30, r:24, b:44, l:52};
+  const sx = x => pad.l + ((x-0.5)/10)*(W-pad.l-pad.r);
+  const sy = y => H-pad.b - ((y+4.8)/9.6)*(H-pad.t-pad.b);
+
+  function draw(k) {
+    ["good","curve","fan","clust"].forEach(id => document.getElementById("rf-"+id).className = (id===k) ? "ols-btn" : "ols-btn secondary");
+    const M = modes[k];
+    const st = document.getElementById("rf-status");
+    st.textContent = M.status; st.style.color = M.col;
+    const nt = document.getElementById("rf-note");
+    nt.textContent = M.note; nt.style.borderLeftColor = M.col;
+
+    let out = `<text x="${W/2}" y="20" text-anchor="middle" font-size="13.5" font-weight="700" fill="#181A1D">${M.title}</text>`;
+    out += `<line x1="${pad.l}" y1="${sy(0)}" x2="${W-pad.r}" y2="${sy(0)}" stroke="#BA0C2F" stroke-width="1.6" stroke-dasharray="5,4"/>`;
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-10}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">Fitted (Predicted) Values</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">Residuals (e = Y − Ŷ)</text>`;
+    M.pts.forEach(p => {
+      const fill = k === "clust" ? palette[p.g] : "#334155";
+      out += `<circle cx="${sx(p.x)}" cy="${sy(Math.max(-4.5, Math.min(4.5, p.y)))}" r="4.3" fill="${fill}" fill-opacity="0.82" stroke="#FFFFFF" stroke-width="1"/>`;
+    });
+    svg.innerHTML = out;
+  }
+  ["good","curve","fan","clust"].forEach(k => document.getElementById("rf-"+k).addEventListener("click", () => draw(k)));
+  draw("good");
+})();
+</script>
+</section>
+<section id="normality-of-residuals-q-q-plot-histogram-native-ggplot2" class="slide level2">
+<h2>Normality of Residuals: Q-Q Plot &amp; Histogram (Native <code>ggplot2</code>)</h2>
+<ul>
+<li><strong>Common Misconception:</strong> The outcome <span class="math inline">\(Y\)</span> does <strong>not</strong> need to be normally distributed—the <strong>residuals (<span class="math inline">\(e_i\)</span>)</strong> must be approximately normal!</li>
+</ul>
+
+<img data-src="effect-sizes-interactive_files/figure-revealjs/norm-clean-plots-1.png" width="1590" class="r-stretch"></section>
+<section id="checking-independence-durbin-watson-clustered-data" class="slide level2">
+<h2>Checking Independence: Durbin-Watson &amp; Clustered Data</h2>
+<ul>
+<li><strong>Durbin-Watson (<span class="math inline">\(DW\)</span>, <code>0–4</code>):</strong> Tests whether residuals are autocorrelated.
+<ul>
+<li><strong><span class="math inline">\(DW = 2.0\)</span></strong> (ideal range <strong><span class="math inline">\(1\text{–}3\)</span></strong>): zero autocorrelation (<span class="math inline">\(&lt; 2\)</span> positive, <span class="math inline">\(&gt; 2\)</span> negative).</li>
+<li><strong>Large <span class="math inline">\(p\)</span>-value = GOOD</strong> (residuals independent); <strong>small <span class="math inline">\(p\)</span>-value = BAD</strong>.</li>
+</ul></li>
+<li><strong>Study Design Matters Most:</strong> Data collection drives independence. Whenever people are nested in schools, neighborhoods, or child welfare agencies, OLS independence is violated!</li>
+</ul>
+</section>
+<section id="independence-in-child-welfare-child-maltreatment-2025" class="slide level2">
+<h2>Independence in Child Welfare (<em>Child Maltreatment</em>, 2025)</h2>
+<div class="columns">
+<div class="column" style="width:48%;">
+<ul>
+<li>Child welfare allegations nested within counties and agencies share local policies, courts, and caseworker practices.</li>
+<li>Ignoring clustering underestimates standard errors and produces false positives!</li>
+<li><strong>Solution:</strong> Incorporate clustering via <strong>multilevel / mixed-effects modeling</strong>.</li>
+<li><em>Barboza-Salerno, G. E., Steinke, H., Meshelemiah, J. C., Stanek, C., Duhany, S., &amp; Cash, S. (2025). A multilevel analysis of individual and community factors associated with case dispositions following child maltreatment investigations. <strong>Child Maltreatment</strong>, 30(1), 108–122.</em></li>
+</ul>
+</div><div class="column" style="width:52%;">
+<p><img data-src="effect-sizes-media/image38.png" style="max-height:460px; width:auto; display:block; margin:0 auto; border-radius:6px;"></p>
+</div></div>
+</section>
+<section id="multicollinearity-why-care-theory-driven-modeling" class="slide level2">
+<h2>Multicollinearity: Why Care &amp; Theory-Driven Modeling</h2>
+<ul>
+<li><strong>Multicollinearity (MC):</strong> Predictors correlate strongly with <strong>each other</strong> (perfect vs.&nbsp;imperfect collinearity).</li>
+<li><strong>Why care?</strong> Correlated predictors share overlapping information about <span class="math inline">\(Y\)</span>—inflating standard errors so individual <span class="math inline">\(t\)</span>-tests can appear <strong>non-significant even when <span class="math inline">\(R^2\)</span> is very high</strong>!</li>
+<li><strong>Income Example:</strong> Entering both <em>education</em> and <em>job type</em> adds little unique <span class="math inline">\(R^2\)</span> (think semipartial correlation!) and can make one look falsely unimportant.</li>
+<li><strong>SSWR Redlining Paper Lesson:</strong> Including redlining, <em>concentrated disadvantage</em>, and <em>concentrated affluence</em> together caused heavy overlap—yet <strong>the opposite of concentrated disadvantage is NOT concentrated advantage. Use theory to guide model building!</strong></li>
+</ul>
+</section>
+<section id="multicollinearity-partial-correlation-3-outcomes-solutions" class="slide level2">
+<h2>Multicollinearity &amp; Partial Correlation: 3 Outcomes + Solutions</h2>
+<p>When adding <strong>ADI</strong> and <strong>racial segregation</strong> to <code>Firearm Homicide ~ Lending Trajectory</code>: 1. <strong>Disappears</strong> <span class="math inline">\(\rightarrow\)</span> suggests <strong>mediators</strong> (mechanism linking lending to violence). 2. <strong>Weakens but stays</strong> <span class="math inline">\(\rightarrow\)</span> partial <strong>confounding</strong>, plus independent lending effect. 3. <strong>Barely changes</strong> <span class="math inline">\(\rightarrow\)</span> not driving the lending–violence relationship.</p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Warning Clues</th>
+<th>Practical Solutions</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>High <span class="math inline">\(R^2\)</span> with few significant <span class="math inline">\(t\)</span>-ratios</td>
+<td><strong>1. Keep all variables</strong> if theory demands them</td>
+</tr>
+<tr class="even">
+<td><strong>High VIF</strong> (<span class="math inline">\(&gt; 5\)</span> or <span class="math inline">\(&gt; 10\)</span>) &amp; <strong>low Tolerance</strong> (<span class="math inline">\(&lt; 0.20\)</span>)</td>
+<td><strong>2. Drop truly redundant indicators</strong> (helps Adj. <span class="math inline">\(R^2\)</span>)</td>
+</tr>
+<tr class="odd">
+<td><em>Check VIF—not just pairwise correlations!</em></td>
+<td><strong>3. Combine items via EFA / PCA</strong> <em>(Week 11)</em></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="outliers-vs.-high-leverage-points" class="slide level2">
+<h2>Outliers vs.&nbsp;High Leverage Points</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<h3 id="outlier-unusual-y">Outlier (Unusual <span class="math inline">\(Y\)</span>)</h3>
+<ul>
+<li>Response <span class="math inline">\(Y\)</span> does <strong>not</strong> follow the trend of the rest of the data.</li>
+<li>Often flagged by the <strong>1.5 × IQR rule</strong> (beyond <span class="math inline">\(Q_3 + 1.5\cdot\text{IQR}\)</span> or <span class="math inline">\(Q_1 - 1.5\cdot\text{IQR}\)</span>).</li>
+<li><em>Example:</em> Very high education paired with unexpectedly tiny income.</li>
+</ul>
+</div><div class="column" style="width:50%;">
+<h3 id="high-leverage-point-unusual-x">High Leverage Point (Unusual <span class="math inline">\(X\)</span>)</h3>
+<ul>
+<li>Extreme value on one predictor—or an <strong>unusual combination</strong> of predictors in MLR!</li>
+<li><em>Example:</em> High education + very low job experience sits in a sparse region of predictor space, giving it <strong>high leverage</strong>.</li>
+</ul>
+</div></div>
+</section>
+<section id="whos-the-problem-influencers-leverag-ors-outliers" class="slide level2">
+<h2>Who’s the Problem? Influencers, Leverag-ors &amp; Outliers</h2>
+<div class="columns">
+<div class="column" style="width:48%;">
+<ul>
+<li><strong>Outlier (“Bizarre”):</strong> Low leverage + unusual <span class="math inline">\(Y\)</span> (millions made on a pet rock)—weird outcome, little tilt to the slope.</li>
+<li><strong>High Leverage, No Influence:</strong> Extreme <span class="math inline">\(X\)</span> + small residual—lots of followers, but sits on the line with no real impact.</li>
+<li><strong>Influential (“Trendsetter”):</strong> <strong>High leverage + large residual</strong>—actively pulls and tilts the entire regression line!</li>
+</ul>
+</div><div class="column" style="width:52%;">
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:center;">
+  <img src="effect-sizes-media/image46.png" style="max-height:210px; width:100%; object-fit:contain; border-radius:6px; border:1px solid #E2E8F0;">
+  <img src="effect-sizes-media/image47.png" style="max-height:210px; width:100%; object-fit:contain; border-radius:6px; border:1px solid #E2E8F0;">
+  <img src="effect-sizes-media/image48.jpeg" style="max-height:210px; width:100%; object-fit:contain; border-radius:6px; border:1px solid #E2E8F0;">
+  <img src="effect-sizes-media/image49.jpeg" style="max-height:210px; width:100%; object-fit:contain; border-radius:6px; border:1px solid #E2E8F0;">
+</div>
+</div></div>
+</section>
+<section id="live-comparison-influence1.sav-vs.-influence3.sav-native-ggplot2" class="slide level2">
+<h2>Live Comparison: <a href="../data/influence1.sav" download=""><code>influence1.sav</code></a> vs.&nbsp;<a href="../data/influence3.sav" download=""><code>influence3.sav</code></a> (Native <code>ggplot2</code>)</h2>
+
+<img data-src="effect-sizes-interactive_files/figure-revealjs/inf-ggplot-1.png" width="1620" class="r-stretch"></section>
+<section id="leverage-formula-h_ii-3pn-quick-check" class="slide level2">
+<h2>Leverage Formula (<span class="math inline">\(h_{ii} &gt; 3p/n\)</span>) &amp; Quick Check</h2>
+<ul>
+<li>Mean leverage across all cases is <span class="math inline">\(\bar{h} = \dfrac{p}{n}\)</span> (<span class="math inline">\(p =\)</span> number of parameters including intercept; <span class="math inline">\(n =\)</span> sample size).</li>
+<li><strong>Flag a case as high leverage if:</strong> <span class="math inline">\(h_{ii} &gt; \dfrac{3p}{n}\)</span>.</li>
+</ul>
+<div class="concept-check">
+  <p><strong>Worked Example:</strong> You run an SLR (p = 2) with n = 21 cases. What is the leverage cutoff that flags a case for closer inspection?</p>
+  <details>
+    <summary>Reveal Answer</summary>
+    <div class="answer-box"><strong>h<sub>ii</sub> &gt; 3(2) / 21 = 6 / 21 = 0.286.</strong> In our JASP Case 21 output next, Leverage = 0.312* and Cook's D = 4.048* — clearly influential!</div>
+  </details>
+</div>
+</section>
+<section id="interactive-dashboard-3-outlier-vs.-leverage-vs.-influential-point" class="slide level2">
+<h2>Interactive Dashboard 3: Outlier vs.&nbsp;Leverage vs.&nbsp;Influential Point</h2>
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Test each scenario live to see how <strong>slope (b<sub>1</sub>)</strong>, <strong>SE</strong>, <strong>R<sup>2</sup></strong>, and <strong>max leverage (h<sub>ii</sub>)</strong> react!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:1.0em; border-bottom:1px solid #E2E8F0; padding-bottom:6px; margin-bottom:8px;">Add One Unusual Case</div>
+    <div style="display:grid; grid-template-columns:1fr; gap:7px;">
+      <button class="ols-btn" id="lv-clean" type="button">1. Clean Baseline Data</button>
+      <button class="ols-btn secondary" id="lv-out" type="button">2. Vertical Outlier (Mid X)</button>
+      <button class="ols-btn secondary" id="lv-lev" type="button">3. High Leverage (On Line)</button>
+      <button class="ols-btn secondary" id="lv-inf" type="button">4. Influential Point (High X, Off Line)</button>
+    </div>
+    <div class="ols-metrics" style="margin-top:10px;">
+      <div class="ols-metric"><div class="m-lbl">Slope (b₁)</div><div class="m-val" id="lv-b1">—</div></div>
+      <div class="ols-metric"><div class="m-lbl">SE(b₁)</div><div class="m-val" id="lv-se">—</div></div>
+      <div class="ols-metric"><div class="m-lbl">R²</div><div class="m-val" id="lv-r2">—</div></div>
+      <div class="ols-metric"><div class="m-lbl">Max Leverage</div><div class="m-val" id="lv-h">—</div></div>
+    </div>
+    <div id="lv-note" style="margin-top:8px; padding:7px 9px; background:#FFFFFF; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.85em; color:#2D3748; line-height:1.32;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="lv-svg" viewbox="0 0 680 400" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  const base = [{x:1.0,y:3.1},{x:1.4,y:3.6},{x:1.8,y:4.2},{x:2.1,y:4.0},{x:2.5,y:5.1},{x:2.8,y:5.4},{x:3.2,y:5.8},{x:3.6,y:6.3},{x:4.0,y:6.9},{x:4.4,y:7.1},{x:4.8,y:7.8},{x:5.1,y:8.0},{x:5.5,y:8.8},{x:5.9,y:9.1},{x:6.3,y:9.5}];
+  const scenarios = {
+    clean: { extra: null, note: "Clean linear trend: tight fit (R² ≈ 0.99), small SE, no unusual points." },
+    out:   { extra: {x:3.6, y:14.2}, note: "Vertical Outlier (Mid X): Slope barely changes, BUT SE inflates -> smaller t-value and wider CI!" },
+    lev:   { extra: {x:11.5, y:16.0}, note: "High Leverage ON Line: Extreme X (h > 0.60), yet follows the trend so slope holds steady." },
+    inf:   { extra: {x:11.5, y:4.2}, note: "INFLUENTIAL POINT (High X + Off Line): Pulls the entire regression line downward and destroys R²!" }
+  };
+  const svg = document.getElementById("lv-svg");
+  const W = 680, H = 400, pad = {t:20, r:24, b:44, l:50};
+  const sx = x => pad.l + (x / 12.5) * (W - pad.l - pad.r);
+  const sy = y => H - pad.b - (y / 17.5) * (H - pad.t - pad.b);
+  function ols(pts) {
+    const n = pts.length, mx = pts.reduce((s,p)=>s+p.x,0)/n, my = pts.reduce((s,p)=>s+p.y,0)/n;
+    let sxy=0, sxx=0, syy=0;
+    pts.forEach(p=>{ sxy+=(p.x-mx)*(p.y-my); sxx+=(p.x-mx)**2; syy+=(p.y-my)**2; });
+    const b1 = sxy/sxx, b0 = my - b1*mx;
+    const sse = pts.reduce((s,p)=>s+(p.y-(b0+b1*p.x))**2,0);
+    return {b0, b1, se: Math.sqrt((sse/(n-2))/sxx), r2: 1 - sse/syy, maxH: Math.max(...pts.map(p => 1/n + ((p.x-mx)**2)/sxx))};
+  }
+  const baseFit = ols(base);
+  function draw(key) {
+    ["clean","out","lev","inf"].forEach(k => document.getElementById("lv-"+k).className = (k===key) ? "ols-btn" : "ols-btn secondary");
+    const S = scenarios[key], pts = S.extra ? base.concat([S.extra]) : base, fit = ols(pts);
+    document.getElementById("lv-b1").textContent = fit.b1.toFixed(2);
+    document.getElementById("lv-se").textContent = fit.se.toFixed(2);
+    document.getElementById("lv-r2").textContent = fit.r2.toFixed(2);
+    document.getElementById("lv-h").textContent  = fit.maxH.toFixed(2);
+    document.getElementById("lv-note").textContent = S.note;
+    let out = "";
+    [0,5,10,15].forEach(y => {
+      out += `<line x1="${pad.l}" y1="${sy(y)}" x2="${W-pad.r}" y2="${sy(y)}" stroke="#E2E8F0"/>`;
+      out += `<text x="${pad.l-8}" y="${sy(y)+4}" text-anchor="end" font-size="11" fill="#64748B">${y}</text>`;
+    });
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${sx(0.5)}" y1="${sy(baseFit.b0 + baseFit.b1*0.5)}" x2="${sx(12)}" y2="${sy(baseFit.b0 + baseFit.b1*12)}" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+    out += `<line x1="${sx(0.5)}" y1="${sy(fit.b0 + fit.b1*0.5)}" x2="${sx(12)}" y2="${sy(fit.b0 + fit.b1*12)}" stroke="#BA0C2F" stroke-width="2.8"/>`;
+    base.forEach(p => { out += `<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="4.5" fill="#334155" stroke="#FFFFFF" stroke-width="1.1"/>`; });
+    if (S.extra) out += `<circle cx="${sx(S.extra.x)}" cy="${sy(S.extra.y)}" r="7.5" fill="#BA0C2F" stroke="#FFFFFF" stroke-width="2"/>`;
+    svg.innerHTML = out;
+  }
+  ["clean","out","lev","inf"].forEach(k => document.getElementById("lv-"+k).addEventListener("click", () => draw(k)));
+  draw("clean");
+})();
+</script>
+</section>
+<section id="diagnostic-cutoffs-reference-table-jasp-case-21" class="slide level2">
+<h2>Diagnostic Cutoffs Reference Table (JASP Case 21)</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Statistic</th>
+<th>Meaning</th>
+<th>Cutoff Rule</th>
+<th>Case 21 Example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Residual</strong></td>
+<td><span class="math inline">\(Y - \hat{Y}\)</span></td>
+<td>Far from 0 = poor fit</td>
+<td><span class="math inline">\(-36.662\)</span></td>
+</tr>
+<tr class="even">
+<td><strong>Standardized Residual</strong></td>
+<td>Residual / SD</td>
+<td><span class="math inline">\(&gt; \pm 2\)</span> possible; <span class="math inline">\(&gt; \pm 3\)</span> likely outlier</td>
+<td><span class="math inline">\(-3.510\)</span></td>
+</tr>
+<tr class="odd">
+<td><strong>Studentized Residual</strong></td>
+<td>Variance-adjusted residual</td>
+<td><span class="math inline">\(&gt; \pm 2\)</span> possible; <span class="math inline">\(&gt; \pm 3\)</span> likely outlier</td>
+<td><span class="math inline">\(-4.230\)</span></td>
+</tr>
+<tr class="even">
+<td><strong>Deleted / Stud. Deleted</strong></td>
+<td>Recalculated omitting the case</td>
+<td><span class="math inline">\(&gt; \pm 3\)</span> = highly influential</td>
+<td><span class="math inline">\(-53.25\)</span> / <span class="math inline">\(-17.05\)</span></td>
+</tr>
+<tr class="odd">
+<td><strong>Mahalanobis Distance</strong></td>
+<td>Distance from center in <span class="math inline">\(X\)</span>-space</td>
+<td><span class="math inline">\(&gt; 15\)</span> in small samples</td>
+<td><span class="math inline">\(5.278\)</span></td>
+</tr>
+<tr class="even">
+<td><strong>Cook’s Distance</strong></td>
+<td>Impact of deleting 1 case on all slopes</td>
+<td><strong><span class="math inline">\(&gt; 1.0\)</span></strong> = highly influential</td>
+<td><strong><span class="math inline">\(4.048^*\)</span></strong></td>
+</tr>
+<tr class="odd">
+<td><strong>Centered Leverage</strong></td>
+<td>Extremeness of predictor values</td>
+<td><strong><span class="math inline">\(&gt; 3(p/n)\)</span></strong></td>
+<td><strong><span class="math inline">\(0.312^*\)</span></strong></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="effect-size-cohens-d-why-not-just-compare-raw-means" class="slide level2">
+<h2>Effect Size &amp; Cohen’s <span class="math inline">\(d\)</span>: Why Not Just Compare Raw Means?</h2>
+<div class="columns">
+<div class="column" style="width:54%;">
+<ul>
+<li><strong>Effect size</strong> measures <strong>practical magnitude</strong> (beyond <span class="math inline">\(p &lt; .05\)</span>): <strong>Cohen’s <span class="math inline">\(d\)</span></strong> (means), <strong><span class="math inline">\(r / \beta / f^2\)</span></strong> (regression), <strong>OR / RR</strong> (categorical).</li>
+<li><strong>20 ADI Points — Large or Small?</strong>
+<ul>
+<li>If ADI varies by only <strong>5 points</strong> (SD = 5) <span class="math inline">\(\rightarrow\)</span> <strong>HUGE</strong> (<span class="math inline">\(d = 4.0\)</span>).</li>
+<li>If ADI varies by <strong>100 points</strong> (SD = 100) <span class="math inline">\(\rightarrow\)</span> <strong>SMALL</strong> (<span class="math inline">\(d = 0.20\)</span>).</li>
+</ul></li>
+<li><strong><span class="math inline">\(d = 3.39\)</span>:</strong> High-deprivation counties are <strong>more than 3 SDs worse</strong> than low-deprivation counties!</li>
+</ul>
+</div><div class="column" style="width:46%;">
+<p><img data-src="effect-sizes-media/image64.png" style="max-height:430px; width:auto; display:block; margin:0 auto; border-radius:6px;"></p>
+</div></div>
+</section>
+<section id="live-ohio-svi-example-cohens-d-on-housing-cost-burden" class="slide level2">
+<h2>Live Ohio SVI Example: Cohen’s <span class="math inline">\(d\)</span> on Housing Cost Burden</h2>
+<div class="columns">
+<div class="column" style="width:54%;">
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure>
+<p><img data-src="effect-sizes-interactive_files/figure-revealjs/cohensd-clean-1.png" width="900"></p>
+</figure>
+</div>
+</div>
+</div>
+</div><div class="column" style="width:46%;">
+<p>Comparing <strong>High-Vulnerability</strong> (top 25%) vs.&nbsp;<strong>Low-Vulnerability</strong> (bottom 25%) Ohio census tracts:</p>
+<ul>
+<li><strong>Cohen’s <span class="math inline">\(d = 2.51\)</span></strong> (95% CI: 2.64 to 2.38).</li>
+<li><strong>Why we care:</strong> With 3,151 tracts, any <span class="math inline">\(t\)</span>-test is significant; Cohen’s <span class="math inline">\(d\)</span> quantifies the <strong>massive practical gap</strong> between communities.</li>
+<li><strong>Files:</strong> <a href="../course-data/svi_2022_ohio_tract.csv" download=""><code>svi_2022_ohio_tract.csv</code></a> | <a href="Effect_Sizes/cohensD.R" download=""><code>cohensD.R</code></a> | <a href="../cohensd.html" target="_blank">Ohio SVI Demo</a></li>
+</ul>
+</div></div>
+</section>
+<section id="annotated-r-output-mimicking-lab-5-ksprams_sub_cor.csv-n-5194" class="slide level2">
+<h2>Annotated R Output: Mimicking Lab 5 (<a href="../course-data/KSPRAMS_SUB_COR.csv" download=""><code>KSPRAMS_SUB_COR.csv</code></a>, <span class="math inline">\(N = 5,194\)</span>)</h2>
+<div class="columns">
+<div class="column" style="width:54%;">
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a aria-hidden="true" tabindex="-1"></a>m_raw <span class="ot">&lt;-</span> <span class="fu">lm</span>(STRESS <span class="sc">~</span> ACEs <span class="sc">+</span> Hardship <span class="sc">+</span> IPV, <span class="at">data =</span> prams)</span>
+<span id="cb1-2"><a aria-hidden="true" tabindex="-1"></a>m_std <span class="ot">&lt;-</span> <span class="fu">lm</span>(<span class="fu">scale</span>(STRESS) <span class="sc">~</span> <span class="fu">scale</span>(ACEs) <span class="sc">+</span> <span class="fu">scale</span>(Hardship) <span class="sc">+</span> <span class="fu">scale</span>(IPV),</span>
+<span id="cb1-3"><a aria-hidden="true" tabindex="-1"></a>            <span class="at">data =</span> prams)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Predictor</th>
+<th style="text-align: right;">b (Unstd)</th>
+<th style="text-align: left;">95% CI</th>
+<th style="text-align: right;">Beta (Std)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ACEs</td>
+<td style="text-align: right;">0.402</td>
+<td style="text-align: left;">[0.368, 0.437]</td>
+<td style="text-align: right;">0.283</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Hardship</td>
+<td style="text-align: right;">0.009</td>
+<td style="text-align: left;">[-0.058, 0.076]</td>
+<td style="text-align: right;">0.003</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">IPV</td>
+<td style="text-align: right;">2.866</td>
+<td style="text-align: left;">[2.661, 3.071]</td>
+<td style="text-align: right;">0.340</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div><div class="column" style="width:46%;">
+<div style="font-size:0.74em; line-height:1.38;">
+  <div style="background:#FFF9FA; border-left:4px solid #BA0C2F; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[1] IPV (b = 2.866, β = 0.340):</strong> Intimate partner violence predicts nearly <strong>+2.9 additional stressors</strong> and has the <strong>largest standardized effect</strong>!
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #334155; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[2] ACEs (b = 0.402, β = 0.283):</strong> Narrow 95% CI [0.368, 0.437] reflects high precision (N = 5,194).
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #1D4ED8; padding:6px 9px; border-radius:0 5px 5px 0;">
+    <strong>[3] Hardship (95% CI [−0.058, +0.076]):</strong> Crosses zero (β = 0.003)—not statistically distinguishable from zero once ACEs and IPV are controlled.
+  </div>
+</div>
+</div></div>
+</section>
+<section id="next-steps-lab-5-nscaw-i-course-files" class="slide level2">
+<h2>Next Steps: Lab 5, NSCAW I &amp; Course Files</h2>
+<ul>
+<li><strong>Today’s Hands-On Lab:</strong> <strong><a href="../labs/lab-05-effect-sizes.html" target="_blank">Lab 5: Effect Sizes &amp; Confidence Intervals (Kansas PRAMS)</a></strong>
+<ul>
+<li>Direct downloads: <a href="../labs/starters/lab-05-starter.Rmd" download=""><code>lab-05-starter.Rmd</code></a> + <a href="../course-data/KSPRAMS_SUB_COR.csv" download=""><code>KSPRAMS_SUB_COR.csv</code></a></li>
+</ul></li>
+<li><strong>Lecture Datasets &amp; R Scripts:</strong> <a href="../data/admissions.sav" download=""><code>admissions.sav</code></a> | <a href="../data/gregpa.sav" download=""><code>gregpa.sav</code></a> | <a href="../data/influence1.sav" download=""><code>influence1.sav</code></a> | <a href="../data/influence3.sav" download=""><code>influence3.sav</code></a> | <a href="../course-data/svi_2022_ohio_tract.csv" download=""><code>svi_2022_ohio_tract.csv</code></a> | <a href="MLR/correlate.R" download=""><code>correlate.R</code></a></li>
+<li><strong>In-Class R Demos:</strong> <a href="../cohensd.html" target="_blank">Cohen’s d on Ohio SVI</a> | <a href="../admissions_R_ex.html" target="_blank">Admissions R Example</a> | <a href="../nscaw.html" target="_blank">NSCAW I Multiple Regression</a> | <a href="../data-catalogue.html" target="_blank">Data Catalogue</a></li>
+<li><strong>Original PowerPoint (unchanged):</strong> <a href="Effect_Sizes/Effect Size, Confidence Intervals, and Diagnostic.pptx" download=""><code>Effect Size, Confidence Intervals, and Diagnostic.pptx</code></a></li>
+</ul>
+
+
+</section>
+    </div>
+  <div class="quarto-auto-generated-content" style="display: none;">
+<div class="footer footer-default">
+<p>SW 8409: Statistics for Social Work Research • Effect Sizes, CIs &amp; Diagnostics (Week 5)</p>
+</div>
+</div></div>
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script>
+  <script src="../site_libs/revealjs/dist/reveal.js"></script>
+  <!-- reveal.js plugins -->
+  <script src="../site_libs/revealjs/plugin/quarto-line-highlight/line-highlight.js"></script>
+  <script src="../site_libs/revealjs/plugin/pdf-export/pdfexport.js"></script>
+  <script src="../site_libs/revealjs/plugin/reveal-menu/menu.js"></script>
+  <script src="../site_libs/revealjs/plugin/reveal-menu/quarto-menu.js"></script>
+  <script src="../site_libs/revealjs/plugin/quarto-support/support.js"></script>
+  
+
+  <script src="../site_libs/revealjs/plugin/notes/notes.js"></script>
+  <script src="../site_libs/revealjs/plugin/search/search.js"></script>
+  <script src="../site_libs/revealjs/plugin/zoom/zoom.js"></script>
+  <script src="../site_libs/revealjs/plugin/math/math.js"></script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script>
+
+  <script>
+
+      // Full list of configuration options available at:
+      // https://revealjs.com/config/
+      Reveal.initialize({
+'controlsAuto': false,
+'previewLinksAuto': false,
+'pdfSeparateFragments': false,
+'autoAnimateEasing': "ease",
+'autoAnimateDuration': 1,
+'autoAnimateUnmatched': true,
+'jumpToSlide': true,
+'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"\u003ci class=\"fas fa-gear\">\u003c/i>","content":"\u003cul class=\"slide-menu-items\">\n\u003cli class=\"slide-tool-item active\" data-item=\"0\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\">\u003ckbd>f\u003c/kbd> Fullscreen\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"1\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\">\u003ckbd>s\u003c/kbd> Speaker View\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"2\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\">\u003ckbd>o\u003c/kbd> Slide Overview\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"3\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\">\u003ckbd>e\u003c/kbd> PDF Export Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"4\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\">\u003ckbd>r\u003c/kbd> Scroll View Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"5\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\">\u003ckbd>?\u003c/kbd> Keyboard Help\u003c/a>\u003c/li>\n\u003c/ul>"}],"openButton":true,"openButtonLabel":"Slide menu"},
+'smaller': false,
+ 
+        // Display controls in the bottom right corner
+        controls: true,
+
+        // Help the user learn the controls by providing hints, for example by
+        // bouncing the down arrow when they first encounter a vertical slide
+        controlsTutorial: false,
+
+        // Determines where controls appear, "edges" or "bottom-right"
+        controlsLayout: 'edges',
+
+        // Visibility rule for backwards navigation arrows; "faded", "hidden"
+        // or "visible"
+        controlsBackArrows: 'faded',
+
+        // Display a presentation progress bar
+        progress: true,
+
+        // Display the page number of the current slide
+        slideNumber: 'c/t',
+
+        // 'all', 'print', or 'speaker'
+        showSlideNumber: 'all',
+
+        // Add the current slide number to the URL hash so that reloading the
+        // page/copying the URL will return you to the same slide
+        hash: true,
+
+        // Start with 1 for the hash rather than 0
+        hashOneBasedIndex: false,
+
+        // Flags if we should monitor the hash and change slides accordingly
+        respondToHashChanges: true,
+
+        // Push each slide change to the browser history
+        history: true,
+
+        // Enable keyboard shortcuts for navigation
+        keyboard: true,
+
+        // Enable the slide overview mode
+        overview: true,
+
+        // Disables the default reveal.js slide layout (scaling and centering)
+        // so that you can use custom CSS layout
+        disableLayout: false,
+
+        // Vertical centering of slides
+        center: false,
+
+        // Enables touch navigation on devices with touch input
+        touch: true,
+
+        // Loop the presentation
+        loop: false,
+
+        // Change the presentation direction to be RTL
+        rtl: false,
+
+        // see https://revealjs.com/vertical-slides/#navigation-mode
+        navigationMode: 'linear',
+
+        // Randomizes the order of slides each time the presentation loads
+        shuffle: false,
+
+        // Turns fragments on and off globally
+        fragments: true,
+
+        // Flags whether to include the current fragment in the URL,
+        // so that reloading brings you to the same fragment position
+        fragmentInURL: false,
+
+        // Flags if the presentation is running in an embedded mode,
+        // i.e. contained within a limited portion of the screen
+        embedded: false,
+
+        // Flags if we should show a help overlay when the questionmark
+        // key is pressed
+        help: true,
+
+        // Flags if it should be possible to pause the presentation (blackout)
+        pause: true,
+
+        // Flags if speaker notes should be visible to all viewers
+        showNotes: false,
+
+        // Global override for autoplaying embedded media (null/true/false)
+        autoPlayMedia: null,
+
+        // Global override for preloading lazy-loaded iframes (null/true/false)
+        preloadIframes: null,
+
+        // Number of milliseconds between automatically proceeding to the
+        // next slide, disabled when set to 0, this value can be overwritten
+        // by using a data-autoslide attribute on your slides
+        autoSlide: 0,
+
+        // Stop auto-sliding after user input
+        autoSlideStoppable: true,
+
+        // Use this method for navigation when auto-sliding
+        autoSlideMethod: null,
+
+        // Specify the average time in seconds that you think you will spend
+        // presenting each slide. This is used to show a pacing timer in the
+        // speaker view
+        defaultTiming: null,
+
+        // Enable slide navigation via mouse wheel
+        mouseWheel: false,
+
+        // The display mode that will be used to show slides
+        display: 'block',
+
+        // Hide cursor if inactive
+        hideInactiveCursor: true,
+
+        // Time before the cursor is hidden (in ms)
+        hideCursorTime: 5000,
+
+        // Opens links in an iframe preview overlay
+        previewLinks: false,
+
+        // Transition style (none/fade/slide/convex/concave/zoom)
+        transition: 'fade',
+
+        // Transition speed (default/fast/slow)
+        transitionSpeed: 'fast',
+
+        // Transition style for full page slide backgrounds
+        // (none/fade/slide/convex/concave/zoom)
+        backgroundTransition: 'none',
+
+        // Number of slides away from the current that are visible
+        viewDistance: 3,
+
+        // Number of slides away from the current that are visible on mobile
+        // devices. It is advisable to set this to a lower number than
+        // viewDistance in order to save resources.
+        mobileViewDistance: 2,
+
+        // The "normal" size of the presentation, aspect ratio will be preserved
+        // when the presentation is scaled to fit different resolutions. Can be
+        // specified using percentage units.
+        width: 1280,
+
+        height: 720,
+
+        // Factor of the display size that should remain empty around the content
+        margin: 6.0e-2,
+
+        math: {
+          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          config: 'TeX-AMS_HTML-full',
+          tex2jax: {
+            inlineMath: [['\\(','\\)']],
+            displayMath: [['\\[','\\]']],
+            balanceBraces: true,
+            processEscapes: false,
+            processRefs: true,
+            processEnvironments: true,
+            preview: 'TeX',
+            skipTags: ['script','noscript','style','textarea','pre','code'],
+            ignoreClass: 'tex2jax_ignore',
+            processClass: 'tex2jax_process'
+          },
+        },
+
+        // reveal.js plugins
+        plugins: [QuartoLineHighlight, PdfExport, RevealMenu, QuartoSupport,
+
+          RevealMath,
+          RevealNotes,
+          RevealSearch,
+          RevealZoom
+        ]
+      });
+    </script>
+    
+
+    <script>
+
+      // htmlwidgets need to know to resize themselves when slides are shown/hidden.
+
+      // Fire the "slideenter" event (handled by htmlwidgets.js) when the current
+
+      // slide changes (different for each slide format).
+
+      (function () {
+
+        // dispatch for htmlwidgets
+
+        function fireSlideEnter() {
+
+          const event = window.document.createEvent("Event");
+
+          event.initEvent("slideenter", true, true);
+
+          window.document.dispatchEvent(event);
+
+        }
+
+    
+
+        function fireSlideChanged(previousSlide, currentSlide) {
+
+          fireSlideEnter();
+
+    
+
+          // dispatch for shiny
+
+          if (window.jQuery) {
+
+            if (previousSlide) {
+
+              window.jQuery(previousSlide).trigger("hidden");
+
+            }
+
+            if (currentSlide) {
+
+              window.jQuery(currentSlide).trigger("shown");
+
+            }
+
+          }
+
+        }
+
+    
+
+        // hookup for slidy
+
+        if (window.w3c_slidy) {
+
+          window.w3c_slidy.add_observer(function (slide_num) {
+
+            // slide_num starts at position 1
+
+            fireSlideChanged(null, w3c_slidy.slides[slide_num - 1]);
+
+          });
+
+        }
+
+    
+
+      })();
+
+    </script>
+
+    
+
+    <script id="quarto-html-after-body" type="application/javascript">
+      window.document.addEventListener("DOMContentLoaded", function (event) {
+        const tabsets =  window.document.querySelectorAll(".panel-tabset-tabby")
+        tabsets.forEach(function(tabset) {
+          const tabby = new Tabby('#' + tabset.id);
+        });
+        const isCodeAnnotation = (el) => {
+          for (const clz of el.classList) {
+            if (clz.startsWith('code-annotation-')) {                     
+              return true;
+            }
+          }
+          return false;
+        }
+        const onCopySuccess = function(e) {
+          // button target
+          const button = e.trigger;
+          // don't keep focus
+          button.blur();
+          // flash "checked"
+          button.classList.add('code-copy-button-checked');
+          var currentTitle = button.getAttribute("title");
+          button.setAttribute("title", "Copied!");
+          let tooltip;
+          if (window.bootstrap) {
+            button.setAttribute("data-bs-toggle", "tooltip");
+            button.setAttribute("data-bs-placement", "left");
+            button.setAttribute("data-bs-title", "Copied!");
+            tooltip = new bootstrap.Tooltip(button, 
+              { trigger: "manual", 
+                customClass: "code-copy-button-tooltip",
+                offset: [0, -8]});
+            tooltip.show();    
+          }
+          setTimeout(function() {
+            if (tooltip) {
+              tooltip.hide();
+              button.removeAttribute("data-bs-title");
+              button.removeAttribute("data-bs-toggle");
+              button.removeAttribute("data-bs-placement");
+            }
+            button.setAttribute("title", currentTitle);
+            button.classList.remove('code-copy-button-checked');
+          }, 1000);
+          // clear code selection
+          e.clearSelection();
+        }
+        const getTextToCopy = function(trigger) {
+          const outerScaffold = trigger.parentElement.cloneNode(true);
+          const codeEl = outerScaffold.querySelector('code');
+          for (const childEl of codeEl.children) {
+            if (isCodeAnnotation(childEl)) {
+              childEl.remove();
+            }
+          }
+          return codeEl.innerText;
+        }
+        const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+          text: getTextToCopy
+        });
+        clipboard.on('success', onCopySuccess);
+        if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+          const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+            text: getTextToCopy,
+            container: window.document.getElementById('quarto-embedded-source-code-modal')
+          });
+          clipboardModal.on('success', onCopySuccess);
+        }
+          var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+          var mailtoRegex = new RegExp(/^mailto:/);
+            var filterRegex = new RegExp('/' + window.location.host + '/');
+          var isInternal = (href) => {
+              return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+          }
+          // Inspect non-navigation links and adorn them if external
+          window.quartoDecorateExternalLinks = function (root) {
+         var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+          for (var i=0; i<links.length; i++) {
+            const link = links[i];
+            if (!isInternal(link.href)) {
+              // undo the damage that might have been done by quarto-nav.js in the case of
+              // links that we want to consider external
+              if (link.dataset.originalHref !== undefined) {
+                link.href = link.dataset.originalHref;
+              }
+              if (!link.classList.contains('no-external-icon')) {
+              }
+            }
+          }
+          };
+          window.quartoDecorateExternalLinks(window.document);
+        // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+        // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+        const hideOnEscAndFocusOut = {
+          name: 'hideOnEscAndFocusOut',
+          defaultValue: true,
+          fn(instance) {
+            const dismiss = () => {
+              // A show scheduled by the trigger delay would otherwise reopen it
+              instance.clearDelayTimeouts();
+              instance.hide();
+            };
+            const onKeyDown = (event) => {
+              if (event.key !== 'Escape') {
+                return;
+              }
+              // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+              // except an open reveal.js slide menu, which Esc should close too.
+              // The menu handles keys only when its keyboard option is on.
+              const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+                window.Reveal.getConfig().menu?.keyboard !== false;
+              if (!menuHandlesEsc) {
+                event.stopPropagation();
+              }
+              if (instance.popper.contains(window.document.activeElement)) {
+                // Disabled while refocusing so the focus trigger does not reopen it
+                instance.disable();
+                instance.reference.focus();
+                instance.enable();
+              }
+              dismiss();
+            };
+            const onFocusOut = (event) => {
+              const target = event.relatedTarget;
+              if (target && !instance.reference.contains(target) &&
+                  !instance.popper.contains(target)) {
+                dismiss();
+              }
+            };
+            // On the trigger too: a click trigger (code-annotations: select) has no
+            // blur handling. Attached for the instance's lifetime so leaving the
+            // trigger also cancels a show still pending on the trigger delay.
+            instance.reference.addEventListener('focusout', onFocusOut);
+            return {
+              onShow() {
+                window.document.addEventListener('keydown', onKeyDown, true);
+                instance.popper.addEventListener('focusout', onFocusOut);
+              },
+              onHide() {
+                window.document.removeEventListener('keydown', onKeyDown, true);
+                instance.popper.removeEventListener('focusout', onFocusOut);
+              },
+              onDestroy() {
+                instance.reference.removeEventListener('focusout', onFocusOut);
+              },
+            };
+          },
+        };
+        function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+          const config = {
+            allowHTML: true,
+            maxWidth: 500,
+            delay: 100,
+            arrow: false,
+            appendTo: function(el) {
+                return el.closest('section.slide') || el.parentElement;
+            },
+            interactive: true,
+            interactiveBorder: 10,
+            theme: 'light-border',
+            placement: 'bottom-start',
+            plugins: [hideOnEscAndFocusOut],
+          };
+          if (contentFn) {
+            config.content = contentFn;
+          }
+          if (onTriggerFn) {
+            config.onTrigger = onTriggerFn;
+          }
+          if (onUntriggerFn) {
+            config.onUntrigger = onUntriggerFn;
+          }
+            config['offset'] = [0,0];
+            config['maxWidth'] = 700;
+          window.tippy(el, config); 
+        }
+        const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+        for (var i=0; i<noterefs.length; i++) {
+          const ref = noterefs[i];
+          tippyHover(ref, function() {
+            // use id or data attribute instead here
+            let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+            try { href = new URL(href).hash; } catch {}
+            const id = href.replace(/^#\/?/, "");
+            const note = window.document.getElementById(id);
+            if (note) {
+              return note.innerHTML;
+            } else {
+              return "";
+            }
+          });
+        }
+        const findCites = (el) => {
+          const parentEl = el.parentElement;
+          if (parentEl) {
+            const cites = parentEl.dataset.cites;
+            if (cites) {
+              return {
+                el,
+                cites: cites.split(' ')
+              };
+            } else {
+              return findCites(el.parentElement)
+            }
+          } else {
+            return undefined;
+          }
+        };
+        var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+        for (var i=0; i<bibliorefs.length; i++) {
+          const ref = bibliorefs[i];
+          const citeInfo = findCites(ref);
+          if (citeInfo) {
+            tippyHover(citeInfo.el, function() {
+              var popup = window.document.createElement('div');
+              citeInfo.cites.forEach(function(cite) {
+                var citeDiv = window.document.createElement('div');
+                citeDiv.classList.add('hanging-indent');
+                citeDiv.classList.add('csl-entry');
+                var biblioDiv = window.document.getElementById('ref-' + cite);
+                if (biblioDiv) {
+                  citeDiv.innerHTML = biblioDiv.innerHTML;
+                }
+                popup.appendChild(citeDiv);
+              });
+              return popup.innerHTML;
+            });
+          }
+        }
+      });
+      </script>
+    
+
+</body></html>

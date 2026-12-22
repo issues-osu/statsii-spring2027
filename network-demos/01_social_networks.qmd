@@ -1,0 +1,505 @@
+---
+title: "Notebook 01. Social Network Analysis of Peer Recovery"
+subtitle: "Everything Is Connected: Network Science for Social Work Research (SSWR 2027)"
+author: "Gia Elise Barboza-Salerno, JD, MA, MS, PhD | The Ohio State University | ISSUES Lab"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    code-tools: true
+    embed-resources: true
+    theme: cosmo
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(fig.width = 8, fig.height = 6, dpi = 120)
+```
+
+::: {.callout-important title="All data in this notebook are simulated"}
+The data were created by `data-raw/simulate_data.R`. They copy the *design* of the published study (six houses, three survey waves, the same survey question) but no row describes a real person. Numbers you compute here will be close to, but not the same as, the published results.
+:::
+
+## Learning objectives
+
+By the end of this notebook you will be able to:
+
+1. Turn a node list and an edge list into a network object in R.
+2. Draw a directed social network and color it by a group such as recovery house.
+3. Compute and interpret in-degree, out-degree, betweenness, density, reciprocity, and transitivity.
+4. Detect communities and compare them with the formal organization of an agency.
+5. Test whether a network has a "small world" structure.
+6. Simulate what happens to the network when a resident leaves.
+
+## The research question
+
+> **In a recovery housing agency for women that operates six houses, how are relationships of trust in one another's opinions organized within and across houses, which residents hold structurally important positions, and does that structure hold when about one third of residents leave between survey waves?**
+
+This is the question asked in the study this notebook is built around.
+
+::: {.callout-note title="Published research spotlight"}
+Warren, K., Harrington, T., Barboza-Salerno, G., Broman, M., Cranmer, S., Wernekinck, U., & Helms, E. (2026). Social network structure in a recovery housing agency: Influence of multiple houses. *Journal of Social Work Practice in the Addictions, 26*(4), 430 to 443. <https://doi.org/10.1080/1533256X.2026.2715116>
+
+**Design.** A recovery housing agency for adult women in a mid-sized Midwestern city. Six houses, five to seven women in each. A network survey was given three times over eight months (30, 32, and 30 residents).
+
+**Survey questions.** "Please name up to 5 members of *your recovery house* whose opinions about recovery or other important life issues you value" and the same question about members of *other recovery houses*.
+
+**What the study found.**
+
+- Most ties were returned: reciprocity was 0.64, 0.67, and 0.63 across the three waves.
+- Ties closed into triangles: transitivity was 0.68, 0.69, and 0.57.
+- Reciprocity was much higher inside a house (0.71 to 0.73) than between houses (0.19 to 0.42). Triadic closure was 0.78 to 0.90 inside houses and 0.06 to 0.14 between houses.
+- The Louvain method found four or five communities (not counting isolates), fewer than the six houses, so some communities spanned more than one house.
+- The small-world coefficient was above 1 in every wave (1.17, 1.53, 1.35).
+- About one third of residents left and were replaced between each pair of waves, and the structure stayed the same.
+:::
+
+::: {.callout-tip title="Theory: why would network structure matter for recovery?"}
+- **Social model of recovery.** Authority comes from lived experience, so whose opinions residents trust is a clinical question, not a side issue.
+- **Bonding social capital.** Dense, mutual ties inside a house give support and accountability.
+- **Bridging social capital and weak ties.** Sparse ties between houses carry new information (a job lead, a meeting, a coping skill) that a tight group does not already have.
+- **Small world.** A network that has both dense clusters and a few ties between them can offer support *and* information flow at the same time.
+:::
+
+## Packages
+
+```{r}
+#| label: packages
+library(igraph)      # network objects and measures
+library(tidygraph)   # tidy data verbs for networks
+library(ggraph)      # network plots built on ggplot2
+library(dplyr)
+library(ggplot2)
+library(patchwork)   # put plots side by side
+
+# One color per house, used in every plot
+house_cols <- c(A = "#BA0C2F", B = "#70071C", C = "#E3A5AF",
+                D = "#3F4443", E = "#8A9499", F = "#CFD4D8")
+```
+
+## The data
+
+Social network data come in two tables.
+
+- A **node list**: one row per person.
+- An **edge list**: one row per tie. Here a tie from P to Q means "P named Q as someone whose opinions she values."
+
+```{r}
+#| label: read-data
+nodes <- read.csv("data/recovery_nodes.csv")
+edges <- read.csv("data/recovery_edges.csv")
+
+head(nodes)
+head(edges)
+```
+
+### Data dictionary
+
+| File | Variable | Meaning |
+|---|---|---|
+| `recovery_nodes.csv` | `wave` | Survey wave (1, 2, or 3) |
+| | `id` | Resident identifier |
+| | `house` | Recovery house (A to F) |
+| | `age` | Age in years |
+| | `months_in_house` | Months living in the agency at that wave |
+| `recovery_edges.csv` | `wave` | Survey wave |
+| | `from` | The resident who answered the survey |
+| | `to` | The resident she named |
+| | `same_house` | TRUE if both live in the same house |
+
+::: {.callout-warning title="Interpret with caution: a difference from the published study"}
+The published study did **not** record which house each resident lived in, to protect residents from being identified. The simulated data include `house` so that you can learn how to compare formal structure (houses) with network structure (communities). With real data from a small agency, think carefully before collecting or releasing a variable like this.
+:::
+
+## Workshop pathway
+
+### Step 1. Build the network for wave 1
+
+```{r}
+#| label: build
+n1 <- nodes |> filter(wave == 1) |> select(id, house, age, months_in_house)
+e1 <- edges |> filter(wave == 1) |> select(from, to, same_house)
+
+g <- graph_from_data_frame(d = e1, vertices = n1, directed = TRUE)
+g
+```
+
+The printout says the graph is directed (`D`), has names (`N`), and gives the number of nodes and edges.
+
+::: {.callout-note title="Under the hood"}
+`graph_from_data_frame()` reads the first two columns of `d` as "from" and "to". Every other column becomes an edge attribute. The first column of `vertices` must hold the same identifiers. Listing the vertices matters: a resident who named no one and was named by no one does not appear in the edge list at all, and would silently drop out of the network if you built it from edges alone.
+:::
+
+### Step 2. Draw the network
+
+We compute the layout once and reuse it, so that nodes stay in the same place in every later plot.
+
+```{r}
+#| label: fig-network
+#| fig-cap: "Simulated wave 1 network. Arrows point from the resident who answered to the resident she named."
+set.seed(11)
+lay <- layout_with_fr(as.undirected(g, mode = "collapse"))
+V(g)$x <- lay[, 1]
+V(g)$y <- lay[, 2]
+
+plot_net <- function(graph, title = NULL) {
+  ggraph(graph, layout = "manual", x = V(graph)$x, y = V(graph)$y) +
+    geom_edge_link(aes(color = same_house),
+                   arrow = arrow(length = unit(2, "mm"), type = "closed"),
+                   end_cap = circle(3.5, "mm"), alpha = 0.7) +
+    geom_node_point(aes(fill = house), shape = 21, size = 7, color = "white") +
+    geom_node_text(aes(label = name), size = 2.3, color = "black") +
+    scale_fill_manual(values = house_cols, name = "House") +
+    scale_edge_color_manual(values = c(`TRUE` = "grey55", `FALSE` = "#BA0C2F"),
+                            labels = c(`TRUE` = "Same house", `FALSE` = "Different houses"),
+                            name = "Tie") +
+    labs(title = title) +
+    theme_graph(base_family = "sans")
+}
+
+plot_net(g, "Whose opinions do residents value? (simulated, wave 1)")
+```
+
+**What to look for.** Tight groups of one color (a house), a small number of red ties that cross between houses, and any node with no ties at all.
+
+### Step 3. Who holds an important position?
+
+"Important" has more than one meaning. Each measure below answers a different question.
+
+```{r}
+#| label: centrality
+V(g)$in_degree   <- degree(g, mode = "in")    # how many residents named her
+V(g)$out_degree  <- degree(g, mode = "out")   # how many residents she named
+V(g)$betweenness <- betweenness(g, directed = FALSE)  # how often she sits on the shortest path between two others
+
+centrality <- igraph::as_data_frame(g, what = "vertices") |>
+  select(name, house, in_degree, out_degree, betweenness) |>
+  arrange(desc(in_degree))
+
+head(centrality, 8) |> knitr::kable(digits = 1, row.names = FALSE)
+```
+
+| Measure | Plain-language question | Recovery housing reading |
+|---|---|---|
+| In-degree | How many people named her? | A recovery role model: many peers value her opinions |
+| Out-degree | How many people did she name? | How widely she looks to peers for guidance |
+| Betweenness | How often is she the link between two others? | A bridge between houses; information passes through her |
+
+::: {.callout-tip title="Social work application"}
+A resident with high in-degree and a resident with high betweenness may be two different women. The first is widely respected. The second holds houses together. An agency planning for a resident's move-out should know which role she plays.
+:::
+
+```{r}
+#| label: fig-centrality
+#| fig-cap: "The most-named resident is not always the main bridge."
+#| fig-height: 4.5
+ggplot(centrality, aes(in_degree, betweenness, fill = house)) +
+  geom_point(shape = 21, size = 4, color = "white") +
+  geom_text(data = centrality |> slice_max(betweenness, n = 3),
+            aes(label = name), vjust = -1, size = 3) +
+  scale_fill_manual(values = house_cols) +
+  labs(x = "In-degree (times named)", y = "Betweenness", fill = "House") +
+  theme_minimal()
+```
+
+### Step 4. Whole-network measures
+
+```{r}
+#| label: whole-network
+g_u <- as.undirected(g, mode = "collapse")   # ignore direction for clustering and paths
+
+tibble(
+  residents    = vcount(g),
+  ties         = ecount(g),
+  density      = edge_density(g),
+  reciprocity  = reciprocity(g),
+  transitivity = transitivity(g_u, type = "global"),
+  isolates     = sum(degree(g) == 0)
+) |> knitr::kable(digits = 3)
+```
+
+- **Density**: the share of all possible ties that exist.
+- **Reciprocity**: of the ties that exist, the share that are returned. If A names B, does B name A?
+- **Transitivity**: of all the "A is tied to B and B is tied to C" pairs, the share where A is also tied to C. High transitivity means tight triangles.
+- **Isolates**: residents with no ties in either direction.
+
+#### Inside houses versus between houses
+
+The study found that mutual ties and triangles were much more common inside a house. We check the same thing by splitting the edges.
+
+```{r}
+#| label: within-between
+g_same  <- subgraph.edges(g, E(g)[same_house],  delete.vertices = FALSE)
+g_other <- subgraph.edges(g, E(g)[!same_house], delete.vertices = FALSE)
+
+tibble(
+  ties         = c("Same house", "Different houses"),
+  n_ties       = c(ecount(g_same), ecount(g_other)),
+  reciprocity  = c(reciprocity(g_same), reciprocity(g_other)),
+  transitivity = c(transitivity(as.undirected(g_same),  type = "global"),
+                   transitivity(as.undirected(g_other), type = "global"))
+) |> knitr::kable(digits = 3)
+```
+
+### Step 5. Communities
+
+A community is a region of the network where ties are denser than you would expect by chance. The Louvain method searches for the split that gives the highest **modularity**. A modularity above about 0.3 is usually read as real community structure.
+
+```{r}
+#| label: communities
+set.seed(3)
+comm <- cluster_louvain(g_u)
+V(g)$community <- factor(membership(comm))
+
+modularity(comm)
+table(House = V(g)$house, Community = V(g)$community)
+```
+
+Read the table across each row. If every house sat in its own community, each row and each column would have one non-zero cell. Where one column holds two houses, a single network community spans both.
+
+```{r}
+#| label: fig-communities
+#| fig-cap: "Left: colored by house (formal structure). Right: colored by detected community (network structure)."
+#| fig-width: 11
+#| fig-height: 5.5
+p_house <- plot_net(g, "Formal structure: houses") + theme(legend.position = "none")
+p_comm <- ggraph(g, layout = "manual", x = V(g)$x, y = V(g)$y) +
+  geom_edge_link(color = "grey70", alpha = 0.6) +
+  geom_node_point(aes(shape = community), size = 5, color = "#BA0C2F") +
+  scale_shape_manual(values = c(16, 17, 15, 18, 8, 4, 3, 1, 2)) +
+  labs(title = "Network structure: Louvain communities", shape = "Community") +
+  theme_graph(base_family = "sans")
+p_house + p_comm
+```
+
+::: {.callout-warning title="Interpret with caution"}
+The Louvain method gives every isolate a community of her own. Count communities after setting isolates aside, as the published study did. The method also has a random element, so set a seed and check that the result is stable across a few seeds.
+:::
+
+### Step 6. Is this a small world?
+
+A small-world network has **more clustering** than a random network of the same size, while paths between people stay **short**. The study used this index:
+
+$$
+\sigma = \frac{\gamma}{\lambda}, \qquad \gamma = \frac{C}{C_r}, \qquad \lambda = \frac{L}{L_r}
+$$
+
+$C$ is the clustering coefficient and $L$ the average path length of the observed network. $C_r$ and $L_r$ are the same two numbers averaged over random networks with the same number of nodes and ties. A value of $\sigma$ above 1 points to a small world.
+
+```{r}
+#| label: small-world
+set.seed(99)
+C_obs <- transitivity(g_u, type = "global")
+L_obs <- mean_distance(g_u)
+
+random_nets <- replicate(1000, {
+  r <- sample_gnm(vcount(g_u), ecount(g_u))
+  c(C = transitivity(r, type = "global"), L = mean_distance(r))
+})
+C_rand <- mean(random_nets["C", ])
+L_rand <- mean(random_nets["L", ])
+
+gamma  <- C_obs / C_rand
+lambda <- L_obs / L_rand
+tibble(C_obs, L_obs, C_rand, L_rand, gamma, lambda, sigma = gamma / lambda) |>
+  knitr::kable(digits = 3)
+```
+
+::: {.callout-tip title="Social work application"}
+A multi-house agency can give residents both kinds of connection that the literature links to better outcomes: dense support at home and a few ties that reach beyond it. Agency-wide activities, shared self-help meetings, and houses located near one another are levers an agency controls.
+:::
+
+### Step 7. Signature demonstration: what happens when someone leaves?
+
+**Before you run the code, look at the network plot and pick the one resident whose departure you think would do the most damage.**
+
+We compare three departures.
+
+1. A resident chosen at random.
+2. The resident with the highest in-degree (the most-named role model).
+3. The resident with the highest betweenness (the main bridge).
+
+```{r}
+#| label: removal-function
+describe_net <- function(graph) {
+  u <- as.undirected(graph, mode = "collapse")
+  comp <- components(u)
+  n <- vcount(u)
+  # share of all pairs of residents who can reach each other through some path
+  reachable <- sum(comp$csize * (comp$csize - 1)) / (n * (n - 1))
+  tibble(residents = n,
+         components = comp$no,
+         largest_component = max(comp$csize),
+         share_pairs_connected = round(reachable, 3))
+}
+
+set.seed(2027)
+who_random  <- sample(V(g)$name, 1)
+who_indeg   <- V(g)$name[which.max(V(g)$in_degree)]
+who_between <- V(g)$name[which.max(V(g)$betweenness)]
+
+scenarios <- list(
+  "No one leaves"                 = g,
+  "Random resident leaves"        = delete_vertices(g, who_random),
+  "Highest in-degree leaves"      = delete_vertices(g, who_indeg),
+  "Highest betweenness leaves"    = delete_vertices(g, who_between)
+)
+
+bind_rows(lapply(scenarios, describe_net), .id = "scenario") |>
+  mutate(who = c(NA, who_random, who_indeg, who_between), .after = scenario) |>
+  knitr::kable()
+```
+
+```{r}
+#| label: fig-removal
+#| fig-cap: "The same network after three different departures. Node positions are fixed so you can compare panels directly."
+#| fig-width: 12
+#| fig-height: 9
+wrap_plots(Map(function(gr, ttl) plot_net(gr, ttl) + theme(legend.position = "none"),
+               scenarios, names(scenarios)), ncol = 2)
+```
+
+::: {.callout-warning title="Interpret with caution"}
+Removing a node shows what the network looks like the moment after someone leaves. Real residents form new ties. In the published study about one third of residents left between waves and the overall structure was the same at the next wave. Read this simulation as a way to spot where the agency depends on a single person, not as a forecast.
+:::
+
+### Step 8. Does the structure hold across waves?
+
+```{r}
+#| label: waves
+wave_stats <- lapply(1:3, function(w) {
+  gw <- graph_from_data_frame(
+    edges |> filter(wave == w) |> select(from, to, same_house),
+    vertices = nodes |> filter(wave == w) |> select(id, house),
+    directed = TRUE)
+  uw <- as.undirected(gw, mode = "collapse")
+  set.seed(3)
+  cw <- cluster_louvain(uw)
+  tibble(wave = w,
+         residents = vcount(gw),
+         ties = ecount(gw),
+         reciprocity = reciprocity(gw),
+         transitivity = transitivity(uw, type = "global"),
+         modularity = modularity(cw),
+         communities_excl_isolates = sum(sizes(cw) > 1),
+         isolates = sum(degree(gw) == 0))
+})
+bind_rows(wave_stats) |> knitr::kable(digits = 3)
+```
+
+How many residents stayed from one wave to the next?
+
+```{r}
+#| label: turnover
+ids <- split(nodes$id, nodes$wave)
+tibble(
+  comparison = c("Wave 1 to 2", "Wave 2 to 3"),
+  stayed  = c(length(intersect(ids[[1]], ids[[2]])), length(intersect(ids[[2]], ids[[3]]))),
+  left    = c(length(setdiff(ids[[1]], ids[[2]])),   length(setdiff(ids[[2]], ids[[3]]))),
+  entered = c(length(setdiff(ids[[2]], ids[[1]])),   length(setdiff(ids[[3]], ids[[2]])))
+) |> knitr::kable()
+```
+
+## Extended pathway
+
+### A. Bonding and bridging in one number: the E-I index
+
+The E-I index is (external ties minus internal ties) divided by all ties. It runs from -1 (all ties stay inside the house: pure bonding) to +1 (all ties leave the house: pure bridging).
+
+```{r}
+#| label: ei-index
+ei <- igraph::as_data_frame(g, what = "edges") |>
+  group_by(from) |>
+  summarise(internal = sum(same_house), external = sum(!same_house)) |>
+  mutate(ei_index = (external - internal) / (external + internal))
+
+summary(ei$ei_index)
+# whole-agency value
+(sum(!E(g)$same_house) - sum(E(g)$same_house)) / ecount(g)
+```
+
+### B. Homophily: do ties stay within a group more than chance would produce?
+
+```{r}
+#| label: homophily
+assortativity_nominal(g, types = as.integer(factor(V(g)$house)), directed = TRUE)
+assortativity(g, V(g)$age, directed = TRUE)
+```
+
+A value near 1 means ties run almost only within the group. A value near 0 means the attribute does not organize the ties.
+
+### C. The same workflow in tidygraph
+
+`tidygraph` lets you use `dplyr` verbs on nodes and edges.
+
+```{r}
+#| label: tidygraph
+as_tbl_graph(g) |>
+  activate(nodes) |>
+  mutate(indeg = centrality_degree(mode = "in"),
+         bridge = centrality_betweenness(directed = FALSE)) |>
+  as_tibble() |>
+  group_by(house) |>
+  summarise(residents = n(), mean_indegree = mean(indeg), max_betweenness = max(bridge))
+```
+
+### D. Why do ties form? A pointer to ERGMs
+
+Everything above *describes* the network. An exponential random graph model (ERGM) asks which processes could have *produced* it: do residents reciprocate, close triangles, and choose housemates more than chance alone would predict, with all three in the model together? The chunk below shows the syntax. It is not run here because the `ergm` package is not part of the workshop installation.
+
+```{r}
+#| label: ergm
+#| eval: false
+library(ergm)
+library(intergraph)
+net <- asNetwork(g)
+fit <- ergm(net ~ edges + mutual + gwesp(0.5, fixed = TRUE) + nodematch("house"))
+summary(fit)
+```
+
+## Common mistakes
+
+1. **Building the graph from the edge list only.** Isolates disappear. Always pass the node list.
+2. **Ignoring direction.** "She names many people" and "many people name her" are different positions.
+3. **Treating a missing survey as no ties.** A resident who did not answer has unknown out-ties, not zero out-ties.
+4. **Reading centrality as cause.** Being connected to peers who are doing well does not show that the connection caused anyone's recovery. People also choose whom to connect with.
+5. **Publishing a network plot of a small, known group.** Position in the plot can identify a person even without names.
+
+## Try it yourself
+
+1. Change `who_random` to a resident of your choice and rerun Step 7. Which single departure creates the most components?
+2. Repeat Steps 3 to 6 for wave 3. Is the most-named resident in wave 1 still in the agency?
+3. Remove **all** between-house ties and recompute the average path length. What does this tell you about what those few ties do?
+
+<details>
+<summary>Solution to exercise 3</summary>
+
+```{r}
+#| label: solution-3
+g_no_bridge <- delete_edges(g, E(g)[!same_house])
+u_no_bridge <- as.undirected(g_no_bridge, mode = "collapse")
+components(u_no_bridge)$no      # the agency falls apart into separate houses
+describe_net(g_no_bridge)
+```
+
+Without the between-house ties the agency is a set of separate houses. Most pairs of residents can no longer reach each other at all, so there is no path for information to travel across the agency.
+</details>
+
+## Writing it up
+
+**Methods (example).** "Residents named up to five members of their own house and up to five members of other houses whose opinions about recovery or other important life issues they valued, yielding a directed network at each of three waves. We computed in-degree, out-degree, and betweenness centrality, network reciprocity and transitivity, and identified communities with the Louvain algorithm. Small-world structure was assessed by comparing the observed clustering coefficient and average path length with the mean of 1,000 random networks with the same number of nodes and ties. Analyses used the igraph package in R."
+
+**Results (example, fill in from your own output).** "At wave 1 the network included [N] residents and [E] ties. [X]% of ties were reciprocated and transitivity was [X]. Reciprocity was higher within houses ([X]) than between houses ([X]). The Louvain algorithm identified [K] communities (modularity = [X]), fewer than the six houses. The small-world coefficient was [X]."
+
+## References
+
+- Csárdi, G., & Nepusz, T. (2006). The igraph software package for complex network research. *InterJournal Complex Systems, 1695*.
+- Granovetter, M. S. (1973). The strength of weak ties. *American Journal of Sociology, 78*(6), 1360 to 1380.
+- Warren, K., Harrington, T., Barboza-Salerno, G., Broman, M., Cranmer, S., Wernekinck, U., & Helms, E. (2026). Social network structure in a recovery housing agency: Influence of multiple houses. *Journal of Social Work Practice in the Addictions, 26*(4), 430 to 443.
+- Wasserman, S., & Faust, K. (1994). *Social network analysis: Methods and applications*. Cambridge University Press.
+- Watts, D. J. (1999). *Small worlds: The dynamics of networks between order and randomness*. Princeton University Press.
