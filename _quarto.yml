@@ -139,7 +139,7 @@ website:
             href: resources.qmd
     right:
       - text: "ISSUES Lab"
-        href: https://issues-osu.github.io/ISSUESlab/
+        href: https://issues-osu.github.io/issueslab-preview/
         target: _blank
 
   sidebar:
@@ -240,7 +240,7 @@ website:
     background: "#181A1D"
     foreground: "#E2E6EB"
     left: "SW 8409: Statistics for Social Work Research (Spring 2027) • College of Social Work, The Ohio State University"
-    right: "Tuesdays 10:00 AM–12:45 PM • Stillman Hall 444 • Dr. Gia Barboza-Salerno • [ISSUES Lab](https://issues-osu.github.io/ISSUESlab/)"
+    right: "Tuesdays 10:00 AM–12:45 PM • Stillman Hall 444 • Dr. Gia Barboza-Salerno • [ISSUES Lab](https://issues-osu.github.io/issueslab-preview/)"
 
 format:
   html:

@@ -41,7 +41,7 @@ Welcome to **SW 8409 (Statistics II)**. Designed for social work students—incl
 ::: {.meta-card}
 [Instructor & Research Lab]{.meta-card-label}
 
-[Dr. Gia Elise Barboza-Salerno • [ISSUES Lab ↗](https://issues-osu.github.io/ISSUESlab/)]{.meta-card-value}
+[Dr. Gia Elise Barboza-Salerno • [ISSUES Lab ↗](https://issues-osu.github.io/issueslab-preview/)]{.meta-card-value}
 :::
 :::
 
