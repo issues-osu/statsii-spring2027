@@ -1,0 +1,1186 @@
+---
+title: "Probability, Risk Ratios, Odds Ratios & Logistic Regression"
+subtitle: "SW 8409: Statistics for Social Work Research • Week 7"
+author: "Dr. Gia Elise Barboza-Salerno"
+date: "2027-02-23"
+date-format: "MMMM D, YYYY"
+format:
+  revealjs:
+    theme: [default, ../styles/slides-osu.scss]
+    slide-number: c/t
+    footer: "SW 8409: Statistics for Social Work Research • Probability, Odds & Logistic Regression (Week 7)"
+    transition: fade
+    transition-speed: fast
+    width: 1280
+    height: 720
+    margin: 0.06
+    code-line-numbers: false
+    highlight-style: github
+    embed-resources: false
+    controls: true
+    progress: true
+    history: true
+    navigation-mode: linear
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup-w7, include=FALSE}
+library(tidyverse)
+library(haven)
+library(knitr)
+library(broom)
+library(pROC)
+
+gpa_df <- read_sav("logistic/gpa-college-enroll.sav") %>%
+  mutate(across(c(gpa, gender, enroll), as.numeric))
+
+me_clean <- read_csv("../course-data/cook_county_me_cases.csv", show_col_types = FALSE) %>%
+  mutate(
+    opioid_bin = as.integer(tolower(as.character(opioids)) == "true"),
+    male_bin   = as.integer(gender == "Male")
+  ) %>%
+  filter(!is.na(opioid_bin), !is.na(age), !is.na(male_bin))
+m7 <- glm(opioid_bin ~ age + male_bin, data = me_clean, family = binomial())
+roc7 <- roc(me_clean$opioid_bin, fitted(m7), quiet = TRUE)
+auc7 <- as.numeric(auc(roc7))
+```
+
+## Agenda
+
+- **Part 1 — Probability Foundations:** Simple probability, **Interactive Coin Toss & Independence Simulator**, and **Interactive Conditional Probability & Non-Independence Explorer**
+- **Part 2 — Risk, Odds & Contingency Tables:** Prevalence, Incidence, Relative Risk (RR), interpreting Probability vs. Odds vs. Odds Ratios (% change), styled 2×2 tables (*Foster Youth PTSD*, *Pfizer Vaccine*, *Cervical Cancer*) + **Interactive Probability ↔ Odds & 2×2 Explorer**
+- **Part 3 — Generalized Linear Models (GLM) & Logit Mechanics:** 3 GLM components, Linear Probability Model vs. Sigmoid, **Interactive Step-by-Step Logit → Odds → Probability Transformer**, and **Interactive Logistic S-Curve Explorer**
+- **Part 4 — Model Fit, Classification & Worked Examples:** Log-Likelihood & Wald tests, clear Confusion Matrix (*Event Occurred = 1 vs. Did Not Occur = 0*), Press's Q, `gpa-college-enroll.sav` + **Interactive Cutoff & ROC Explorer**, Assumptions, `passing.sav`, and **Annotated Lab 7 R Output (`cook_county_me_cases.csv`)**
+
+---
+
+## Probability Foundations: Why Start Here?
+
+Before modeling binary outcomes in logistic regression, we need three building blocks:
+
+1. **Probability $P(A)$:** The long-run proportion of times an event $A$ occurs (always between `0` and `1`, or `0%` to `100%`).
+2. **Independence:** Two events $A$ and $B$ are **independent** if knowing $B$ happened gives you **zero information** about whether $A$ happens:
+   $$P(A \mid B) = P(A) \qquad \text{and} \qquad P(A \cap B) = P(A) \times P(B)$$
+3. **Conditional Probability & Non-Independence:** If knowing $B$ happened **changes** the probability of $A$, then $A$ and $B$ are **dependent (associated!)**:
+   $$P(A \mid B) = \frac{P(A \cap B)}{P(B)} \neq P(A)$$
+
+::: {.slide-note}
+**Social Work Connection:** Almost every question we ask (*"Does abuse raise PTSD risk?" "Does vaccination lower infection risk?"*) is a test of **non-independence**!
+:::
+
+---
+
+## Interactive 1: Coin Toss & Independence Simulator
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Flip a fair coin <strong>1 time</strong>, <strong>10 times</strong>, or <strong>100 times</strong> to see two core laws: (1) the long-run proportion converges to <strong>0.50</strong>, and (2) each flip is <strong>independent</strong>—a streak of Heads never makes Tails "due"!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+      <button class="ols-btn" id="cn-1" type="button">Flip 1× (H/T)</button>
+      <button class="ols-btn secondary" id="cn-10" type="button">Flip 10×</button>
+      <button class="ols-btn secondary" id="cn-100" type="button">Flip 100×</button>
+      <button class="ols-btn secondary" id="cn-rst" type="button">Reset</button>
+    </div>
+    <div class="ols-metrics">
+      <div class="ols-metric"><div class="m-lbl">Total Flips</div><div class="m-val" id="cn-n">0</div></div>
+      <div class="ols-metric"><div class="m-lbl">P(Heads) Est.</div><div class="m-val" id="cn-p" style="color:#BA0C2F;">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">Last Flip</div><div class="m-val" id="cn-last">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">Next Flip P(H)</div><div class="m-val" style="color:#15803D;">0.50</div></div>
+    </div>
+    <div id="cn-note" style="margin-top:8px; padding:7px 9px; background:#FFF9FA; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.80em; color:#2D3748; line-height:1.34;">
+      <strong>Independence Rule:</strong> Even if you flip 4 Heads in a row (P = 0.5<sup>4</sup> = 6.25%), the coin has no memory—P(Heads on flip 5) is still exactly <strong>0.50</strong>!
+    </div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="cn-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  let hist = [], heads = 0;
+  const svg = document.getElementById("cn-svg");
+  const W = 680, H = 390, pad = {t:28, r:26, b:46, l:54};
+
+  function flip(k) {
+    let last = "";
+    for (let i = 0; i < k; i++) {
+      const h = Math.random() < 0.5 ? 1 : 0;
+      heads += h;
+      hist.push(heads / (hist.length + 1));
+      last = h ? "Heads" : "Tails";
+    }
+    document.getElementById("cn-n").textContent = hist.length;
+    document.getElementById("cn-p").textContent = (heads / hist.length).toFixed(3);
+    document.getElementById("cn-last").textContent = last;
+    draw();
+  }
+
+  function draw() {
+    const N = Math.max(10, hist.length);
+    const sx = i => pad.l + ((i + 1) / N) * (W - pad.l - pad.r);
+    const sy = p => H - pad.b - p * (H - pad.t - pad.b);
+    let out = `<text x="${W/2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Running Proportion of Heads Across Independent Coin Flips</text>`;
+    [0,0.25,0.5,0.75,1].forEach(y => {
+      out += `<line x1="${pad.l}" y1="${sy(y)}" x2="${W-pad.r}" y2="${sy(y)}" stroke="${y===0.5?'#BA0C2F':'#E2E8F0'}" stroke-width="${y===0.5?1.8:1}" ${y===0.5?'stroke-dasharray="5,4"':''}/>`;
+      out += `<text x="${pad.l-8}" y="${sy(y)+4}" text-anchor="end" font-size="11" fill="${y===0.5?'#BA0C2F':'#64748B'}">${y.toFixed(2)}</text>`;
+    });
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-8}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">Number of Coin Flips (n)</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">Proportion Heads</text>`;
+    out += `<text x="${W-pad.r-4}" y="${sy(0.5)-6}" text-anchor="end" font-size="11.5" font-weight="700" fill="#BA0C2F">True P(Heads) = 0.50</text>`;
+    if (hist.length > 0) {
+      let d = hist.map((p, i) => (i===0?"M":"L") + `${sx(i).toFixed(1)},${sy(p).toFixed(1)}`).join(" ");
+      out += `<path d="${d}" fill="none" stroke="#1D4ED8" stroke-width="2.6"/>`;
+      out += `<circle cx="${sx(hist.length-1)}" cy="${sy(hist[hist.length-1])}" r="5.5" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.8"/>`;
+    }
+    svg.innerHTML = out;
+  }
+  document.getElementById("cn-1").addEventListener("click", () => flip(1));
+  document.getElementById("cn-10").addEventListener("click", () => flip(10));
+  document.getElementById("cn-100").addEventListener("click", () => flip(100));
+  document.getElementById("cn-rst").addEventListener("click", () => {
+    hist = []; heads = 0;
+    document.getElementById("cn-n").textContent = "0";
+    document.getElementById("cn-p").textContent = "—";
+    document.getElementById("cn-last").textContent = "—";
+    draw();
+  });
+  flip(15);
+})();
+</script>
+```
+
+---
+
+## Interactive 2: Conditional Probability — With vs. Without Replacement
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Start with <strong>10 marbles (4 Scarlet, 6 Slate)</strong>. Toggle <strong>With Replacement</strong> (independent) vs. <strong>Without Replacement</strong> (dependent!), then pick the <strong>1st draw</strong> to watch how the 2nd draw's conditional probability changes!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:0.88em; margin-bottom:5px;">1. Sampling Rule</div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:8px;">
+      <button class="ols-btn secondary" id="jr-rep" type="button" style="font-size:0.75em; padding:5px 4px;">With Replacement</button>
+      <button class="ols-btn" id="jr-norep" type="button" style="font-size:0.75em; padding:5px 4px;">Without Replacement</button>
+    </div>
+    <div style="font-weight:700; color:#181A1D; font-size:0.88em; margin-bottom:5px;">2. Suppose 1st Draw Was:</div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:8px;">
+      <button class="ols-btn" id="jr-d1r" type="button" style="font-size:0.75em; padding:5px 4px;">1st = Scarlet</button>
+      <button class="ols-btn secondary" id="jr-d1b" type="button" style="font-size:0.75em; padding:5px 4px;">1st = Slate</button>
+    </div>
+    <div class="ols-metrics">
+      <div class="ols-metric"><div class="m-lbl">Baseline P(Scarlet)</div><div class="m-val">40.0%</div></div>
+      <div class="ols-metric"><div class="m-lbl">P(2nd Scarlet | 1st)</div><div class="m-val" id="jr-p2" style="color:#BA0C2F;">&mdash;</div></div>
+    </div>
+    <div id="jr-note" style="margin-top:8px; padding:7px 9px; background:#FFF9FA; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.79em; color:#2D3748; line-height:1.34;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="jr-svg" viewBox="0 0 680 350" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  let rep = false, first = "red";
+  const svg = document.getElementById("jr-svg");
+
+  function draw() {
+    document.getElementById("jr-rep").className   =  rep ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("jr-norep").className = !rep ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("jr-d1r").className   = (first==="red") ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("jr-d1b").className   = (first==="sl")  ? "ols-btn" : "ols-btn secondary";
+
+    const remR = rep ? 4 : (first==="red" ? 3 : 4);
+    const remS = rep ? 6 : (first==="sl"  ? 5 : 6);
+    const tot  = remR + remS;
+    const p2   = (remR / tot) * 100;
+    document.getElementById("jr-p2").textContent = p2.toFixed(1) + "%";
+
+    const nt = document.getElementById("jr-note");
+    if (rep) {
+      nt.style.borderLeftColor = "#15803D";
+      nt.innerHTML = `<strong>INDEPENDENT:</strong> Putting the 1st marble back keeps 4/10 Scarlet. Knowing the 1st draw gives <em>zero</em> new information: P(2nd Scarlet | 1st) = P(Scarlet) = <strong>40.0%</strong>.`;
+    } else {
+      nt.style.borderLeftColor = "#BA0C2F";
+      nt.innerHTML = `<strong>NON-INDEPENDENT (CONDITIONAL):</strong> Removing 1 ${first==="red"?"Scarlet":"Slate"} marble shrinks the jar to <strong>${tot}</strong>! Now P(2nd Scarlet | 1st) = <strong>${remR}/${tot} = ${p2.toFixed(1)}%</strong> &ne; 40.0%.`;
+    }
+
+    let out = `<text x="340" y="26" text-anchor="middle" font-size="13.5" font-weight="700" fill="#181A1D">Remaining Marbles in Jar Before 2nd Draw (Total = ${tot})</text>`;
+    // Jar outline
+    out += `<rect x="115" y="46" width="450" height="190" rx="18" fill="#F8FAFC" stroke="#334155" stroke-width="2.5"/>`;
+    let idx = 0;
+    for (let i = 0; i < remR; i++, idx++) {
+      const cx = 165 + (idx % 5) * 86, cy = 98 + Math.floor(idx / 5) * 84;
+      out += `<circle cx="${cx}" cy="${cy}" r="26" fill="#BA0C2F" stroke="#FFFFFF" stroke-width="2.5"/>`;
+      out += `<text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">Scarlet</text>`;
+    }
+    for (let i = 0; i < remS; i++, idx++) {
+      const cx = 165 + (idx % 5) * 86, cy = 98 + Math.floor(idx / 5) * 84;
+      out += `<circle cx="${cx}" cy="${cy}" r="26" fill="#475569" stroke="#FFFFFF" stroke-width="2.5"/>`;
+      out += `<text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">Slate</text>`;
+    }
+    // Removed indicator if without replacement
+    if (!rep) {
+      out += `<circle cx="509" cy="182" r="26" fill="none" stroke="${first==='red'?'#BA0C2F':'#475569'}" stroke-width="2.2" stroke-dasharray="5,4"/>`;
+      out += `<text x="509" y="186" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748B">Drawn!</text>`;
+    }
+    // Formula footer
+    out += `<rect x="75" y="256" width="530" height="62" rx="8" fill="${rep?'#F0FDF4':'#FFF9FA'}" stroke="${rep?'#15803D':'#BA0C2F'}" stroke-width="1.8"/>`;
+    out += `<text x="340" y="282" text-anchor="middle" font-size="13.5" font-weight="700" fill="#181A1D">P(2nd Scarlet | 1st = ${first==='red'?'Scarlet':'Slate'})  =  ${remR} / ${tot}  =  ${p2.toFixed(1)}%</text>`;
+    out += `<text x="340" y="304" text-anchor="middle" font-size="12" font-weight="600" fill="${rep?'#15803D':'#BA0C2F'}">${rep ? 'Equals baseline 40.0% → Events are INDEPENDENT' : 'Differs from baseline 40.0% → Events are NON-INDEPENDENT (Associated!)'}</text>`;
+    svg.innerHTML = out;
+  }
+  document.getElementById("jr-rep").addEventListener("click", () => { rep = true; draw(); });
+  document.getElementById("jr-norep").addEventListener("click", () => { rep = false; draw(); });
+  document.getElementById("jr-d1r").addEventListener("click", () => { first = "red"; draw(); });
+  document.getElementById("jr-d1b").addEventListener("click", () => { first = "sl"; draw(); });
+  draw();
+})();
+</script>
+```
+
+---
+
+## Independence vs. Non-Independence in Social Work Research
+
+How do coins and marbles connect to the people and communities we serve?
+
+- **What Independence Would Mean:**
+  - Knowing a person's lived context (childhood abuse, housing instability, neighborhood disinvestment) gives you **zero information** about their outcome:
+    $$P(\text{Outcome} \mid \text{Exposure}) = P(\text{Outcome})$$
+- **What Non-Independence Means in Social Work:**
+  - Social conditions and traumatic exposures **systematically shift conditional probabilities**:
+    $$P(\text{Outcome} \mid \text{Exposure} = \text{Yes}) \neq P(\text{Outcome} \mid \text{Exposure} = \text{No})$$
+- **Why This Matters Today:**
+  - Every **Relative Risk**, **Odds Ratio**, and **Logistic Regression** model we run is a formal way of measuring **how strongly non-independent** an exposure and an outcome are!
+  - Next, let's see non-independence in real child welfare data (**Foster Youth Physical Abuse & PTSD**).
+
+---
+
+## Interactive 3: Conditional Probability & Non-Independence (Foster Youth PTSD)
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Click each conditioning view below to shrink the denominator to a specific subgroup. Because <strong>P(PTSD | Abused) = 17.8%</strong> is far higher than <strong>P(PTSD | Not Abused) = 2.9%</strong>, Abuse and PTSD are <strong>NOT independent</strong>!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="display:grid; grid-template-columns:1fr; gap:6px; margin-bottom:8px;">
+      <button class="ols-btn" id="cp-all" type="button" style="font-size:0.79em; padding:6px 8px;">1. Overall: P(PTSD) [All 294 Youth]</button>
+      <button class="ols-btn secondary" id="cp-ab" type="button" style="font-size:0.79em; padding:6px 8px;">2. Given Abused: P(PTSD | Abused)</button>
+      <button class="ols-btn secondary" id="cp-no" type="button" style="font-size:0.79em; padding:6px 8px;">3. Given Not Abused: P(PTSD | No Abuse)</button>
+      <button class="ols-btn secondary" id="cp-rev" type="button" style="font-size:0.79em; padding:6px 8px;">4. Reverse! P(Abused | PTSD) [Column]</button>
+    </div>
+    <div class="ols-metrics">
+      <div class="ols-metric"><div class="m-lbl">Fraction</div><div class="m-val" id="cp-frac">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">Probability</div><div class="m-val" id="cp-pct" style="color:#BA0C2F;">&mdash;</div></div>
+    </div>
+    <div id="cp-note" style="margin-top:8px; padding:7px 9px; background:#FFFFFF; border-left:4px solid #1D4ED8; border-radius:0 5px 5px 0; font-size:0.80em; color:#2D3748; line-height:1.34;"></div>
+  </div>
+  <div class="ols-svg-wrap" style="padding:14px 16px;">
+    <div id="cp-tbl"></div>
+    <svg id="cp-svg" viewBox="0 0 640 165" style="width:100%; height:auto; display:block; margin-top:10px;"></svg>
+  </div>
+</div>
+<script>
+(function() {
+  const modes = {
+    all: { frac:"32 / 294", pct:"10.9%", hi:["a","c"], den:["a","b","c","d"], bar:[10.9], lbl:["Overall P(PTSD)"],
+           note:"Unconditional (marginal) probability: Across all 294 foster youth, 32 developed PTSD (10.9%). If abuse & PTSD were independent, BOTH subgroups would sit near 10.9%." },
+    ab:  { frac:"28 / 157", pct:"17.8%", hi:["a"], den:["a","b"], bar:[17.8, 10.9], lbl:["P(PTSD | Abused)","Overall 10.9%"],
+           note:"Conditioning on the Abused row shrinks our denominator from 294 to 157! PTSD jumps from 10.9% to 17.8%—clear evidence of NON-INDEPENDENCE." },
+    no:  { frac:"4 / 137", pct:"2.9%", hi:["c"], den:["c","d"], bar:[2.9, 10.9], lbl:["P(PTSD | No Abuse)","Overall 10.9%"],
+           note:"Conditioning on the Not Abused row (N = 137): PTSD drops to 2.9%. Comparing 17.8% vs. 2.9% gives Relative Risk = 17.8 / 2.9 = 6.11×!" },
+    rev: { frac:"28 / 32", pct:"87.5%", hi:["a"], den:["a","c"], bar:[87.5, 17.8], lbl:["P(Abused | PTSD)","P(PTSD | Abused)"],
+           note:"Watch out! Conditioning on the COLUMN (PTSD = Yes, N = 32) asks a totally different question: 87.5% of youth with PTSD were abused—NOT the same as P(PTSD | Abused) = 17.8%!" }
+  };
+
+  function cellStyle(id, M) {
+    const isNum = M.hi.includes(id), isDen = M.den.includes(id);
+    if (isNum) return "background:#FDE8EC; color:#BA0C2F; font-weight:700; border:2px solid #BA0C2F;";
+    if (isDen) return "background:#EFF6FF; color:#1E3A8A; font-weight:600; border:2px solid #60A5FA;";
+    return "background:#F8FAFC; color:#94A3B8; border:1px solid #E2E8F0;";
+  }
+
+  function draw(k) {
+    ["all","ab","no","rev"].forEach(id => document.getElementById("cp-"+id).className = (id===k) ? "ols-btn" : "ols-btn secondary");
+    const M = modes[k];
+    document.getElementById("cp-frac").textContent = M.frac;
+    document.getElementById("cp-pct").textContent  = M.pct;
+    document.getElementById("cp-note").textContent = M.note;
+
+    document.getElementById("cp-tbl").innerHTML =
+      `<table style="width:100%; border-collapse:collapse; font-size:0.84em; text-align:center;">` +
+      `<thead><tr style="background:#181A1D; color:#FFFFFF;">` +
+      `<th style="padding:7px; text-align:left;">Exposure Group</th><th style="padding:7px;">PTSD = Yes</th><th style="padding:7px;">PTSD = No</th><th style="padding:7px;">Row Total</th></tr></thead><tbody>` +
+      `<tr><td style="padding:8px; text-align:left; font-weight:700;">Physically Abused</td><td style="padding:8px; ${cellStyle('a',M)}">28</td><td style="padding:8px; ${cellStyle('b',M)}">129</td><td style="padding:8px; font-weight:700; background:#F1F5F9;">157</td></tr>` +
+      `<tr><td style="padding:8px; text-align:left; font-weight:700;">Not Physically Abused</td><td style="padding:8px; ${cellStyle('c',M)}">4</td><td style="padding:8px; ${cellStyle('d',M)}">133</td><td style="padding:8px; font-weight:700; background:#F1F5F9;">137</td></tr>` +
+      `<tr style="background:#F1F5F9; font-weight:700;"><td style="padding:7px; text-align:left;">Column Total</td><td style="padding:7px;">32</td><td style="padding:7px;">262</td><td style="padding:7px;">294</td></tr>` +
+      `</tbody></table>`;
+
+    const svg = document.getElementById("cp-svg");
+    let out = `<text x="10" y="18" font-size="12" font-weight="700" fill="#181A1D">Visual Comparison (Numerator = Red | Denominator = Blue + Red)</text>`;
+    M.bar.forEach((v, i) => {
+      const y = 34 + i * 56, w = Math.max(8, (v / 100) * 430), col = i === 0 ? "#BA0C2F" : "#64748B";
+      out += `<text x="10" y="${y+16}" font-size="11.5" font-weight="600" fill="#1E242B">${M.lbl[i]}</text>`;
+      out += `<rect x="155" y="${y}" width="430" height="24" rx="4" fill="#F1F5F9"/>`;
+      out += `<rect x="155" y="${y}" width="${w.toFixed(1)}" height="24" rx="4" fill="${col}"/>`;
+      out += `<text x="${162 + w}" y="${y+16}" font-size="12" font-weight="700" fill="${col}">${v.toFixed(1)}%</text>`;
+    });
+    svg.innerHTML = out;
+  }
+  ["all","ab","no","rev"].forEach(k => document.getElementById("cp-"+k).addEventListener("click", () => draw(k)));
+  draw("ab");
+})();
+</script>
+```
+
+---
+
+## Measures of Risk in Social Work Research
+
+In social work and epidemiology, we summarize binary outcomes using **four primary risk measures**:
+
+| Measure | Formula / Idea | Plain-English Question Answered |
+|---|---|---|
+| **1. Prevalence** | $\text{Cases at time } t \;/\; N$ | *"What % of the group has the outcome right now?"* (e.g., 35 of 100 incarcerated persons report child abuse = **35%**) |
+| **2. Incidence** | $\text{New cases over period} \;/\; \text{Pop at risk}$ | *"How many NEW cases arise per 10,000 over a specific time window?"* (e.g., 7-day moving average in most vs. least deprived neighborhoods) |
+| **3. Relative Risk (RR)** | $P(\text{Event} \mid \text{Exposed}) \;/\; P(\text{Event} \mid \text{Unexposed})$ | *"How many times higher or lower is the **risk (probability)** in Group A vs. Group B?"* |
+| **4. Odds Ratio (OR)** | $\text{Odds}_{\text{Exposed}} \;/\; \text{Odds}_{\text{Unexposed}}$ | *"How many times higher or lower are the **odds** in Group A vs. Group B?"* |
+
+---
+
+## Understanding Probability ($p$): *Part ÷ Whole*
+
+Everyday speech treats *probability* and *odds* as synonyms—statistically, they compare different denominators:
+
+$$p = \frac{\text{Number of Events}}{\text{Events} + \text{Non-Events}} = \frac{\text{Part}}{\text{Whole}}$$
+
+- Always bounded between **`0` and `1`** (`0%` to `100%`).
+- **Example 1 — Fair Die (Rolling a 3):**
+  - `1` favorable side out of `6` total sides $\implies p = 1 / 6 = \mathbf{16.7\%}$.
+- **Example 2 — North Carolina Pre-Term Birth:**
+  - $p = \mathbf{0.1136}$ (`11.36%` of all births are pre-term; `88.64%` are full-term).
+
+---
+
+## Understanding Odds: *Event ÷ Non-Event*
+
+Instead of dividing by the total, **Odds** compare how often an event happens against how often it **does not** happen:
+
+$$\text{Odds} = \frac{p}{1 - p} = \frac{\text{Number of Events}}{\text{Number of Non-Events}}$$
+
+- Ranges from **`0` to $+\infty$** (`Odds < 1`: less likely; `Odds = 1`: 50/50; `Odds > 1`: more likely).
+- **Example 1 — Fair Die (Rolling a 3):**
+  - `1` way to roll a 3 vs. `5` ways not to $\implies \text{Odds} = 1 / 5 = \mathbf{0.20}$ (`1:5`).
+- **Example 2 — North Carolina Pre-Term Birth ($p = 0.1136$):**
+  - **Pre-term odds:** $0.1136 / 0.8864 = \mathbf{0.1282}$ (`< 1` $\implies$ pre-term births are less likely than full-term).
+  - **Full-term odds:** $0.8864 / 0.1136 = \mathbf{7.803}$ *(95% CI `[6.879, 8.342]` excludes `1.0` $\implies$ significant!)*.
+
+---
+
+## Converting Odds Back to Probability & Everyday Examples
+
+Whenever a model or news story gives you **Odds**, convert back to intuitive **Probability**:
+$$p = \frac{\text{Odds}}{1 + \text{Odds}}$$
+
+- **OSU Graduation Odds:** If the odds of graduating are **2 to 1** ($\text{Odds} = 2.0$), then:
+  $$p = \frac{2}{1 + 2} = \frac{2}{3} = \mathbf{66.7\%}$$
+- **Child Neglect Substantiation:** If odds of substantiation are **3 to 1** (3 substantiated for every 1 unsubstantiated), then $p = \frac{3}{3+1} = \mathbf{75\%}$ *(or for 3:4 odds, $p = \frac{3}{3+4} = \mathbf{42.9\%}$)*.
+- **Why does `Odds = 1` matter so much?** Because `Odds = 1` means $p = 0.50$ (equal chance), and an **Odds Ratio = 1.0** is the **Null Hypothesis** in logistic regression (identical odds in both groups)!
+
+---
+
+## Intuition: When Do Probability & Odds Match vs. Diverge?
+
+:::: {.columns}
+::: {.column width="56%"}
+| Probability ($p$) | Odds $= p / (1 - p)$ | How Close Are They? |
+|---:|---:|---|
+| **0.01** (1%) | **0.0101** | Virtually identical *(rare outcome!)* |
+| **0.05** (5%) | **0.0526** | Very close |
+| **0.10** (10%) | **0.111** | Close *(rare-outcome cutoff)* |
+| **0.25** (25%) | **0.333** | Starting to pull apart |
+| **0.50** (50%) | **1.000** | **Odds = 1.0** (even money) |
+| **0.67** (67%) | **2.000** | Odds are 3× larger than $p$ |
+| **0.80** (80%) | **4.000** | Odds are 5× larger than $p$ |
+:::
+::: {.column width="44%"}
+::: {.slide-note}
+**Key Takeaway (Rare Outcome Rule):**  
+When an outcome is **rare** ($p \le 0.10$), $1 - p \approx 1$, so **Odds $\approx p$** and **OR $\approx$ RR**.  
+
+When an outcome is **common** ($p > 0.20$), Odds grow much faster than $p$—so **never mistakenly read an Odds Ratio as a Relative Risk** for common outcomes!
+:::
+:::
+::::
+
+---
+
+## Interpreting Odds Ratios (OR) & Percent Change in Plain English
+
+Because stakeholders understand **percentages** far better than odds ratios, always translate ORs using:
+$$\% \text{ Change in Odds} = (\text{OR} - 1) \times 100\%$$
+
+| OR Value | Direction | Plain-English Translation |
+|---|---|---|
+| **$\text{OR} = 1.00$** | **No Difference (Null)** | Odds are identical across groups (`0%` change). If the **95% CI includes `1.0`**, not statistically significant! |
+| **$\text{OR} > 1.00$** | **Higher Odds (Risk)** | `OR = 1.89` $\implies (1.89 - 1) \times 100 = \mathbf{+89\%}$ higher odds.<br>`OR = 3.40` $\implies (3.40 - 1) \times 100 = \mathbf{+240\%}$ higher odds! |
+| **$\text{OR} < 1.00$** | **Lower Odds (Protective)** | `OR = 0.52` $\implies (0.52 - 1) \times 100 = \mathbf{-48\%}$ (48% **lower** odds).<br>`OR = 0.70` $\implies \mathbf{30\%}$ lower odds! |
+
+---
+
+## Worked 2×2 Example 1: COVID-19 & Pfizer Vaccine (Protective RR < 1)
+
+*Context:* In a clinical sample ($N = 159$), we compare the **risk (probability)** of developing COVID-19 among vaccinated vs. unvaccinated individuals.
+
+:::: {.columns}
+::: {.column width="54%"}
+```{=html}
+<table style="width:100%; border-collapse:collapse; font-size:0.82em; text-align:center; margin-top:6px;">
+  <thead>
+    <tr style="background:#181A1D; color:#FFFFFF;">
+      <th style="padding:8px; text-align:left;">Vaccinated?</th>
+      <th style="padding:8px;">COVID = Yes</th>
+      <th style="padding:8px;">COVID = No</th>
+      <th style="padding:8px;">Row Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="padding:9px; text-align:left; font-weight:700; border:1px solid #CBD5E1;">Yes (Vaccinated)</td>
+      <td style="padding:9px; background:#EFF6FF; font-weight:700; color:#1D4ED8; border:2px solid #60A5FA;">18</td>
+      <td style="padding:9px; border:1px solid #CBD5E1;">134</td>
+      <td style="padding:9px; background:#F1F5F9; font-weight:700; border:1px solid #CBD5E1;">152</td>
+    </tr>
+    <tr>
+      <td style="padding:9px; text-align:left; font-weight:700; border:1px solid #CBD5E1;">No (Unvaccinated)</td>
+      <td style="padding:9px; background:#FDE8EC; font-weight:700; color:#BA0C2F; border:2px solid #BA0C2F;">3</td>
+      <td style="padding:9px; border:1px solid #CBD5E1;">4</td>
+      <td style="padding:9px; background:#F1F5F9; font-weight:700; border:1px solid #CBD5E1;">7</td>
+    </tr>
+    <tr style="background:#F8FAFC; font-weight:700;">
+      <td style="padding:8px; text-align:left; border:1px solid #CBD5E1;">Column Total</td>
+      <td style="padding:8px; border:1px solid #CBD5E1;">21</td>
+      <td style="padding:8px; border:1px solid #CBD5E1;">138</td>
+      <td style="padding:8px; border:1px solid #CBD5E1;">159</td>
+    </tr>
+  </tbody>
+</table>
+```
+:::
+::: {.column width="46%"}
+- **Step 1 — Risk (Vaccinated):** $18 / 152 = \mathbf{11.84\%}$
+- **Step 2 — Risk (Unvaccinated):** $3 / 7 = \mathbf{42.86\%}$
+- **Step 3 — Relative Risk (RR):**
+  $$\text{RR} = \frac{0.1184}{0.4286} = \mathbf{0.28}$$
+- **Plain-English Interpretation:** Vaccinated individuals had **0.28× the risk**—a **72% lower risk**—of developing COVID-19 than unvaccinated individuals.
+- **Key Lesson:** Whenever $\text{RR} < 1.0$, the exposure/intervention is **protective**!
+:::
+::::
+
+---
+
+## Worked 2×2 Example 2: Cervical Cancer & 1st Pregnancy < 25 (Case-Control OR)
+
+*Context:* In a **case-control study** ($N = 366$), we compare the **odds** of early first pregnancy (Age < 25) among women with cervical cancer (`49` cases) vs. without (`317` controls).
+
+:::: {.columns}
+::: {.column width="54%"}
+```{=html}
+<table style="width:100%; border-collapse:collapse; font-size:0.82em; text-align:center; margin-top:6px;">
+  <thead>
+    <tr style="background:#181A1D; color:#FFFFFF;">
+      <th style="padding:8px; text-align:left;">Age at 1st Pregnancy</th>
+      <th style="padding:8px;">Cancer (Case)</th>
+      <th style="padding:8px;">No Cancer (Ctrl)</th>
+      <th style="padding:8px;">Row Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="padding:9px; text-align:left; font-weight:700; border:1px solid #CBD5E1;">Age &lt; 25 (Risk)</td>
+      <td style="padding:9px; background:#FDE8EC; font-weight:700; color:#BA0C2F; border:2px solid #BA0C2F;">a = 42</td>
+      <td style="padding:9px; background:#EFF6FF; font-weight:700; color:#1D4ED8; border:1px solid #60A5FA;">b = 203</td>
+      <td style="padding:9px; background:#F1F5F9; font-weight:700; border:1px solid #CBD5E1;">245</td>
+    </tr>
+    <tr>
+      <td style="padding:9px; text-align:left; font-weight:700; border:1px solid #CBD5E1;">Age &gt; 25 (No Risk)</td>
+      <td style="padding:9px; background:#EFF6FF; font-weight:700; color:#1D4ED8; border:1px solid #60A5FA;">c = 7</td>
+      <td style="padding:9px; background:#FDE8EC; font-weight:700; color:#BA0C2F; border:2px solid #BA0C2F;">d = 114</td>
+      <td style="padding:9px; background:#F1F5F9; font-weight:700; border:1px solid #CBD5E1;">121</td>
+    </tr>
+    <tr style="background:#F8FAFC; font-weight:700;">
+      <td style="padding:8px; text-align:left; border:1px solid #CBD5E1;">Column Total</td>
+      <td style="padding:8px; border:1px solid #CBD5E1;">49</td>
+      <td style="padding:8px; border:1px solid #CBD5E1;">317</td>
+      <td style="padding:8px; border:1px solid #CBD5E1;">366</td>
+    </tr>
+  </tbody>
+</table>
+```
+:::
+::: {.column width="46%"}
+- **Step 1 — Odds (Cases):** $42 / 7 = \mathbf{6.00}$ *(85.7% exposed)*
+- **Step 2 — Odds (Controls):** $203 / 114 = \mathbf{1.78}$ *(64.0% exposed)*
+- **Step 3 — Cross-Product Shortcut:**
+  $$\text{OR} = \frac{a \times d}{b \times c} = \frac{42 \times 114}{203 \times 7} = \mathbf{3.37 \approx 3.4}$$
+- **Plain-English Interpretation:** Women with cervical cancer had **240% higher odds** (`(3.4 − 1) × 100%`) of having a first pregnancy before age 25 than controls!
+- **Why OR here?** In case-control designs, researchers pick the number of cases/controls—so you **cannot** compute true population RR, only **OR**!
+:::
+::::
+
+---
+
+## Interactive 4: Probability ↔ Odds & 2×2 Risk/OR Explorer
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Slide <strong>Probability (p)</strong> to watch Odds &amp; Log-Odds diverge from <em>p</em> as outcomes get more common—or click any of our <strong>2×2 class tables</strong> to compare Risk, RR, OR, and % change live!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <label for="po-p"><span>Probability (p)</span><span id="po-p-v">0.11</span></label>
+    <input id="po-p" type="range" min="0.01" max="0.95" step="0.01" value="0.11" />
+    <div class="ols-metrics" style="margin:6px 0 8px;">
+      <div class="ols-metric"><div class="m-lbl">Odds p/(1−p)</div><div class="m-val" id="po-odd">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">Log-Odds ln(O)</div><div class="m-val" id="po-lo">&mdash;</div></div>
+    </div>
+    <div style="font-weight:700; color:#181A1D; font-size:0.9em; border-top:1px solid #E2E8F0; padding-top:6px; margin-bottom:5px;">Class 2×2 Presets</div>
+    <div style="display:grid; grid-template-columns:1fr; gap:5px;">
+      <button class="ols-btn" id="po-ptsd" type="button" style="font-size:0.78em; padding:5px 7px;">Foster Youth PTSD (28/129 vs 4/133)</button>
+      <button class="ols-btn secondary" id="po-vax" type="button" style="font-size:0.78em; padding:5px 7px;">Pfizer Vaccine (18/134 vs 3/4)</button>
+      <button class="ols-btn secondary" id="po-cerv" type="button" style="font-size:0.78em; padding:5px 7px;">Cervical Cancer (42/203 vs 7/114)</button>
+    </div>
+    <div id="po-2x2" style="margin-top:7px; padding:7px 9px; background:#FFF9FA; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.79em; line-height:1.35; color:#181A1D;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="po-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  const svg = document.getElementById("po-svg");
+  const W = 680, H = 390, pad = {t:28, r:26, b:46, l:56};
+  const sx = p => pad.l + (p / 1.0) * (W - pad.l - pad.r);
+  const sy = o => H - pad.b - (Math.min(10, o) / 10) * (H - pad.t - pad.b);
+
+  const tables = {
+    ptsd: { name:"Foster Youth PTSD", a:28, b:129, c:4, d:133, pDemo:0.18 },
+    vax:  { name:"Pfizer COVID-19",   a:18, b:134, c:3, d:4,   pDemo:0.12 },
+    cerv: { name:"Cervical Cancer",   a:42, b:203, c:7, d:114, pDemo:0.17 }
+  };
+
+  function showTable(k) {
+    ["ptsd","vax","cerv"].forEach(id => document.getElementById("po-"+id).className = (id===k) ? "ols-btn" : "ols-btn secondary");
+    const T = tables[k];
+    const r1 = T.a / (T.a + T.b), r0 = T.c / (T.c + T.d), rr = r1 / r0;
+    const orv = (T.a * T.d) / (T.b * T.c), pct = (orv - 1) * 100;
+    document.getElementById("po-2x2").innerHTML =
+      `<strong>${T.name}:</strong> R₁=${(r1*100).toFixed(1)}%, R₀=${(r0*100).toFixed(1)}%<br>` +
+      `<strong>RR = ${rr.toFixed(2)}</strong> &nbsp;|&nbsp; <strong>OR = ${orv.toFixed(2)}</strong> (${pct>=0?"+":""}${pct.toFixed(0)}% odds)`;
+    document.getElementById("po-p").value = T.pDemo;
+    draw();
+  }
+
+  function draw() {
+    const p = parseFloat(document.getElementById("po-p").value);
+    const odd = p / (1 - p), lo = Math.log(odd);
+    document.getElementById("po-p-v").textContent = p.toFixed(2);
+    document.getElementById("po-odd").textContent = odd.toFixed(3);
+    document.getElementById("po-lo").textContent  = (lo>=0?"+":"") + lo.toFixed(2);
+
+    let out = `<text x="${W/2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Probability (p) vs. Odds = p / (1 − p) (Capped at Odds = 10)</text>`;
+    [0,2,4,6,8,10].forEach(y => {
+      out += `<line x1="${pad.l}" y1="${sy(y)}" x2="${W-pad.r}" y2="${sy(y)}" stroke="#E2E8F0"/>`;
+      out += `<text x="${pad.l-8}" y="${sy(y)+4}" text-anchor="end" font-size="11" fill="#64748B">${y}</text>`;
+    });
+    [0,0.2,0.4,0.6,0.8,1.0].forEach(x => {
+      out += `<text x="${sx(x)}" y="${H-pad.b+18}" text-anchor="middle" font-size="11" fill="#64748B">${x.toFixed(1)}</text>`;
+    });
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-8}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">Probability (p)</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">Odds</text>`;
+    out += `<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(1)}" y2="${sy(1)}" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+    out += `<text x="${sx(0.95)}" y="${sy(1.15)}" text-anchor="end" font-size="11" fill="#64748B">Odds ≈ p (rare)</text>`;
+
+    let d = "";
+    for (let x = 0.01; x <= 0.91; x += 0.01) {
+      d += (x === 0.01 ? "M" : "L") + `${sx(x).toFixed(1)},${sy(x/(1-x)).toFixed(1)} `;
+    }
+    out += `<path d="${d}" fill="none" stroke="#BA0C2F" stroke-width="3"/>`;
+    out += `<line x1="${sx(p)}" y1="${sy(0)}" x2="${sx(p)}" y2="${sy(odd)}" stroke="#1D4ED8" stroke-width="1.6" stroke-dasharray="4,3"/>`;
+    out += `<circle cx="${sx(p)}" cy="${sy(odd)}" r="7" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="2"/>`;
+    out += `<text x="${Math.min(W-130, sx(p)+12)}" y="${Math.max(42, sy(odd)-8)}" font-size="12" font-weight="700" fill="#1D4ED8">p=${p.toFixed(2)} → Odds=${odd.toFixed(2)}</text>`;
+    svg.innerHTML = out;
+  }
+  document.getElementById("po-p").addEventListener("input", draw);
+  ["ptsd","vax","cerv"].forEach(k => document.getElementById("po-"+k).addEventListener("click", () => showTable(k)));
+  showTable("ptsd");
+})();
+</script>
+```
+
+---
+
+## Introduction to Logistic Regression & Generalized Linear Models (GLM)
+
+When the outcome $Y$ is **categorical** (Binary = 2 categories like *Enrolled/Not Enrolled* or *Overdose/No Overdose*; Multinomial = 3+ unordered; Ordinal = 3+ ordered), we use a **Generalized Linear Model (GLM)**:
+
+| GLM Component | General Role | In Binary Logistic Regression |
+|---|---|---|
+| **1. Random Component** | Outcome distribution (exponential family) | **Binomial** $(n, p)$ for binary 0/1 outcomes |
+| **2. Systematic Component** | Linear predictor $\eta = \beta_0 + \beta_1 X_1 + \dots + \beta_k X_k$ | Exact same linear right-hand side as OLS! |
+| **3. Link Function** | Transforms $E(Y) = p \in (0,1)$ to $(-\infty, +\infty)$ | **Logit link:** $\ln\!\left(\dfrac{p}{1-p}\right) = \beta_0 + \beta_1 X_1 + \dots$ |
+
+- **Why not OLS (Linear Probability Model)?** A straight line predicts impossible probabilities like `−0.3` or `1.4`! The **logit link** bends predictions into a smooth **S-curve (sigmoid)** strictly between `0` and `1`.
+
+---
+
+## The Generalized Linear Model (GLM) Family
+
+```{=html}
+<div style="font-size:0.74em; line-height:1.3;">
+  <div style="display:flex; justify-content:center; align-items:center; gap:18px; margin-bottom:12px;">
+    <div style="background:#F8FAFC; border:2px solid #64748B; border-radius:8px; padding:8px 16px; text-align:center;">
+      <strong style="color:#1E242B;">Linear Regression</strong><br><span style="color:#475569;">General Linear Model (OLS)</span>
+    </div>
+    <div style="font-size:1.4em; color:#64748B; font-weight:700;">&larr;</div>
+    <div style="background:#181A1D; color:#FFFFFF; border-radius:8px; padding:10px 22px; text-align:center; font-weight:700; font-size:1.08em;">
+      Generalized Linear Models (GLM)
+    </div>
+  </div>
+  <div style="display:grid; grid-template-columns:1.25fr 1fr 0.85fr; gap:12px;">
+    <div style="background:#FFF9FA; border:2px solid #BA0C2F; border-radius:8px; padding:10px 12px;">
+      <div style="font-weight:700; color:#BA0C2F; text-align:center; margin-bottom:6px; border-bottom:1px solid #FECDD3; padding-bottom:4px;">Categorical Outcomes</div>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; text-align:center;">
+        <div style="background:#FFFFFF; border:1px solid #BA0C2F; border-radius:6px; padding:6px;"><strong>Binary Logistic</strong><br><span style="font-size:0.88em; color:#475569;">2 categories (0/1)</span></div>
+        <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:6px; padding:6px;"><strong>Multinomial</strong><br><span style="font-size:0.88em; color:#475569;">3+ unordered</span></div>
+        <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:6px; padding:6px;"><strong>Ordinal</strong><br><span style="font-size:0.88em; color:#475569;">3+ ordered</span></div>
+      </div>
+    </div>
+    <div style="background:#F0FDF4; border:2px solid #15803D; border-radius:8px; padding:10px 12px;">
+      <div style="font-weight:700; color:#15803D; text-align:center; margin-bottom:6px; border-bottom:1px solid #BBF7D0; padding-bottom:4px;">Count Data</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; text-align:center;">
+        <div style="background:#FFFFFF; border:1px solid #15803D; border-radius:6px; padding:6px;"><strong>Poisson</strong><br><span style="font-size:0.88em; color:#475569;">Equal mean/var</span></div>
+        <div style="background:#FFFFFF; border:1px solid #15803D; border-radius:6px; padding:6px;"><strong>Neg. Binomial</strong><br><span style="font-size:0.88em; color:#475569;">Overdispersed</span></div>
+      </div>
+      <div style="margin-top:6px; font-size:0.86em; text-align:center; color:#166534;">Also: Truncated, Censored, Hurdle &amp; Zero-Inflated Counts</div>
+    </div>
+    <div style="background:#EFF6FF; border:2px solid #1D4ED8; border-radius:8px; padding:10px 12px;">
+      <div style="font-weight:700; color:#1D4ED8; text-align:center; margin-bottom:6px; border-bottom:1px solid #BFDBFE; padding-bottom:4px;">Other &amp; Extensions</div>
+      <ul style="margin:0; padding-left:16px; color:#1E3A8A; font-size:0.9em;">
+        <li>Exponential / Gamma / Beta</li>
+        <li><strong>GEEs</strong> (clustered)</li>
+        <li><strong>GLMMs</strong> (multilevel)</li>
+        <li><strong>GAMs</strong> (nonlinear)</li>
+      </ul>
+    </div>
+  </div>
+</div>
+```
+
+---
+
+## Linear Probability Model vs. Logistic S-Curve (Native `ggplot2`)
+
+```{r lpm-vs-logit, fig.width=10.6, fig.height=4.0, dpi=150}
+set.seed(8409)
+x_sim <- seq(1, 5, length.out = 80)
+df_s <- tibble(x = x_sim, y = rbinom(80, 1, plogis(-6 + 2 * x_sim)))
+
+p1 <- ggplot(df_s, aes(x, y)) +
+  geom_point(alpha = 0.45, color = "#334155") +
+  geom_smooth(method = "lm", se = FALSE, color = "#BA0C2F", linewidth = 1.3) +
+  geom_hline(yintercept = c(0, 1), linetype = "dashed", color = "#64748B") +
+  coord_cartesian(ylim = c(-0.25, 1.25)) +
+  labs(title = "Linear Probability Model (OLS) — Exceeds [0, 1]!", x = "Predictor (X)", y = "Predicted P(Y = 1)") +
+  theme_minimal(base_size = 11.5)
+
+p2 <- ggplot(df_s, aes(x, y)) +
+  geom_point(alpha = 0.45, color = "#334155") +
+  geom_smooth(method = "glm", method.args = list(family = "binomial"), se = FALSE, color = "#1D4ED8", linewidth = 1.4) +
+  geom_hline(yintercept = c(0, 1), linetype = "dashed", color = "#64748B") +
+  coord_cartesian(ylim = c(-0.1, 1.1)) +
+  labs(title = "Logistic Regression (Sigmoid) — Always Bounded in [0, 1]", x = "Predictor (X)", y = "Predicted P(Y = 1)") +
+  theme_minimal(base_size = 11.5)
+
+gridExtra::grid.arrange(p1, p2, ncol = 2)
+```
+
+---
+
+## Interactive 5: Step-by-Step Transformation — From Logit to Probability!
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Walk through all <strong>4 algebraic steps</strong> from raw regression output (<strong>Log-Odds</strong>) to intuitive <strong>Predicted Probability</strong> using our GPA &rarr; College Enrollment model (<code>&beta;<sub>0</sub> = &minus;2.144, &beta;<sub>1</sub> = 0.883</code>)!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:0.92em; margin-bottom:5px;">1. Pick a Student's GPA</div>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-bottom:10px;">
+      <button class="ols-btn secondary" id="st-g1" type="button" style="padding:5px 4px; font-size:0.78em;">1.0</button>
+      <button class="ols-btn secondary" id="st-g2" type="button" style="padding:5px 4px; font-size:0.78em;">2.0</button>
+      <button class="ols-btn" id="st-g3" type="button" style="padding:5px 4px; font-size:0.78em;">3.0</button>
+      <button class="ols-btn secondary" id="st-g4" type="button" style="padding:5px 4px; font-size:0.78em;">4.0</button>
+    </div>
+    <div style="font-weight:700; color:#181A1D; font-size:0.92em; margin-bottom:5px;">2. Click Each Algebraic Step</div>
+    <div style="display:grid; grid-template-columns:1fr; gap:5px;">
+      <button class="ols-btn" id="st-1" type="button" style="font-size:0.78em; padding:6px 8px;">Step 1: Linear Predictor (Log-Odds)</button>
+      <button class="ols-btn secondary" id="st-2" type="button" style="font-size:0.78em; padding:6px 8px;">Step 2: Exponentiate e^(·) &rarr; Odds</button>
+      <button class="ols-btn secondary" id="st-3" type="button" style="font-size:0.78em; padding:6px 8px;">Step 3: Solve Odds = p / (1 &minus; p)</button>
+      <button class="ols-btn secondary" id="st-4" type="button" style="font-size:0.78em; padding:6px 8px;">Step 4: Final Probability P(Y=1|X)</button>
+    </div>
+  </div>
+  <div class="ols-svg-wrap" style="padding:16px 20px;">
+    <div id="st-box"></div>
+  </div>
+</div>
+<script>
+(function() {
+  let gpa = 3.0, step = 1;
+  const b0 = -2.144, b1 = 0.883;
+
+  function render() {
+    [1,2,3,4].forEach(g => document.getElementById("st-g"+g).className = (gpa===g) ? "ols-btn" : "ols-btn secondary");
+    [1,2,3,4].forEach(s => document.getElementById("st-"+s).className  = (step===s) ? "ols-btn" : "ols-btn secondary");
+
+    const logit = b0 + b1 * gpa;
+    const odds  = Math.exp(logit);
+    const prob  = odds / (1 + odds);
+
+    const cards = [
+      {
+        n: 1, title: "Step 1: Compute the Linear Predictor (Log-Odds / Logit)",
+        formula: `ln(p / (1 − p)) = −2.144 + 0.883 × (${gpa.toFixed(1)}) = <strong style="color:#BA0C2F;">${logit.toFixed(3)}</strong>`,
+        why: "<strong>Why start here?</strong> Log-odds stretch from −∞ to +∞, so we can use a straight-line equation just like OLS! Problem: nobody thinks intuitively in log-odds."
+      },
+      {
+        n: 2, title: "Step 2: Exponentiate Both Sides (Undo ln → Odds!)",
+        formula: `p / (1 − p) = exp(${logit.toFixed(3)}) = <strong style="color:#1D4ED8;">${odds.toFixed(3)}</strong>`,
+        why: "<strong>Algebra rule:</strong> <code>exp(ln(a)) = a</code> cancels the natural log! Now we have <strong>Odds</strong> (always positive). Each +1 GPA multiplies these odds by <code>exp(0.883) = 2.42×</code>."
+      },
+      {
+        n: 3, title: "Step 3: Solve Algebraically for Probability (p)",
+        formula: `p / (1 − p) = ${odds.toFixed(3)} &nbsp;&rArr;&nbsp; p = ${odds.toFixed(3)}(1 − p) &nbsp;&rArr;&nbsp; p(1 + ${odds.toFixed(3)}) = ${odds.toFixed(3)}`,
+        why: "<strong>Why do this?</strong> Multiply both sides by <code>(1 − p)</code> and group the <code>p</code> terms on the left so we can isolate <code>p</code> by itself."
+      },
+      {
+        n: 4, title: "Step 4: Divide by (1 + Odds) → Predicted Probability!",
+        formula: `p = ${odds.toFixed(3)} / (1 + ${odds.toFixed(3)}) = ${odds.toFixed(3)} / ${(1+odds).toFixed(3)} = <strong style="color:#15803D;">${prob.toFixed(3)} (${(prob*100).toFixed(1)}%)</strong>`,
+        why: `<strong>Plain-English Meaning:</strong> A student with GPA = <strong>${gpa.toFixed(1)}</strong> has an estimated <strong>${(prob*100).toFixed(1)}% probability</strong> of enrolling in college—guaranteed between 0% and 100%!`
+      }
+    ];
+
+    let html = "";
+    cards.forEach(c => {
+      const active = (c.n === step);
+      const done   = (c.n < step);
+      const border = active ? "#BA0C2F" : (done ? "#15803D" : "#CBD5E1");
+      const bg     = active ? "#FFF9FA" : (done ? "#F8FAFC" : "#FFFFFF");
+      const op     = (c.n <= step) ? "1" : "0.42";
+      html += `<div style="border-left:4px solid ${border}; background:${bg}; opacity:${op}; padding:8px 12px; margin-bottom:8px; border-radius:0 6px 6px 0;">` +
+              `<div style="font-size:0.82em; font-weight:700; color:#181A1D;">${c.title}</div>` +
+              `<div style="font-size:0.86em; margin:4px 0; font-family:monospace; color:#1E242B;">${c.formula}</div>` +
+              (active ? `<div style="font-size:0.78em; color:#334155; line-height:1.34;">${c.why}</div>` : "") +
+              `</div>`;
+    });
+    document.getElementById("st-box").innerHTML = html;
+  }
+  [1,2,3,4].forEach(g => document.getElementById("st-g"+g).addEventListener("click", () => { gpa = g; render(); }));
+  [1,2,3,4].forEach(s => document.getElementById("st-"+s).addEventListener("click", () => { step = s; render(); }));
+  render();
+})();
+</script>
+```
+
+---
+
+## Interactive 6: Logistic S-Curve (Sigmoid) Explorer
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Load either of today's class examples or adjust <strong>&beta;<sub>0</sub></strong>, <strong>&beta;<sub>1</sub></strong>, and <strong>X</strong> to watch the S-curve stay bounded in <strong>[0, 1]</strong> and compute live predicted probabilities!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="display:grid; grid-template-columns:1fr; gap:5px; margin-bottom:8px;">
+      <button class="ols-btn" id="sg-gpa" type="button" style="font-size:0.78em; padding:5px 7px;">Preset 1: GPA &rarr; College Enrollment</button>
+      <button class="ols-btn secondary" id="sg-pass" type="button" style="font-size:0.78em; padding:5px 7px;">Preset 2: Study Hours &rarr; Passing</button>
+    </div>
+    <label for="sg-b0"><span>Intercept (&beta;₀)</span><span id="sg-b0-v">-2.14</span></label>
+    <input id="sg-b0" type="range" min="-10" max="4" step="0.1" value="-2.14" />
+    <label for="sg-b1"><span>Slope (&beta;₁)</span><span id="sg-b1-v">0.88</span></label>
+    <input id="sg-b1" type="range" min="-2.0" max="2.5" step="0.02" value="0.88" />
+    <label for="sg-x"><span id="sg-xlbl">Predictor (GPA)</span><span id="sg-x-v">3.0</span></label>
+    <input id="sg-x" type="range" min="0" max="5" step="0.1" value="3.0" />
+    <div class="ols-metrics" style="margin-top:8px;">
+      <div class="ols-metric"><div class="m-lbl">OR = exp(&beta;₁)</div><div class="m-val" id="sg-or">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">P(Y = 1 | X)</div><div class="m-val" id="sg-pr" style="color:#BA0C2F;">&mdash;</div></div>
+    </div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="sg-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  let xMin = 0, xMax = 5, xName = "GPA";
+  const svg = document.getElementById("sg-svg");
+  const W = 680, H = 390, pad = {t:28, r:26, b:46, l:54};
+  const sx = x => pad.l + ((x - xMin) / (xMax - xMin)) * (W - pad.l - pad.r);
+  const sy = p => H - pad.b - p * (H - pad.t - pad.b);
+
+  function setPreset(mode) {
+    document.getElementById("sg-gpa").className  = (mode==="gpa")  ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("sg-pass").className = (mode==="pass") ? "ols-btn" : "ols-btn secondary";
+    const xEl = document.getElementById("sg-x");
+    if (mode === "gpa") {
+      xMin = 0; xMax = 5; xName = "GPA";
+      document.getElementById("sg-b0").value = -2.14;
+      document.getElementById("sg-b1").value = 0.88;
+      xEl.min = 0; xEl.max = 5; xEl.step = 0.1; xEl.value = 3.0;
+    } else {
+      xMin = 0; xMax = 250; xName = "Study Hours";
+      document.getElementById("sg-b0").value = -8.5;
+      document.getElementById("sg-b1").value = 0.08;
+      xEl.min = 0; xEl.max = 250; xEl.step = 10; xEl.value = 100;
+    }
+    document.getElementById("sg-xlbl").textContent = "Predictor (" + xName + ")";
+    draw();
+  }
+
+  function draw() {
+    const b0 = parseFloat(document.getElementById("sg-b0").value);
+    const b1 = parseFloat(document.getElementById("sg-b1").value);
+    const x0 = parseFloat(document.getElementById("sg-x").value);
+    document.getElementById("sg-b0-v").textContent = b0.toFixed(2);
+    document.getElementById("sg-b1-v").textContent = b1.toFixed(2);
+    document.getElementById("sg-x-v").textContent  = xMax > 10 ? x0.toFixed(0) : x0.toFixed(1);
+
+    const eta = b0 + b1 * x0, pr = 1 / (1 + Math.exp(-eta));
+    document.getElementById("sg-or").textContent = Math.exp(b1).toFixed(3);
+    document.getElementById("sg-pr").textContent = (pr * 100).toFixed(1) + "%";
+
+    let out = `<text x="${W/2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Logistic S-Curve: logit(p) = ${b0.toFixed(2)} ${b1>=0?"+":"−"} ${Math.abs(b1).toFixed(2)}·(${xName})</text>`;
+    [0,0.25,0.5,0.75,1.0].forEach(y => {
+      out += `<line x1="${pad.l}" y1="${sy(y)}" x2="${W-pad.r}" y2="${sy(y)}" stroke="${y===0.5?'#94A3B8':'#E2E8F0'}" ${y===0.5?'stroke-dasharray="4,3"':''}/>`;
+      out += `<text x="${pad.l-8}" y="${sy(y)+4}" text-anchor="end" font-size="11" fill="#64748B">${y.toFixed(2)}</text>`;
+    });
+    for (let i = 0; i <= 5; i++) {
+      const xv = xMin + i * (xMax - xMin) / 5;
+      out += `<text x="${sx(xv)}" y="${H-pad.b+18}" text-anchor="middle" font-size="11" fill="#64748B">${xMax>10?xv.toFixed(0):xv.toFixed(1)}</text>`;
+    }
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-8}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">${xName}</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">Predicted P(Y = 1 | X)</text>`;
+
+    let d = "";
+    for (let i = 0; i <= 100; i++) {
+      const xv = xMin + (i / 100) * (xMax - xMin);
+      const pv = 1 / (1 + Math.exp(-(b0 + b1 * xv)));
+      d += (i === 0 ? "M" : "L") + `${sx(xv).toFixed(1)},${sy(pv).toFixed(1)} `;
+    }
+    out += `<path d="${d}" fill="none" stroke="#1D4ED8" stroke-width="3"/>`;
+    out += `<line x1="${sx(x0)}" y1="${sy(0)}" x2="${sx(x0)}" y2="${sy(pr)}" stroke="#BA0C2F" stroke-width="1.6" stroke-dasharray="4,3"/>`;
+    out += `<line x1="${pad.l}" y1="${sy(pr)}" x2="${sx(x0)}" y2="${sy(pr)}" stroke="#BA0C2F" stroke-width="1.6" stroke-dasharray="4,3"/>`;
+    out += `<circle cx="${sx(x0)}" cy="${sy(pr)}" r="7" fill="#BA0C2F" stroke="#FFFFFF" stroke-width="2"/>`;
+    out += `<text x="${Math.min(W-140, sx(x0)+10)}" y="${Math.max(44, sy(pr)-10)}" font-size="12" font-weight="700" fill="#BA0C2F">P = ${pr.toFixed(3)} (logit=${eta.toFixed(2)})</text>`;
+    svg.innerHTML = out;
+  }
+  document.getElementById("sg-gpa").addEventListener("click", () => setPreset("gpa"));
+  document.getElementById("sg-pass").addEventListener("click", () => setPreset("pass"));
+  ["sg-b0","sg-b1","sg-x"].forEach(id => document.getElementById(id).addEventListener("input", draw));
+  setPreset("gpa");
+})();
+</script>
+```
+
+---
+
+## Model Fit & Hypothesis Tests in Logistic Regression
+
+How do we evaluate overall fit and individual predictors (Xie, Pendergast, & Clarke, 2008)?
+
+1. **Change in Log-Likelihood (Likelihood Ratio Test):**
+   - Compares two **nested models** (restricted $M_1$ vs. unrestricted $M_2$ with extra predictors, including vs. the intercept-only model $M_0$):
+   $$\Delta \chi^2 = -2(\text{LL}_{\text{smaller}} - \text{LL}_{\text{larger}}), \qquad df = df_{\text{larger}} - df_{\text{smaller}}$$
+   - Larger $\Delta \chi^2$ (small $p$-value) $\implies$ adding predictors significantly improves fit!
+2. **Wald Test (Individual Coefficients):**
+   - Tests $H_0: \beta_k = 0$ (equivalently $\text{OR} = 1$) via $z = \dfrac{b_k}{\text{SE}(b_k)}$ or $\text{Wald} = z^2 \sim \chi^2_1$.
+3. **Pseudo-$R^2$ (McFadden, Nagelkerke, Cox & Snell, Tjur), Hosmer-Lemeshow, & Classification Tables.**
+
+---
+
+## Understanding Classification & the Confusion Matrix
+
+In binary logistic regression, the actual outcome $Y$ is coded **`1` = Event Occurred (Positive)** *(e.g., Enrolled in College, Experienced Overdose, Developed PTSD)* and **`0` = Event Did Not Occur (Negative)** *(e.g., Did Not Enroll, No Overdose, No PTSD)*. Using a cutoff (default **`0.50`**), we compare what the model **predicted** against what **actually happened**:
+
+```{=html}
+<table style="width:100%; border-collapse:collapse; font-size:0.78em; margin:10px 0;">
+  <thead>
+    <tr style="background:#181A1D; color:#FFFFFF;">
+      <th style="padding:8px; text-align:left;">Actual Observed Outcome (Y)</th>
+      <th style="padding:8px; text-align:center;">Model Predicted: Event = YES (Ŷ = 1)</th>
+      <th style="padding:8px; text-align:center;">Model Predicted: Event = NO (Ŷ = 0)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="padding:9px; font-weight:700; background:#F8FAFC; border:1px solid #CBD5E1;">Event Actually Occurred (Y = 1)<br><span style="font-weight:400; color:#475569;">e.g., Enrolled / Has PTSD / Overdose</span></td>
+      <td style="padding:9px; background:#ECFDF5; border:2px solid #15803D;"><strong>True Positive (TP)</strong> &rarr; <strong>Sensitivity</strong><br>Correctly caught the event! <em>(Has PTSD &amp; we predicted PTSD)</em></td>
+      <td style="padding:9px; background:#FEF2F2; border:1px solid #FCA5A5;"><strong>False Negative (FN)</strong> &rarr; <strong>False Negative Rate</strong><br>Missed a real case! <em>(Has PTSD, but we predicted No PTSD)</em></td>
+    </tr>
+    <tr>
+      <td style="padding:9px; font-weight:700; background:#F8FAFC; border:1px solid #CBD5E1;">Event Did NOT Occur (Y = 0)<br><span style="font-weight:400; color:#475569;">e.g., Did Not Enroll / No PTSD</span></td>
+      <td style="padding:9px; background:#FEF2F2; border:1px solid #FCA5A5;"><strong>False Positive (FP)</strong> &rarr; <strong>False Positive Rate</strong><br>False alarm! <em>(No PTSD, but we predicted PTSD)</em></td>
+      <td style="padding:9px; background:#EFF6FF; border:2px solid #1D4ED8;"><strong>True Negative (TN)</strong> &rarr; <strong>Specificity</strong><br>Correctly ruled out! <em>(No PTSD &amp; we predicted No PTSD)</em></td>
+    </tr>
+  </tbody>
+</table>
+```
+
+- **Benchmark:** `100%` = perfect classification; `50%` = coin flip (no better than chance).
+
+---
+
+## Worked Example 1: GPA → College Enrollment ([`gpa-college-enroll.sav`](logistic/gpa-college-enroll.sav){download=""})
+
+*Predicting College Enrollment (`1 = Enrolled`, `0 = Not Enrolled`) from High School GPA ($N = 10$)*
+
+:::: {.columns}
+::: {.column width="54%"}
+| Model / Term | Estimate ($b$) | SE | Odds Ratio | $z$ | Wald | $p$ |
+|---|---:|---:|---:|---:|---:|---:|
+| $M_0$ (Intercept) | 0.405 | 0.645 | 1.500 | 0.628 | 0.395 | .530 |
+| $M_1$ (Intercept) | **−2.144** | 2.416 | 0.117 | −0.888 | 0.788 | .375 |
+| $M_1$ **GPA** | **0.883** | 0.821 | **2.419** | 1.076 | 1.157 | .282 |
+
+- **Odds Ratio (`exp(0.883) = 2.42`):** Each +1.0 increase in GPA multiplies the odds of college enrollment by **2.42×** (not statistically significant here because $N = 10$, $p = .282$).
+:::
+::: {.column width="46%"}
+### Predicted Probabilities ([Excel](logistic/gpa_college_enrollment_example.xlsx){download=""})
+| GPA ($X$) | Odds ($e^{\text{logit}}$) | $P(\text{Enroll} \mid X)$ |
+|---:|---:|---:|
+| **1.0** | 0.283 | **22.1%** |
+| **2.0** | 0.685 | **40.7%** |
+| **3.0** | 1.657 | **62.4%** |
+| **4.0** | 4.007 | **80.0%** |
+:::
+::::
+
+---
+
+## Classification Cutoff (`0.50` vs. `0.40`), Press's Q & Nested Fit
+
+- **At Default Cutoff `0.50`:** Correctly classifies `2/4` non-enrollees (**Specificity = 50.0%**) and `4/6` enrollees (**Sensitivity = 66.7%**) $\rightarrow$ **Overall = 60.0%** ($(2+4)/10$).
+- **Is 60% Better Than Chance? — Press's Q:**
+  $$Q = \frac{[N - nK]^2}{N(K - 1)} = \frac{[10 - 6(2)]^2}{10(1)} = \mathbf{0.40} < \chi^2_{\text{crit}}(1) = 3.841 \implies \text{No better than chance!}$$
+- **Nested Model Comparison (Adding `gender` to `gpa`):**
+
+| Model | Deviance | AIC | df | $\Delta \chi^2$ | $p$ | McFadden $R^2$ | Nagelkerke $R^2$ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| $M_0$ (Intercept only) | 13.460 | 15.460 | 9 | — | — | — | — |
+| $M_1$ (`gpa`) | 12.169 | 16.169 | 8 | 1.291 | .256 | 0.096 | 0.164 |
+| $M_2$ (`gpa + gender`) | 10.936 | 16.936 | 7 | **1.234** | **.267** | 0.101 | 0.165 |
+
+*(Adding `gender` does **not** significantly improve fit: $\Delta\chi^2 = 1.234, df = 1, p = .267$.)*
+
+---
+
+## Interactive 7: Cutoff, Confusion Matrix & ROC Explorer
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Uses the exact 10 students from <code>gpa-college-enroll.sav</code>! Slide the <strong>Classification Cutoff</strong> (or toggle <strong>0.50 vs. 0.40</strong>) to watch Sensitivity, Specificity, Overall Accuracy, and the ROC point shift live!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+      <button class="ols-btn" id="rc-50" type="button" style="font-size:0.8em; padding:5px 7px;">Cutoff = 0.50</button>
+      <button class="ols-btn secondary" id="rc-40" type="button" style="font-size:0.8em; padding:5px 7px;">Cutoff = 0.40</button>
+    </div>
+    <label for="rc-cut"><span>Probability Cutoff</span><span id="rc-cut-v">0.50</span></label>
+    <input id="rc-cut" type="range" min="0.15" max="0.90" step="0.05" value="0.50" />
+    <div id="rc-mat" style="margin:7px 0; font-size:0.78em; background:#FFFFFF; border:1px solid #CBD5E1; border-radius:6px; padding:6px 8px;"></div>
+    <div class="ols-metrics">
+      <div class="ols-metric"><div class="m-lbl">Sensitivity</div><div class="m-val" id="rc-sen" style="color:#15803D;">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">Specificity</div><div class="m-val" id="rc-spe" style="color:#1D4ED8;">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">Overall %</div><div class="m-val" id="rc-acc">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">Press's Q</div><div class="m-val" id="rc-q">&mdash;</div></div>
+    </div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="rc-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  const b0 = -2.144, b1 = 0.883;
+  const rows = [
+    {gpa:4.15,y:1},{gpa:2.72,y:1},{gpa:3.16,y:0},{gpa:3.89,y:1},{gpa:4.02,y:1},
+    {gpa:1.89,y:0},{gpa:2.10,y:1},{gpa:2.36,y:1},{gpa:3.55,y:0},{gpa:1.70,y:0}
+  ].map(r => ({...r, p: 1 / (1 + Math.exp(-(b0 + b1 * r.gpa)))}));
+
+  const svg = document.getElementById("rc-svg");
+  const W = 680, H = 390, pad = {t:28, r:26, b:46, l:56};
+  const sx = f => pad.l + f * (W - pad.l - pad.r);
+  const sy = t => H - pad.b - t * (H - pad.t - pad.b);
+
+  function statsAt(c) {
+    let tp=0, fn=0, fp=0, tn=0;
+    rows.forEach(r => {
+      const pred = r.p >= c ? 1 : 0;
+      if (r.y===1 && pred===1) tp++; else if (r.y===1 && pred===0) fn++;
+      else if (r.y===0 && pred===1) fp++; else tn++;
+    });
+    const sen = tp/(tp+fn), spe = tn/(tn+fp), fpr = 1 - spe, acc = (tp+tn)/rows.length;
+    const q = Math.pow(rows.length - (tp+tn)*2, 2) / rows.length;
+    return {tp, fn, fp, tn, sen, spe, fpr, acc, q};
+  }
+
+  const rocPts = [];
+  for (let c = 1.01; c >= -0.01; c -= 0.02) {
+    const s = statsAt(c);
+    rocPts.push({fpr: s.fpr, tpr: s.sen});
+  }
+
+  function draw() {
+    const c = parseFloat(document.getElementById("rc-cut").value);
+    document.getElementById("rc-cut-v").textContent = c.toFixed(2);
+    document.getElementById("rc-50").className = Math.abs(c-0.50)<0.005 ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("rc-40").className = Math.abs(c-0.40)<0.005 ? "ols-btn" : "ols-btn secondary";
+
+    const s = statsAt(c);
+    document.getElementById("rc-sen").textContent = (s.sen*100).toFixed(1) + "%";
+    document.getElementById("rc-spe").textContent = (s.spe*100).toFixed(1) + "%";
+    document.getElementById("rc-acc").textContent = (s.acc*100).toFixed(0) + "%";
+    document.getElementById("rc-q").textContent   = s.q.toFixed(2);
+    document.getElementById("rc-mat").innerHTML =
+      `<table style="width:100%; border-collapse:collapse; text-align:center;">` +
+      `<tr><th>Observed \\ Pred</th><th>No (0)</th><th>Yes (1)</th></tr>` +
+      `<tr><td><strong>No Enroll (0)</strong></td><td style="color:#1D4ED8;font-weight:700;">TN=${s.tn}</td><td style="color:#BA0C2F;">FP=${s.fp}</td></tr>` +
+      `<tr><td><strong>Enrolled (1)</strong></td><td style="color:#BA0C2F;">FN=${s.fn}</td><td style="color:#15803D;font-weight:700;">TP=${s.tp}</td></tr></table>`;
+
+    let out = `<text x="${W/2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">ROC Curve (GPA → College Enrollment) &amp; Active Cutoff = ${c.toFixed(2)}</text>`;
+    [0,0.25,0.5,0.75,1].forEach(v => {
+      out += `<line x1="${pad.l}" y1="${sy(v)}" x2="${W-pad.r}" y2="${sy(v)}" stroke="#E2E8F0"/>`;
+      out += `<line x1="${sx(v)}" y1="${pad.t}" x2="${sx(v)}" y2="${H-pad.b}" stroke="#E2E8F0"/>`;
+      out += `<text x="${pad.l-8}" y="${sy(v)+4}" text-anchor="end" font-size="11" fill="#64748B">${v.toFixed(2)}</text>`;
+      out += `<text x="${sx(v)}" y="${H-pad.b+18}" text-anchor="middle" font-size="11" fill="#64748B">${v.toFixed(2)}</text>`;
+    });
+    out += `<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(1)}" y2="${sy(1)}" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-8}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">False Positive Rate (1 − Specificity)</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">True Positive Rate (Sensitivity)</text>`;
+
+    let d = rocPts.map((p,i) => (i===0?"M":"L") + `${sx(p.fpr).toFixed(1)},${sy(p.tpr).toFixed(1)}`).join(" ");
+    out += `<path d="${d}" fill="none" stroke="#1D4ED8" stroke-width="3"/>`;
+    out += `<circle cx="${sx(s.fpr)}" cy="${sy(s.sen)}" r="8" fill="#BA0C2F" stroke="#FFFFFF" stroke-width="2.2"/>`;
+    out += `<text x="${Math.min(W-150, sx(s.fpr)+12)}" y="${Math.max(42, sy(s.sen)-10)}" font-size="12" font-weight="700" fill="#BA0C2F">Cutoff ${c.toFixed(2)} (TPR ${(s.sen*100).toFixed(0)}%, FPR ${(s.fpr*100).toFixed(0)}%)</text>`;
+    svg.innerHTML = out;
+  }
+  document.getElementById("rc-50").addEventListener("click", () => { document.getElementById("rc-cut").value = 0.50; draw(); });
+  document.getElementById("rc-40").addEventListener("click", () => { document.getElementById("rc-cut").value = 0.40; draw(); });
+  document.getElementById("rc-cut").addEventListener("input", draw);
+  draw();
+})();
+</script>
+```
+
+---
+
+## Assumptions & Conditions of Logistic Regression
+
+Logistic regression does **NOT** require normal residuals or homoscedasticity—instead, check:
+
+:::: {.columns}
+::: {.column width="50%"}
+### Core Assumptions
+1. **Noncollinearity:** Predictors are not excessively correlated (check VIF).
+2. **Linearity in the Logit:** Continuous predictors relate linearly to the **log-odds** of $Y$.
+3. **Independence of Errors:** Observations are not clustered/repeated.
+4. **Fixed $X$ Values:** Predictors measured reliably without major measurement error.
+:::
+::: {.column width="50%"}
+### Essential Data Conditions
+1. **Nonzero Cell Counts:** Avoid empty cells in categorical × outcome crosstabs.
+2. **Nonseparation:** No predictor perfectly separates `0`s from `1`s (separation blows up SEs!).
+3. **No Extreme Influential Points:** Check Cook's $D$ / Pregibon diagnostics.
+4. **Sufficient Sample Size:** Roughly $\ge 10\text{–}15$ events per predictor (EPV).
+:::
+::::
+
+---
+
+## Worked Example 2: Passing a Stats Test ([`passing.sav`](logistic/passing.sav){download=""})
+
+*Variables:* `passed` (`1 = Passed`, `0 = Did Not Pass`), `hours` of study, and `gender` (`1 = male`, `0 = female`). Also practice in JASP with `Unsheltered-demographic-survey.jasp` / [`heart.jasp`](logistic/heart.jasp){download=""}.
+
+- **Hours Only ($b_{\text{hours}} = 0.082$):** $\text{OR} = e^{0.082} = \mathbf{1.085}$ $\implies$ each additional hour of studying increases the odds of passing by **8.5%** (`1.085×`).
+
+| Study Hours ($X$) | 0 | 50 | 100 | 150 | 200 | 250 |
+|---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **$P(\text{Pass} \mid X)$** | 0.0055 | 0.0603 | 0.4286 | 0.6298 | 0.8975 | 0.9783 |
+
+- **Adding Gender ($b_{\text{male}} = -0.654$):** $\text{OR} = e^{-0.654} = \mathbf{0.520}$ *(slides: `0.51`)* $\implies$ $(0.520 - 1) \times 100 = \mathbf{-48.0\%}$: odds of passing are **48% lower** for males compared to females, holding study hours constant ([`probability of passing by gender.xlsx`](logistic/probability%20of%20passing%20by%20gender.xlsx){download=""}).
+
+---
+
+## Annotated R Output: Lab 7 Opioid Overdose Mortality ([`cook_county_me_cases.csv`](../course-data/cook_county_me_cases.csv){download=""})
+
+*Mirrors [`lab-07-starter.Rmd`](../labs/starters/lab-07-starter.Rmd){download=""} — Cook County Medical Examiner Records ($N = 4,304$, 10.6% opioid-involved)*
+
+:::: {.columns}
+::: {.column width="54%"}
+```{r lab7-code, echo=TRUE}
+m7 <- glm(opioid_bin ~ age + male_bin, data = me_clean,
+          family = binomial())
+exp(coef(m7))
+```
+
+```{r lab7-tbl}
+broom::tidy(m7, conf.int = TRUE, exponentiate = TRUE) %>%
+  mutate(term = recode(term, "(Intercept)" = "(Intercept)", "age" = "Age (years)", "male_bin" = "Male (vs. Female)")) %>%
+  select(Term = term, OR = estimate, `95% CI Low` = conf.low, `95% CI High` = conf.high, p = p.value) %>%
+  knitr::kable(digits = 3)
+```
+
+```{r lab7-roc, fig.width=5.6, fig.height=2.3, dpi=150}
+roc_df <- tibble(fpr = 1 - roc7$specificities, tpr = roc7$sensitivities)
+ggplot(roc_df, aes(fpr, tpr)) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "#94A3B8") +
+  geom_line(color = "#BA0C2F", linewidth = 1.3) +
+  labs(title = sprintf("ROC Curve: Opioid Involvement (AUC = %.4f)", auc7),
+       x = "False Positive Rate (1 − Specificity)", y = "Sensitivity") +
+  theme_minimal(base_size = 10)
+```
+:::
+::: {.column width="46%"}
+```{=html}
+<div style="font-size:0.74em; line-height:1.38;">
+  <div style="background:#FFF9FA; border-left:4px solid #BA0C2F; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[1] Age (OR = 0.976, p &lt; .001):</strong> Each additional year of age lowers the odds of opioid involvement by <strong>2.4%</strong> (<code>(0.976 − 1) × 100</code>), reflecting heightened overdose risk among younger/working-age adults.
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #334155; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[2] Male (OR = 1.217, p = .092):</strong> Male decedents have <strong>21.7% higher odds</strong>, though the 95% CI [0.971, 1.537] crosses <code>1.0</code>.
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #1D4ED8; padding:6px 9px; border-radius:0 5px 5px 0;">
+    <strong>[3] Modest AUC (0.667):</strong> Age &amp; sex alone are not enough—neighborhood deprivation, fentanyl supply, and naloxone/treatment access are essential social work predictors!
+  </div>
+</div>
+```
+:::
+::::
+
+---
+
+## Next Steps: Lab 7, ML Extension & All Week 7 Downloads
+
+- **Today's Hands-On Lab:** **[Lab 7: Logistic Regression & ROC (Cook County Opioid Overdose)](../labs/lab-07-logistic-regression.html){target="_blank"}**
+  - Direct downloads: [`lab-07-starter.Rmd`](../labs/starters/lab-07-starter.Rmd){download=""} + [`cook_county_me_cases.csv`](../course-data/cook_county_me_cases.csv){download=""}
+- **In-Class Demos & Scripts:** [Logistic Regression in R (+ Optional Random Forest ML Extension)](../logistic.html){target="_blank"} | [AI & ML in Social Work](../ai-and-machine-learning.html){target="_blank"} | [Data Catalogue](../data-catalogue.html){target="_blank"}
+- **Lecture Datasets & Spreadsheets:** [`gpa-college-enroll.sav`](logistic/gpa-college-enroll.sav){download=""} | [`gpa_college_enrollment_example.xlsx`](logistic/gpa_college_enrollment_example.xlsx){download=""} | [`passing.sav`](logistic/passing.sav){download=""} | [`probability of passing by gender.xlsx`](logistic/probability%20of%20passing%20by%20gender.xlsx){download=""} | [`heart.jasp`](logistic/heart.jasp){download=""}
+- **Original PowerPoint (unchanged):** [`logistic_regression-lecture.pptx`](logistic/logistic_regression-lecture.pptx){download=""}

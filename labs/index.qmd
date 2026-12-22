@@ -1,0 +1,37 @@
+---
+title: "Weekly R Labs (.Rmd)"
+subtitle: "Beginner-friendly, self-graded R Markdown (.Rmd) labs paired with every Spring 2027 lecture—built using real social work datasets."
+page-layout: full
+---
+
+## How to Complete Your Weekly R Lab (No Prior Coding Needed!)
+
+Every Tuesday lab is provided as a ready-to-run **R Markdown (`.Rmd`)** file. All of the R code is already written inside gray code chunks—you just follow the plain-English prompts:
+
+1. **Download Two Files** from the top of that week's lab page: the **`.Rmd` Lab File** and the **Real Dataset** (`.csv` or `.sav`). Save both in the **same folder** on your computer (e.g., `SW8409_Labs`).
+2. **Open the `.Rmd` File in RStudio** (double-click it, or go to *File → Open File* in RStudio).
+3. **Fill in the Clearly Marked Prompts:** Look for prompts like `"ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE"` or `ENTER_VARIABLE_NAME_HERE`, type in the requested text, and click the **green Play button (▶)** at the top-right corner of the chunk.
+4. **Run the Built-In Self-Check:** Click the green **Play (▶)** button on the self-check chunk in RStudio to get instant `[PASS]` feedback or a helpful hint.
+5. **Knit Your Report:** Click the **Knit** button at the top of RStudio to generate a clean HTML report of your work.
+
+::: {.callout-note title="First Time Using R?"}
+Start with **[Week 1: Getting Started with R, RStudio, JASP & jamovi](../01-introduction.qmd)** for step-by-step installation instructions (including how to request installation on an OSU/university-issued computer).
+:::
+
+## All Spring 2027 Labs
+
+| Week & Date | Lab Page | Statistical Focus | Real Dataset | Download `.Rmd` |
+|---|---|---|---|---|
+| **Wk 1 (Jan 12)** | [Lab 1: Getting Started with R & Equity Data](lab-01-intro-r.qmd) | Opening RStudio, loading CSVs, rate ratios | `inf_mortality_ex.csv` | [lab-01-starter.Rmd](starters/lab-01-starter.Rmd){download="lab-01-starter.Rmd"} |
+| **Wk 2 (Jan 19)** | [Lab 2: Child Welfare Data Wrangling](lab-02-wrangling-child-welfare.qmd) | `dplyr` filtering, grouping, `ggplot2` | `nm_cps_accepted.csv` | [lab-02-starter.Rmd](starters/lab-02-starter.Rmd){download="lab-02-starter.Rmd"} |
+| **Wk 3 (Jan 26)** | [Lab 3: Simple Linear Regression](lab-03-simple-regression.qmd) | OLS `lm()`, slope, intercept, $R^2$ | `brfss_aces_subset.csv` | [lab-03-starter.Rmd](starters/lab-03-starter.Rmd){download="lab-03-starter.Rmd"} |
+| **Wk 4 (Feb 2)** | [Lab 4: Multiple Regression](lab-04-multiple-regression.qmd) | Partial slopes, $F$-test, adjusted $R^2$ | `svi_2022_ohio_tract.csv` | [lab-04-starter.Rmd](starters/lab-04-starter.Rmd){download="lab-04-starter.Rmd"} |
+| **Wk 5 (Feb 9)** | [Lab 5: Effect Sizes & Confidence Intervals](lab-05-effect-sizes.qmd) | Standardized $\beta$, 95% CIs, practical significance | `KSPRAMS_SUB_COR.csv` | [lab-05-starter.Rmd](starters/lab-05-starter.Rmd){download="lab-05-starter.Rmd"} |
+| **Wk 6 (Feb 16)** | [Lab 6: Regression Assumptions & Diagnostics](lab-06-assumptions.qmd) | Residuals, Cook's $D$, influential tracts | `svi_2022_ohio_tract.csv` | [lab-06-starter.Rmd](starters/lab-06-starter.Rmd){download="lab-06-starter.Rmd"} |
+| **Wk 7 (Feb 23)** | [Lab 7: Logistic Regression & ROC](lab-07-logistic-regression.qmd) | `glm(binomial)`, odds ratios, ROC/AUC | `cook_county_me_cases.csv` | [lab-07-starter.Rmd](starters/lab-07-starter.Rmd){download="lab-07-starter.Rmd"} |
+| **Wk 8 (Mar 2)** | [Lab 8: Mediation Analysis](lab-08-mediation.qmd) | Paths $a, b, c, c'$, indirect effect $a \times b$ | `nscaw.sav` | [lab-08-starter.Rmd](starters/lab-08-starter.Rmd){download="lab-08-starter.Rmd"} |
+| **Wk 9 (Mar 9)** | [Lab 9: Moderation & Interactions](lab-09-moderation.qmd) | Interaction terms, simple slopes, plots | `nscaw.sav` & Chicago data | [lab-09-starter.Rmd](starters/lab-09-starter.Rmd){download="lab-09-starter.Rmd"} |
+| **Wk 11 (Mar 23)** | [Lab 11: Reliability & EFA](lab-11-efa.qmd) | Cronbach's $\alpha$, KMO, oblimin EFA | `depress.sav` (CES-D) | [lab-11-starter.Rmd](starters/lab-11-starter.Rmd){download="lab-11-starter.Rmd"} |
+| **Wk 12 (Mar 30)** | [Lab 12: Latent Class Analysis](lab-12-lca.qmd) | `poLCA`, BIC selection, profile plots | `NCHS_aces.csv` | [lab-12-starter.Rmd](starters/lab-12-starter.Rmd){download="lab-12-starter.Rmd"} |
+| **Wk 13 (Apr 6)** | [Lab 13: Network Analysis in R](lab-13-network-science.qmd) | `igraph` density, degree, betweenness & symptom strength | `recovery_nodes.csv`, `recovery_edges.csv`, `homeless_health.csv` | [lab-13-starter.Rmd](starters/lab-13-starter.Rmd){download="lab-13-starter.Rmd"} |
+| **Wk 14 (Apr 13)** | [Lab 14: Self-Harm & Overdose Synthesis](lab-14-synthesis.qmd) | Full reproducible workflow & reporting | `neiss_dv_self_directed.csv` & `accidental_drug_deaths.csv` | [lab-14-starter.Rmd](starters/lab-14-starter.Rmd){download="lab-14-starter.Rmd"} |

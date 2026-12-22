@@ -1,0 +1,99 @@
+---
+title: "Logistic Regression"
+format:
+  html:
+    toc: true
+    number-sections: false
+    theme: sandstone
+---
+
+::: {.callout-note title="Spring 2027 Companion R Lab — Week 7 • Tue, Feb 23, 2027"}
+**Room:** Stillman Hall 444 (10:00 AM – 12:45 PM)  
+**Hands-On Practice:** [Lab 7: Logistic Regression & ROC (Cook County Opioid Overdose)](labs/lab-07-logistic-regression.qmd)  
+**Data:** Download all course datasets on the [Data Catalogue](data-catalogue.qmd).
+:::
+
+
+# Week 7: February 23, 2027
+
+## Reading
+
+-   Diez et al. Chapter 9: Logistic Regression, from pp 371; sec. 9.5
+-   See resources
+
+## Introduction to the Topic
+
+This week, we focus on **logistic regression**, a statistical method used to model binary outcomes and predict probabilities. Logistic regression is a cornerstone technique in statistical modeling, particularly for research questions involving categorical dependent variables.
+
+------------------------------------------------------------------------
+
+## Key Concepts:
+
+-   **Logistic Regression Models**: Analyze the relationship between independent variables and a binary dependent variable (e.g., success vs. failure).
+-   **Odds Ratios**: Interpret the effect of predictors on the likelihood of the outcome.
+-   **Model Fit and Diagnostics**: Evaluate the accuracy and robustness of logistic regression models.
+
+------------------------------------------------------------------------
+
+## Relevance:
+
+-   Students will learn how to build logistic regression models and interpret their results, including coefficients, odds ratios, and predicted probabilities.
+-   Students will explore model evaluation techniques, such as goodness-of-fit measures and ROC curves.
+
+------------------------------------------------------------------------
+
+## Why This Is Important:
+
+-   Logistic regression is widely used in various fields, including social sciences, medicine, and marketing, to answer questions about classification and prediction.
+-   Understanding logistic regression provides the foundation for advanced modeling techniques like multinomial and ordinal regression.
+
+------------------------------------------------------------------------
+
+## How This Ties Into the Overall Course:
+
+-   Builds upon previous weeks' focus on linear regression and effect sizes, extending these concepts to binary outcomes.
+-   Prepares students for upcoming topics like machine learning classification models and survival analysis, where logistic regression plays a foundational role.
+
+By the end of this week, students will be able to confidently apply logistic regression to real-world problems, interpret model outputs, and evaluate model performance for binary classification tasks.
+
+## Class Files
+
+### Lecture Notes
+
+::: {.callout-tip title="Interactive Lecture Slides (Spring 2027) — Risk Ratios, Odds Ratios & Logistic Regression"}
+Explore the interactive RevealJS slide deck below (with live Probability ↔ Odds & 2×2 Risk/OR Explorer, Logistic S-Curve Explorer, Classification Cutoff & ROC Explorer, and Annotated Lab 7 R Output on Cook County Opioid Overdose Data) — or [Open Full-Screen Slides →](slides/logistic-interactive.html){target="_blank"}.
+
+<iframe src="slides/logistic-interactive.html" width="100%" height="540" style="border:1px solid #CBD5E1; border-radius:8px; margin-top:0.5rem;" allowfullscreen></iframe>
+:::
+
+-   [Today's Lecture Notes — Updated 2026 PowerPoint (`logistic_regression-lecture.pptx`)](slides/logistic/logistic_regression-lecture.pptx)
+-   [Original Lecture Notes (`logistic_regression.pptx`)](slides/logistic/logistic_regression.pptx) and a review of [risk and odds calculations](slides/logistic/risk_odds.html) using contingency tables
+
+### R Code
+
+-   [Script 1: Logistic Regression](logistic.qmd) Application of Logistic Regression using R
+
+### Data Sets
+
+-   [GPA-College Enrollment Example](slides/logistic/gpa-college-enroll.sav): In class example showing the mechanics of logistic regression?
+-   Predicting Probabilities with Logistic Regression [Here](slides/logistic/gpa_college_enrollment_example.xlsx) is an excel file illustrating the math behind predicting probabilities
+-   [An annotated](slides/logistic/heart.jasp) jasp file of logistic regression output including how to do the log-likelihood test
+
+### Resources
+
+-   There are a million ways to [recode variables](https://shanghai.hosting.nyu.edu/data/r/data-transformation.html#recode()_to_replace_values) in R
+-   Now that you are familiar with using R, check out this amazing book called [R for Data Science](https://r4ds.had.co.nz/) which is written by the Hadley who co-authored the tidyverse suite.
+
+------------------------------------------------------------------------
+
+## Additional Notes
+
+-   Keep calm and don't be a dummy.
+
+---
+
+## Extra Optional Content: Extending Logistic Regression with Machine Learning
+
+::: {.callout-tip title="Optional ML Extension: From Logistic Regression to Random Forests"}
+Curious how binary logistic regression extends into supervised machine learning? Open the **Extra Optional Content** panel at the bottom of our [Logistic Regression In-Class Demo](logistic.qmd#extra-optional-content-extending-logistic-regression-with-random-forests) for a live R walkthrough comparing **Logistic Regression (`glm`)** vs. **Random Forest Classification (`ranger`)** using ROC/AUC curves (`pROC`), and visit [AI & Machine Learning in Social Work Research](ai-and-machine-learning.qmd) to explore algorithmic fairness and environmental impact with real Ohio data.
+:::

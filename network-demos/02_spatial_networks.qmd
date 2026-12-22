@@ -1,0 +1,648 @@
+---
+title: "Notebook 02. Spatial Networks: Gun Violence Exposure and Segregation Along Walkable Streets"
+subtitle: "Everything Is Connected: Network Science for Social Work Research (SSWR 2027)"
+author: "Gia Elise Barboza-Salerno, JD, MA, MS, PhD | The Ohio State University | ISSUES Lab"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-tools: true
+    embed-resources: true
+    theme: cosmo
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(fig.width = 8, fig.height = 6, dpi = 120)
+```
+
+::: {.callout-important title="All data in this notebook are simulated"}
+The street grid, schools, gunshot locations, and block populations were created by `data-raw/simulate_data.R`. The neighborhood does not exist. It was built to resemble the *kind* of place studied in the published work: a grid street layout, a physical barrier, schools, and gunfire concentrated on a few corridors. Results here teach the method. They are not findings about any real community.
+:::
+
+## Learning objectives
+
+By the end of this notebook you will be able to:
+
+1. Turn a table of street segments into a spatial network in R.
+2. Compute walking distance along streets and compare it with straight-line distance.
+3. Count gunshot detections that a student can reach on foot within 5 and 15 minutes.
+4. Test whether events cluster along a street network, and whether they cluster near schools.
+5. Estimate where on the street network events are most concentrated.
+6. Measure racial segregation in a neighborhood defined by walking distance.
+
+## The research questions
+
+> **1. How much gunfire can a student reach on foot within 5 and 15 minutes of school during the morning and afternoon commutes, and does gunfire cluster along walkable streets, near schools, and near Safe Passage routes?**
+>
+> **2. When the neighborhood around a school is defined by walking distance instead of a circle on a map, how racially segregated is that neighborhood, and do the most segregated school neighborhoods carry the most gunfire exposure?**
+
+Question 1 is the question asked in the two published studies below. Question 2 connects it to the structural conditions those studies name as the root of the problem.
+
+::: {.callout-note title="Published research spotlight"}
+**Compton, California.** Barboza-Salerno, G. E., & Meshelemiah, J. C. A. (2023). Gun violence on walkable routes to and from school: Recommendations for policy and practice. *Journal of Urban Health, 100*, 1102 to 1117. <https://doi.org/10.1007/s11524-023-00802-2>
+
+- Gun homicides from 2000 to 2021 were placed on the pedestrian street network.
+- Almost every school had at least one shooting within a 5-minute walk (about 400 m). For 37.8% of schools the *average* distance to shootings was under 400 m.
+- The mean distance from a school to nearby shootings was 458 m (median 428 m).
+- The closest shooting to any school was 30 m from an elementary school.
+- Shootings clustered near schools along the street network at every distance tested.
+
+**Englewood, Chicago.** Barboza-Salerno, G., Duhaney, S., & Yang, H. (2024). Spatial accessibility to gun violence exposure on walkable routes to and from school. *SSM Population Health, 28*, 101730. <https://doi.org/10.1016/j.ssmph.2024.101730>
+
+- Acoustic sensors detected 610 gunshot incidents on school days in the 2021 to 2022 school year: 76 during the morning commute (6 to 9 AM) and 320 during the afternoon commute (3 to 6 PM).
+- 40% of schools had at least one gunshot within 400 m during the morning commute and 62.2% during the afternoon commute.
+- On average 0.31 gunshots were reachable within a 5-minute walk and 4.32 within a 15-minute walk in the morning. In the afternoon the averages were 1.30 and 18.06.
+- 27 morning and 109 afternoon gunshots occurred along Safe Passage routes.
+
+**Los Angeles County.** Barboza-Salerno, G. E., Thurston, H., & Freisthler, B. (2025). The spatial scale and spread of child victimization. *Journal of Interpersonal Violence, 40*(1-2), 121 to 152. <https://doi.org/10.1177/08862605241245388> (used in the extended pathway)
+:::
+
+::: {.callout-tip title="Theory: why measure along the street network?"}
+- **People do not travel in straight lines.** A circle drawn around a school includes places a child cannot walk to and may leave out places she walks past every day.
+- **Activity spaces.** Exposure happens where daily routines take people: the route to school, not only the home address.
+- **Structural racism and the built environment.** Rail lines, highways, and street layouts were placed by planning decisions. They can separate groups that live close together and they shape who is exposed to what.
+- **Two measurement problems.** The *modifiable areal unit problem*: results change when you change the boundaries. The *uncertain geographic context problem*: we may be measuring the wrong area for the person.
+:::
+
+## Packages
+
+```{r}
+#| label: packages
+library(sf)          # spatial data
+library(sfnetworks)  # spatial networks
+library(tidygraph)
+library(igraph)
+library(spNetwork)   # K-functions and kernel density on a network
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(patchwork)
+
+scarlet <- "#BA0C2F"; dark <- "#3F4443"; grey <- "#A7B1B7"
+```
+
+## The data
+
+```{r}
+#| label: read-data
+edges_tbl <- read.csv("data/street_edges.csv")
+schools   <- read.csv("data/schools.csv")
+shots     <- read.csv("data/gunshots.csv")
+blocks    <- read.csv("data/blocks.csv")
+
+# The simulated coordinates are meters on a flat plane. Some functions refuse
+# to run without a projected coordinate system, so we attach a generic one.
+# With real data you would use the projection for your area (for example a
+# State Plane or UTM zone) instead.
+local_crs <- st_crs("+proj=tmerc +lat_0=0 +lon_0=0 +k=1 +x_0=0 +y_0=0 +units=m")
+
+# Street segments: build a line from each pair of end points
+streets <- st_sf(
+  edges_tbl,
+  geometry = st_sfc(lapply(seq_len(nrow(edges_tbl)), function(i)
+    st_linestring(matrix(c(edges_tbl$x1[i], edges_tbl$y1[i],
+                           edges_tbl$x2[i], edges_tbl$y2[i]), ncol = 2, byrow = TRUE))), crs = local_crs))
+
+# Points: coordinates are in meters on a local plane
+schools_sf <- st_as_sf(schools, coords = c("x", "y"), remove = FALSE, crs = local_crs)
+shots_sf   <- st_as_sf(shots,   coords = c("x", "y"), remove = FALSE, crs = local_crs)
+blocks_sf  <- st_as_sf(blocks,  coords = c("x", "y"), remove = FALSE, crs = local_crs)
+
+table(shots$period)
+```
+
+### Data dictionary
+
+| File | Variable | Meaning |
+|---|---|---|
+| `street_edges.csv` | `edge_id`, `from`, `to` | Segment identifier and the two intersections it joins |
+| | `x1`, `y1`, `x2`, `y2` | End points in meters |
+| | `length_m` | Segment length in meters |
+| | `spp_route` | School whose Safe Passage route includes this segment (blank if none) |
+| `street_nodes.csv` | `node_id`, `x`, `y` | Intersections |
+| `schools.csv` | `school_id`, `name`, `level`, `x`, `y`, `side` | Twelve schools; `side` is west or east of the rail corridor |
+| `gunshots.csv` | `shot_id`, `x`, `y`, `date`, `hour`, `rounds` | One row per detected gunshot incident on a school day |
+| | `period` | Morning commute (6 to 9 AM), Afternoon commute (3 to 6 PM), or Other |
+| `blocks.csv` | `block_id`, `x`, `y` | Census-block-like units (center point) |
+| | `pop_black`, `pop_latino`, `pop_white`, `pop_other` | Residents by group |
+
+```{r}
+#| label: fig-map
+#| fig-cap: "The simulated neighborhood. A rail corridor with only three crossings runs north to south through the middle."
+ggplot() +
+  geom_sf(data = streets, color = grey, linewidth = 0.4) +
+  geom_sf(data = filter(streets, spp_route != ""), color = dark, linewidth = 1.1) +
+  geom_sf(data = shots_sf, color = scarlet, alpha = 0.35, size = 0.9) +
+  geom_sf(data = schools_sf, shape = 22, fill = "white", color = "black", size = 3.5, stroke = 1) +
+  labs(title = "Streets (grey), Safe Passage routes (dark), gunshots (red), schools (squares)") +
+  theme_void()
+```
+
+## Workshop pathway
+
+### Step 1. Build the street network
+
+A spatial network has **nodes** (intersections) and **edges** (street segments). `as_sfnetwork()` finds the shared end points for us. The **weight** of each edge is its length, so the "shortest path" is the shortest walk.
+
+```{r}
+#| label: build-network
+net <- as_sfnetwork(streets, directed = FALSE) |>
+  activate("edges") |>
+  mutate(weight = as.numeric(edge_length()))
+
+net
+```
+
+Schools, homes, and gunshots are rarely located exactly at an intersection. `st_network_blend()` places each point on the nearest street and adds it to the network as a new node, so distances start and end at the right place.
+
+```{r}
+#| label: blend
+all_points <- rbind(st_sf(geometry = st_geometry(schools_sf)),
+                    st_sf(geometry = st_geometry(shots_sf)),
+                    st_sf(geometry = st_geometry(blocks_sf)))
+
+net <- st_network_blend(net, all_points, tolerance = 150) |>
+  activate("edges") |>
+  mutate(weight = as.numeric(edge_length()))
+
+c(nodes = vcount(net), edges = ecount(net), components = components(net)$no)
+```
+
+::: {.callout-note title="Under the hood"}
+Shortest paths are found with Dijkstra's algorithm. Start at the origin with distance zero. Repeatedly move to the closest node you have not yet settled, and update the distance to each of its neighbors if going through this node is shorter. Stop when every node is settled. `st_network_cost()` does this for many origins and destinations at once and returns a matrix of distances.
+:::
+
+### Step 2. Signature demonstration: how close is close?
+
+Two homes sit on opposite sides of the rail corridor.
+
+```{r}
+#| label: close
+home_a <- blocks_sf |> filter(x == 1500, y == 700)
+home_b <- blocks_sf |> filter(x == 1900, y == 700)
+
+straight <- as.numeric(st_distance(home_a, home_b))
+walk     <- as.numeric(st_network_cost(net, from = home_a, to = home_b, weights = "weight"))
+
+tibble(measure = c("Straight-line distance (m)", "Walking distance along streets (m)",
+                   "Walking time at 3.8 km/h (min)"),
+       value = round(c(straight, walk, walk / (3800 / 60)), 1))
+```
+
+```{r}
+#| label: fig-close
+#| fig-cap: "The two homes are 400 m apart in a straight line. The walk between them has to use one of three rail crossings."
+path <- st_network_paths(net, from = home_a, to = home_b, weights = "weight")
+route <- net |> activate("edges") |> slice(path$edge_paths[[1]]) |> st_as_sf()
+
+ggplot() +
+  geom_sf(data = streets, color = grey, linewidth = 0.4) +
+  geom_sf(data = st_buffer(home_a, straight), fill = NA, color = dark, linetype = "dashed") +
+  geom_sf(data = route, color = scarlet, linewidth = 1.6) +
+  geom_sf(data = rbind(home_a, home_b), size = 4, color = "black") +
+  labs(title = "Dashed circle: 400 m straight-line buffer. Red: the actual walk.") +
+  theme_void()
+```
+
+::: {.callout-tip title="Social work application"}
+If "the neighborhood" is supposed to mean the place a family actually moves through, the circle and the walk describe two different neighborhoods. Every measure built on that definition (exposure, access to services, segregation) inherits the choice.
+:::
+
+### Step 3. Gunfire near schools, measured along the streets
+
+We compute the walking distance from every school to every gunshot.
+
+```{r}
+#| label: school-distance
+d_school <- st_network_cost(net, from = schools_sf, to = shots_sf, weights = "weight")
+d_school <- matrix(as.numeric(d_school), nrow = nrow(schools_sf),
+                   dimnames = list(schools$school_id, shots$shot_id))
+dim(d_school)   # 12 schools by 610 gunshots
+```
+
+How many gunshots fall within a 5-minute walk (400 m, the distance used in the published studies) of each school, by time of day?
+
+```{r}
+#| label: within-400
+count_within <- function(dmat, radius, which_shots) rowSums(dmat[, which_shots, drop = FALSE] <= radius)
+
+am <- shots$period == "Morning commute"
+pm <- shots$period == "Afternoon commute"
+
+school_exposure <- schools |>
+  mutate(nearest_m    = round(apply(d_school, 1, min)),
+         am_400m      = count_within(d_school, 400, am),
+         pm_400m      = count_within(d_school, 400, pm),
+         all_400m     = count_within(d_school, 400, rep(TRUE, ncol(d_school)))) |>
+  select(school_id, level, side, nearest_m, am_400m, pm_400m, all_400m)
+
+school_exposure |> arrange(desc(pm_400m)) |> knitr::kable()
+```
+
+```{r}
+#| label: school-summary
+school_exposure |>
+  summarise(pct_schools_any_am = 100 * mean(am_400m > 0),
+            pct_schools_any_pm = 100 * mean(pm_400m > 0),
+            mean_am = mean(am_400m), mean_pm = mean(pm_400m),
+            closest_shot_m = min(nearest_m)) |>
+  knitr::kable(digits = 1)
+```
+
+#### Does the buffer type change the answer?
+
+```{r}
+#| label: buffer-compare
+d_euclid <- matrix(as.numeric(st_distance(schools_sf, shots_sf)), nrow = nrow(schools_sf))
+
+tibble(school_id = schools$school_id,
+       straight_line_400m = rowSums(d_euclid <= 400),
+       walking_400m       = rowSums(d_school <= 400)) |>
+  mutate(overcount = straight_line_400m - walking_400m) |>
+  knitr::kable()
+```
+
+A circle always counts at least as many events as a walking-distance buffer of the same radius, because a straight line is the shortest possible path. The size of the gap depends on the street layout around each school.
+
+### Step 4. How much gunfire is reachable from home on foot?
+
+The Englewood study asked how many gunshots a person could reach within a 5-minute and a 15-minute walk. The measure is a simple count:
+
+$$
+A_i = \sum_{j=1}^{n} O_j \, f(c_{ij}), \qquad f(c_{ij}) = \begin{cases} 1 & \text{if } c_{ij} \le c \\ 0 & \text{otherwise} \end{cases}
+$$
+
+$A_i$ is accessibility at origin $i$ (a block). $O_j$ is the number of gunshots at location $j$. $c_{ij}$ is the walking time between them and $c$ is the cutoff. At 3.8 km/h, 5 minutes is about 317 m and 15 minutes is about 950 m.
+
+```{r}
+#| label: accessibility
+speed_m_per_min <- 3800 / 60
+d_block <- st_network_cost(net, from = blocks_sf, to = shots_sf, weights = "weight")
+t_block <- matrix(as.numeric(d_block), nrow = nrow(blocks_sf)) / speed_m_per_min   # minutes
+
+blocks_sf <- blocks_sf |>
+  mutate(am_5  = rowSums(t_block[, am] <= 5),  am_15 = rowSums(t_block[, am] <= 15),
+         pm_5  = rowSums(t_block[, pm] <= 5),  pm_15 = rowSums(t_block[, pm] <= 15))
+
+blocks_sf |> st_drop_geometry() |>
+  summarise(across(c(am_5, am_15, pm_5, pm_15),
+                   list(mean = mean, sd = sd, max = max))) |>
+  pivot_longer(everything(), names_to = c("period", "minutes", "stat"), names_sep = "_") |>
+  pivot_wider(names_from = stat, values_from = value) |>
+  knitr::kable(digits = 2)
+```
+
+```{r}
+#| label: fig-accessibility
+#| fig-cap: "Gunshots reachable within a 15-minute walk of each block during the afternoon commute."
+ggplot() +
+  geom_sf(data = streets, color = "grey85", linewidth = 0.3) +
+  geom_sf(data = blocks_sf, aes(color = pm_15), size = 4.2, shape = 15) +
+  geom_sf(data = schools_sf, shape = 22, fill = "white", color = "black", size = 3, stroke = 1) +
+  scale_color_gradient(low = "#F3DCE0", high = scarlet, name = "Gunshots\nreachable") +
+  theme_void()
+```
+
+::: {.callout-warning title="Interpret with caution"}
+The published study used the `r5r` package, which routes on real OpenStreetMap data and takes the median over several departure times. Here we use plain shortest-path distance and one walking speed, which gives the same kind of count on a simulated grid. "Reachable" means a person *could* walk there in that time. It does not tell us who actually walked where, or who heard or saw what.
+:::
+
+### Step 5. Do gunshots cluster along the street network?
+
+A map of dots can look clustered just because streets themselves are unevenly laid out. The **network K-function** asks: around a typical gunshot, are there more other gunshots within walking distance *r* than we would see if the same number of gunshots were scattered at random along the same streets? The **G-function** asks the same thing for a ring at distance *r* instead of everything up to *r*.
+
+We compare the observed curve with an envelope from random simulations. A curve **above** the envelope means clustering at that distance. **Below** means events are more spread out than chance.
+
+```{r}
+#| label: kfunction
+#| fig-width: 10
+#| fig-height: 4.5
+set.seed(1102)
+shots_pm <- shots_sf |> filter(period == "Afternoon commute")
+
+k_pm <- kfunctions(streets, shots_pm,
+                   start = 0, end = 2000, step = 50, width = 200,
+                   nsim = 99, resolution = 50, conf_int = 0.05, verbose = FALSE)
+
+(k_pm$plotk + labs(title = "Network K-function, afternoon commute")) +
+(k_pm$plotg + labs(title = "Network G-function, afternoon commute"))
+```
+
+How many times more gunshots are found within 400 m of a gunshot than chance would give?
+
+```{r}
+#| label: k-ratio
+k_pm$values |>
+  filter(distances %in% c(200, 400, 800, 1200)) |>
+  mutate(expected_k = (lower_k + upper_k) / 2,
+         ratio_observed_to_expected = obs_k / expected_k) |>
+  select(distances, obs_k, expected_k, ratio_observed_to_expected) |>
+  knitr::kable(digits = 2)
+```
+
+#### Do gunshots cluster near schools?
+
+The **cross K-function** uses two kinds of points. It counts gunshots within walking distance *r* of schools and compares that with random placement on the network.
+
+```{r}
+#| label: cross-k
+#| fig-height: 4.5
+set.seed(1102)
+ck <- cross_kfunctions(streets, schools_sf, shots_pm,
+                       start = 0, end = 2000, step = 50, width = 200,
+                       nsim = 99, conf_int = 0.05, verbose = FALSE)
+ck$plotk + labs(title = "Cross K-function: afternoon gunshots around schools")
+```
+
+::: {.callout-warning title="Interpret with caution"}
+Clustering near schools does not show that schools *cause* or *attract* gun violence. Schools are placed where people live, and so are the conditions that produce violence. The cross K-function describes where students are exposed. It does not explain why.
+:::
+
+### Step 6. Where on the network is gunfire most concentrated?
+
+Network kernel density estimation spreads each event along the streets around it (not across empty lots) and adds the contributions up. We cut the streets into short pieces called *lixels* and estimate density at the center of each one. The bandwidth (400 m here) sets how far each event's influence reaches.
+
+```{r}
+#| label: nkde
+lixels  <- lixelize_lines(streets, 100, mindist = 50)
+centers <- lines_center(lixels)
+
+lixels$density_pm <- nkde(streets, events = shots_pm, w = rep(1, nrow(shots_pm)),
+                          samples = centers, kernel_name = "quartic", bw = 400,
+                          div = "bw", method = "discontinuous", digits = 1, tol = 1,
+                          grid_shape = c(1, 1), max_depth = 8, agg = 5,
+                          sparse = TRUE, verbose = FALSE)
+```
+
+```{r}
+#| label: fig-nkde
+#| fig-cap: "Network kernel density of afternoon-commute gunshots (400 m bandwidth), with Safe Passage routes in black."
+ggplot() +
+  geom_sf(data = lixels, aes(color = density_pm), linewidth = 1.3) +
+  geom_sf(data = filter(streets, spp_route != ""), color = "black", linewidth = 0.5, linetype = "dashed") +
+  geom_sf(data = schools_sf, shape = 22, fill = "white", color = "black", size = 3, stroke = 1) +
+  scale_color_gradient(low = "#EEEEEE", high = scarlet, name = "Density") +
+  theme_void()
+```
+
+#### Gunfire on Safe Passage routes
+
+```{r}
+#| label: spp
+routes <- streets |> filter(spp_route != "") |> group_by(spp_route) |> summarise()
+near_route <- st_is_within_distance(routes, shots_sf, dist = 25)   # on the route itself
+
+on_any_route <- unique(unlist(near_route))
+
+tibble(route_school = routes$spp_route,
+       morning   = sapply(near_route, function(i) sum(am[i])),
+       afternoon = sapply(near_route, function(i) sum(pm[i]))) |>
+  bind_rows(tibble(route_school = "All routes",
+                   morning   = sum(am[on_any_route]),
+                   afternoon = sum(pm[on_any_route]))) |>
+  knitr::kable()
+```
+
+::: {.callout-tip title="Social work application"}
+A route can be *safer* than the streets around it and still not be *safe*. Overlaying the density surface on the routes shows which schools have high-density streets close by with no route covering them, and which routes run straight through a high-density corridor.
+:::
+
+### Step 7. Segregation in a walking-distance neighborhood
+
+Now the structural question. For each school we define its neighborhood as every block a person can reach within a set walking distance, add up the residents by group, and compare that mix with the whole study area.
+
+Three measures, each answering a different question:
+
+$$
+LQ_{ig} = \frac{p_{ig}}{P_g} \qquad\qquad H_i = -\sum_g p_{ig}\,\log(p_{ig}) \qquad\qquad D_i = \sum_g p_{ig}\,\log\!\left(\frac{p_{ig}}{P_g}\right)
+$$
+
+- $p_{ig}$ is the share of group $g$ in the neighborhood around location $i$. $P_g$ is its share in the whole study area.
+- **Location quotient (LQ)**: is the group over-represented here (above 1) or under-represented (below 1)?
+- **Entropy (H)**: how mixed is this neighborhood on its own terms? Higher means more diverse.
+- **Divergence (D)**: how different is this neighborhood's mix from the region's? Zero means it mirrors the region. Higher means more segregated.
+
+```{r}
+#| label: segregation-functions
+groups <- c("pop_black", "pop_latino", "pop_white", "pop_other")
+P <- colSums(blocks[, groups]) / sum(blocks[, groups])   # fixed regional reference
+round(P, 3)
+
+seg_measures <- function(counts, P) {
+  p <- counts / sum(counts)
+  nz <- p > 0
+  c(pct_black  = unname(100 * p["pop_black"]),
+    lq_black   = unname(p["pop_black"] / P["pop_black"]),
+    entropy    = -sum(p[nz] * log(p[nz])),
+    divergence = sum(p[nz] * log(p[nz] / P[nz])))
+}
+```
+
+::: {.callout-note title="Under the hood"}
+The regional mix $P_g$ is computed **once** from the block table. Do not compute it by adding up the school neighborhoods. Those neighborhoods overlap, so residents who live near several schools would be counted several times.
+:::
+
+```{r}
+#| label: segregation-profile
+d_sb_net <- matrix(as.numeric(st_network_cost(net, from = schools_sf, to = blocks_sf, weights = "weight")),
+                   nrow = nrow(schools_sf))
+d_sb_euc <- matrix(as.numeric(st_distance(schools_sf, blocks_sf)), nrow = nrow(schools_sf))
+
+profile <- expand.grid(s = seq_len(nrow(schools)), radius = c(500, 1000, 1500, 2000),
+                       definition = c("Walking distance", "Straight-line buffer")) |>
+  rowwise() |>
+  mutate(res = list({
+    d <- if (definition == "Walking distance") d_sb_net[s, ] else d_sb_euc[s, ]
+    seg_measures(colSums(blocks[d <= radius, groups, drop = FALSE]), P)
+  })) |>
+  ungroup() |>
+  mutate(school_id = schools$school_id[s], side = schools$side[s]) |>
+  unnest_wider(res)
+
+profile |> filter(radius == 1000, definition == "Walking distance") |>
+  select(school_id, side, pct_black, lq_black, entropy, divergence) |>
+  knitr::kable(digits = 2)
+```
+
+```{r}
+#| label: fig-profile
+#| fig-cap: "Segregation profile. Each line is one school."
+ggplot(profile, aes(radius, divergence, group = school_id, color = side)) +
+  geom_line(linewidth = 0.8) + geom_point() +
+  facet_wrap(~definition) +
+  scale_color_manual(values = c(West = scarlet, East = dark), name = "Side of rail corridor") +
+  labs(x = "Neighborhood radius (m)", y = "Divergence from regional composition") +
+  theme_minimal()
+```
+
+```{r}
+#| label: profile-means
+profile |> group_by(definition, radius) |>
+  summarise(mean_divergence = mean(divergence), .groups = "drop") |>
+  pivot_wider(names_from = definition, values_from = mean_divergence) |>
+  knitr::kable(digits = 3)
+```
+
+A circle ignores the rail corridor, so it starts to take in residents from the other side at a shorter radius than a walking-distance neighborhood does. The circle makes the school's surroundings look closer to the regional mix (lower divergence) than they are for a person on foot.
+
+Which schools change most when we switch definitions?
+
+```{r}
+#| label: definition-gap
+profile |> filter(radius == 1000) |>
+  select(school_id, side, definition, divergence) |>
+  pivot_wider(names_from = definition, values_from = divergence) |>
+  mutate(difference = `Walking distance` - `Straight-line buffer`) |>
+  arrange(desc(abs(difference))) |>
+  knitr::kable(digits = 3)
+```
+
+#### Do segregation and exposure go together?
+
+```{r}
+#| label: fig-seg-exposure
+#| fig-height: 4.5
+#| fig-width: 10
+seg_1000 <- profile |> filter(radius == 1000, definition == "Walking distance") |>
+  left_join(school_exposure, by = c("school_id", "side"))
+
+p_lq <- ggplot(seg_1000, aes(lq_black, pm_400m, color = side)) +
+  geom_point(size = 4) +
+  scale_color_manual(values = c(West = scarlet, East = dark), name = NULL) +
+  labs(x = "Location quotient, Black residents", y = "Afternoon gunshots within a 400 m walk") +
+  theme_minimal()
+p_div <- ggplot(seg_1000, aes(divergence, pm_400m, color = side)) +
+  geom_point(size = 4) +
+  scale_color_manual(values = c(West = scarlet, East = dark), name = NULL) +
+  labs(x = "Divergence from regional mix", y = NULL) +
+  theme_minimal()
+p_lq + p_div + plot_layout(guides = "collect")
+
+c(spearman_lq_black  = cor(seg_1000$lq_black,   seg_1000$pm_400m, method = "spearman"),
+  spearman_divergence = cor(seg_1000$divergence, seg_1000$pm_400m, method = "spearman"))
+```
+
+Look at the two panels together. Divergence is high on **both** sides of the rail corridor, because both sides differ from the regional mix, in opposite directions. Divergence tells you *how different* a neighborhood is from the region. It does not tell you *which group* is concentrated there. The location quotient does. You need both to describe who is exposed.
+
+::: {.callout-warning title="Interpret with caution"}
+This is twelve simulated schools and one correlation. With real data the same plot would be a starting point, not evidence that segregation causes exposure. It would also need to deal with the fact that nearby schools are not independent observations. And remember what the measures use: racial categories are social classifications recorded by the census. They stand in for histories of redlining, disinvestment, and planning decisions. They are not explanations in themselves.
+:::
+
+## Extended pathway
+
+### A. Contagion or shared conditions? The Knox test
+
+A hot spot can form in two ways. Events may *trigger* later events nearby (true contagion, or spatial dependence). Or events may simply share the same underlying conditions (apparent contagion, or spatial heterogeneity). The two produce maps that look alike, but they call for different responses. The child victimization study used this distinction for child homicides in Los Angeles County and found clustering mostly consistent with neighborhood structural conditions, with space-time clustering in only one band (400 to 800 m and 60 to 90 days).
+
+The **Knox test** counts pairs of events that are close in **both** space and time, then compares the count with what you get when the dates are shuffled among the locations. Shuffling keeps the map and the calendar as they are and breaks only the link between them.
+
+```{r}
+#| label: knox
+set.seed(121)
+xy   <- as.matrix(shots[, c("x", "y")])
+days <- as.numeric(as.Date(shots$date))
+
+space_close <- as.matrix(dist(xy)) <= 200          # within 200 m
+knox_count <- function(days, limit = 7) {          # and within 7 days
+  time_close <- as.matrix(dist(days)) <= limit
+  sum(space_close & time_close & upper.tri(space_close))
+}
+observed <- knox_count(days)
+shuffled <- replicate(999, knox_count(sample(days)))
+
+tibble(observed_close_pairs = observed,
+       expected_if_unrelated = round(mean(shuffled), 1),
+       knox_ratio = round(observed / mean(shuffled), 2),
+       p_value = (sum(shuffled >= observed) + 1) / (999 + 1)) |>
+  knitr::kable()
+```
+
+In the simulated data a small share of gunshots were deliberately generated within about 200 m of an earlier gunshot and within five days of it, so the test should detect space-time interaction here.
+
+### B. Distance decay instead of a hard cutoff
+
+A cutoff treats a gunshot 310 m away as fully "reachable" and one 320 m away as not at all. A distance-decay weight lets influence fade gradually.
+
+```{r}
+#| label: decay
+decay <- function(minutes, half_life = 5) 0.5 ^ (minutes / half_life)
+blocks_sf$pm_decay <- as.numeric(decay(t_block[, pm]) %*% rep(1, sum(pm)))
+
+cor(blocks_sf$pm_decay, blocks_sf$pm_15, method = "spearman")
+```
+
+### C. Getting real data
+
+None of this is run here. It shows where the real inputs come from.
+
+```{r}
+#| label: real-data
+#| eval: false
+# Walkable streets from OpenStreetMap
+library(osmdata)
+streets_osm <- opq("Englewood, Chicago, Illinois") |>
+  add_osm_feature(key = "highway") |>
+  osmdata_sf()
+
+# Block population by race and ethnicity from the decennial census
+library(tidycensus)   # needs a free Census API key
+pop <- get_decennial(geography = "block", state = "IL", county = "Cook",
+                     variables = c(total = "P2_001N", latino = "P2_002N",
+                                   white = "P2_005N", black = "P2_006N"),
+                     year = 2020, geometry = TRUE, output = "wide")
+
+# Door-to-door walking times on the real network (needs Java)
+library(r5r)
+```
+
+## Common mistakes
+
+1. **Using latitude and longitude for distances.** Project the data to a coordinate system in meters or feet first.
+2. **A network with gaps.** Streets that do not share an exact end point are not connected. Check the number of components after you build the network.
+3. **Snapping points to the nearest intersection.** On long blocks this can move a point by a hundred meters or more. Blend points onto the street instead.
+4. **Comparing clustering against open space.** Events that can only happen on streets should be compared with random points on streets.
+5. **Letting the reference population overlap.** Compute the regional mix once.
+6. **Calling a school a "crime attractor."** Proximity is exposure, not cause.
+
+## Try it yourself
+
+1. Change the radius in Step 3 from 400 m to 800 m (a 10-minute walk). What share of schools now has at least one afternoon gunshot nearby?
+2. Rerun the K-function for the morning commute. With only 76 events, what happens to the width of the envelope?
+3. Close the middle rail crossing (remove the street segment that crosses the corridor at y = 1200) and recompute the walking distance between the two homes in Step 2.
+
+<details>
+<summary>Solution to exercise 3</summary>
+
+```{r}
+#| label: solution-3
+streets_closed <- streets |> filter(!(y1 == 1200 & y2 == 1200 & x1 == 1600 & x2 == 1800))
+net_closed <- as_sfnetwork(streets_closed, directed = FALSE) |>
+  st_network_blend(rbind(home_a, home_b)["geometry"], tolerance = 150) |>
+  activate("edges") |> mutate(weight = as.numeric(edge_length()))
+
+as.numeric(st_network_cost(net_closed, from = home_a, to = home_b, weights = "weight"))
+```
+
+The straight-line distance is still 400 m. The walk gets longer because the nearest remaining crossing is farther away. One closed crossing changes who counts as a neighbor.
+</details>
+
+## Writing it up
+
+**Methods (example).** "Street segments were converted to an undirected spatial network with segment length as the edge weight. Schools, block centroids, and gunshot locations were placed on the nearest street segment. Walking distance was computed with Dijkstra's shortest-path algorithm. We counted gunshots within 400 m of each school and gunshots reachable within 5 and 15 minutes on foot (3.8 km/h) from each block, separately for the morning (6 to 9 AM) and afternoon (3 to 6 PM) commute. Clustering along the network was assessed with network K- and G-functions and clustering near schools with the cross K-function, each compared with 99 simulations of random points on the network. Local concentration was estimated with network kernel density (quartic kernel, 400 m bandwidth). Segregation of each school's walking-distance neighborhood was summarized with the location quotient, Shannon entropy, and Kullback-Leibler divergence from the composition of the full study area."
+
+**Results (example, fill in from your own output).** "[X]% of schools had at least one gunshot within a 400 m walk during the afternoon commute. On average, [X] gunshots were reachable within 15 minutes on foot. The observed network K-function lay above the simulation envelope at distances up to [X] m."
+
+## References
+
+- Barboza, G. (2018). A secondary spatial analysis of gun violence near Boston schools: A public health approach. *Journal of Urban Health, 95*(3), 344 to 360.
+- Barboza-Salerno, G., Duhaney, S., & Yang, H. (2024). Spatial accessibility to gun violence exposure on walkable routes to and from school. *SSM Population Health, 28*, 101730.
+- Barboza-Salerno, G. E., & Meshelemiah, J. C. A. (2023). Gun violence on walkable routes to and from school: Recommendations for policy and practice. *Journal of Urban Health, 100*, 1102 to 1117.
+- Barboza-Salerno, G. E., Thurston, H., & Freisthler, B. (2025). The spatial scale and spread of child victimization. *Journal of Interpersonal Violence, 40*(1-2), 121 to 152.
+- Knox, E. G., & Bartlett, M. S. (1964). The detection of space-time interactions. *Journal of the Royal Statistical Society, Series C, 13*(1), 25 to 30.
+- Okabe, A., & Sugihara, K. (2012). *Spatial analysis along networks: Statistical and computational methods*. Wiley.
+- Pereira, R. H. M., Saraiva, M., Herszenhut, D., Braga, C. K. V., & Conway, M. W. (2021). r5r: Rapid realistic routing on multimodal transport networks with R5 in R. *Findings*.

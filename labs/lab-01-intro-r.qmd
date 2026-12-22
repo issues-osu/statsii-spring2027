@@ -1,0 +1,54 @@
+---
+title: "Lab 1: Getting Started with R & Racial Disparities in Infant Mortality"
+subtitle: "Week 1 • Tue, Jan 12, 2027 • Stillman Hall 444 (10:00 AM – 12:45 PM)"
+---
+
+::: {.hero-actions style="margin:1rem 0 1.5rem;"}
+[⬇ Download Lab File (.Rmd)](starters/lab-01-starter.Rmd){.btn-osu download="lab-01-starter.Rmd"}
+[⬇ Download Infant Mortality Dataset (CSV)](../course-data/inf_mortality_ex.csv){.btn-osu-outline download="inf_mortality_ex.csv"}
+[← Week 1 Lecture: Intro & Installing R](../01-introduction.qmd){.btn-osu-outline}
+[All Data Downloads](../data-catalogue.qmd){.btn-osu-outline}
+:::
+
+::: {.care-notice role="note" aria-label="Content and language note"}
+**Social Work Focus — Maternal & Child Health and Racial Equity:** This lab examines real state-level racial disparities in infant mortality. We interpret these disparities as reflecting structural inequities in healthcare access, paid leave, and economic resources rather than individual deficits.
+:::
+
+
+::: {.callout-note title="In-Class Instructor Demo Example"}
+Before students start the .Rmd lab, walk through this worked example together in class: [Infant Mortality in R](../infant_mortality.qmd) | [Monitoring the Future Example](../Monitoring-the-future-example.qmd)
+:::
+
+## How to Complete This Lab in RStudio
+
+1. Click **Download Lab File (.Rmd)** and **Download Infant Mortality Dataset (CSV)** above and save both files in the **same folder** on your computer.
+2. Double-click **$(System.Collections.Hashtable.starter)** to open it in **RStudio** (need help installing R? See [Week 1 Setup Guide](../01-introduction.qmd)).
+3. Click the green **Play button (▶)** on **Step 0** to load packages ($(System.Collections.Hashtable.pkgs)) and activate the built-in self-check function.
+4. In **Step 1**, find the place where it says **ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE** inside the quotes, replace it with "inf_mortality_ex.csv" (or your full file path), and click **Play ▶**.
+5. Follow the single fill-in-the-blank prompt in **Step 2**, click **Play ▶** on **Step 3** to generate your plot, and click **Play ▶** on the **Automatic Self-Check** chunk to verify your work!
+6. Type your 2–4 sentence social work reflection in **Step 4** and click **Knit** to save your report.
+
+---
+
+## Need Help? Example Code & Social Work Interpretation
+
+::: {.callout-tip collapse="true" title="Click to Expand Example R Code & Interpretation"}
+
+```r
+library(tidyverse)
+my_data <- read_csv("inf_mortality_ex.csv", show_col_types = FALSE)
+
+inf_rates <- my_data %>%
+  mutate(
+    black_imr = (black_infant_deaths / black_births) * 1000,
+    white_imr = (white_infant_deaths / white_births) * 1000,
+    rate_ratio = black_imr / white_imr
+  )
+
+mean(inf_rates$black_imr, na.rm = TRUE) # 11.14
+mean(inf_rates$white_imr, na.rm = TRUE) # 4.12
+```
+### Social Work Interpretation
+Across these states, Black infants experience an average mortality rate of 11.14 per 1,000 live births compared to 4.12 for White infants—more than 2.5 times higher. A social work equity lens directs attention to structural policies like paid family leave and Medicaid postpartum coverage.
+
+:::

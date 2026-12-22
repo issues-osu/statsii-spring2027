@@ -1,0 +1,289 @@
+/*-- scss:defaults --*/
+$primary: #BA0C2F;
+$secondary: #2B2F34;
+$body-bg: #FFFFFF;
+$body-color: #1F2328;
+$link-color: #A10A28;
+$link-hover-color: #7A071E;
+$font-family-sans-serif: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+$headings-font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+$headings-color: #181A1D;
+$code-bg: #F4F6F8;
+$code-color: #8E0924;
+
+/*-- scss:rules --*/
+/* WCAG 2.1 AA Accessibility & High-Contrast Focus Indicators */
+:focus-visible {
+  outline: 3px solid #BA0C2F !important;
+  outline-offset: 2px !important;
+  border-radius: 3px;
+}
+
+.navbar {
+  border-bottom: 4px solid #BA0C2F;
+  font-family: $headings-font-family;
+  font-weight: 600;
+}
+
+.navbar-brand {
+  font-weight: 800 !important;
+  letter-spacing: -0.02em;
+}
+
+/* Editorial Hero Banner (UBDC-inspired OSU Scarlet & Gray) */
+.course-hero {
+  background: linear-gradient(135deg, #181A1D 0%, #272B31 60%, #44131E 100%);
+  color: #FFFFFF;
+  padding: 2.75rem 2.25rem;
+  border-radius: 14px;
+  border-bottom: 5px solid #BA0C2F;
+  margin-bottom: 2rem;
+}
+
+.course-hero h1 {
+  color: #FFFFFF !important;
+  font-weight: 800;
+  font-size: clamp(1.85rem, 3.2vw, 2.6rem);
+  margin-top: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.course-hero p {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 1.08rem;
+  max-width: 780px;
+}
+
+.hero-eyebrow {
+  display: inline-block;
+  background: rgba(186, 12, 47, 0.28);
+  border: 1px solid rgba(255, 214, 222, 0.4);
+  color: #FFD6DE;
+  font-family: $headings-font-family;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.course-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 2rem;
+}
+
+.meta-card {
+  background: #F8F9FA;
+  border: 1px solid #DCE1E7;
+  border-top: 4px solid #BA0C2F;
+  border-radius: 10px;
+  padding: 1rem 1.15rem;
+}
+
+.meta-card-label {
+  font-family: $headings-font-family;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #545A62;
+  margin-bottom: 0.25rem;
+}
+
+.meta-card-value {
+  font-weight: 700;
+  color: #181A1D;
+  font-size: 0.98rem;
+}
+
+/* Module & Lab Cards */
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.25rem;
+  margin: 1.5rem 0 2.5rem;
+}
+
+.module-card {
+  background: #FFFFFF;
+  border: 1px solid #DCE1E7;
+  border-left: 5px solid #BA0C2F;
+  border-radius: 10px;
+  padding: 1.25rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 2px 8px rgba(24, 26, 29, 0.05);
+}
+
+.module-card-break {
+  border-left-color: #545A62;
+  background: #F4F6F8;
+}
+
+.module-badge {
+  display: inline-block;
+  background: #FDF2F4;
+  color: #A10A28;
+  font-family: $headings-font-family;
+  font-weight: 700;
+  font-size: 0.76rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 0.5rem;
+}
+
+.module-card h3 {
+  font-size: 1.12rem;
+  margin-top: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.module-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #E2E6EB;
+}
+
+.btn-osu {
+  display: inline-block;
+  background: #BA0C2F;
+  color: #FFFFFF !important;
+  font-family: $headings-font-family;
+  font-weight: 700;
+  font-size: 0.86rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  text-decoration: none !important;
+  border: 2px solid #BA0C2F;
+}
+
+.btn-osu:hover, .btn-osu:focus {
+  background: #8E0924;
+  border-color: #8E0924;
+  color: #FFFFFF !important;
+}
+
+.btn-osu-outline {
+  display: inline-block;
+  background: #FFFFFF;
+  color: #181A1D !important;
+  font-family: $headings-font-family;
+  font-weight: 700;
+  font-size: 0.86rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  text-decoration: none !important;
+  border: 2px solid #424952;
+}
+
+.btn-osu-outline:hover, .btn-osu-outline:focus {
+  border-color: #BA0C2F;
+  color: #A10A28 !important;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.hero-actions p,
+.module-links p,
+.meta-card p {
+  margin: 0 !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.meta-card p {
+  display: block;
+}
+
+.meta-card p:first-child {
+  margin-bottom: 0.25rem !important;
+}
+
+.btn-osu-light {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF !important;
+  font-family: $headings-font-family;
+  font-weight: 700;
+  font-size: 0.86rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  text-decoration: none !important;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+}
+
+.btn-osu-light:hover, .btn-osu-light:focus {
+  background: #FFFFFF;
+  color: #181A1D !important;
+  border-color: #FFFFFF;
+}
+
+/* Interactive Browser Self-Check Box (Accessible) */
+.self-check-box {
+  background: #F8F9FA;
+  border: 2px solid #DCE1E7;
+  border-left: 5px solid #BA0C2F;
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
+  margin: 1.5rem 0;
+}
+
+.self-check-box label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: #181A1D;
+}
+
+.self-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.self-check-input {
+  padding: 0.45rem 0.75rem;
+  border: 2px solid #545A62;
+  border-radius: 6px;
+  font-size: 0.98rem;
+  min-width: 180px;
+}
+
+.self-check-feedback {
+  margin-top: 0.7rem;
+  font-weight: 700;
+  min-height: 1.4rem;
+}
+
+.self-check-pass {
+  color: #146C2E;
+}
+
+.self-check-fail {
+  color: #A10A28;
+}
+
+/* Trauma-Informed Content Notice */
+.care-notice {
+  background: #FDF8F2;
+  border: 1px solid #E6C79C;
+  border-left: 5px solid #9A5B13;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0;
+  color: #3D2607;
+}

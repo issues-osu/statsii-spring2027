@@ -1,0 +1,48 @@
+---
+title: "Lab 6: Regression Assumptions & Diagnostics — Housing Burden & Redlining"
+subtitle: "Week 6 • Tue, Feb 16, 2027 • Stillman Hall 444 (10:00 AM – 12:45 PM)"
+---
+
+::: {.hero-actions style="margin:1rem 0 1.5rem;"}
+[⬇ Download Lab File (.Rmd)](starters/lab-06-starter.Rmd){.btn-osu download="lab-06-starter.Rmd"}
+[⬇ Download Ohio CDC SVI 2022 Tracts (CSV)](../course-data/svi_2022_ohio_tract.csv){.btn-osu-outline download="svi_2022_ohio_tract.csv"}
+[← Week 6 Lecture: Assumptions & Diagnostics](../05-assumptions.qmd){.btn-osu-outline}
+[All Data Downloads](../data-catalogue.qmd){.btn-osu-outline}
+:::
+
+::: {.care-notice role="note" aria-label="Content and language note"}
+**Social Work Focus — Climate Justice, Housing Cost Burden & Historic Redlining:** In social work data, influential observations are not errors to throw away—they often represent communities experiencing severe housing crisis or historic disinvestment.
+:::
+
+
+::: {.callout-note title="In-Class Instructor Demo Example"}
+Before students start the .Rmd lab, walk through this worked example together in class: [BRFSS In-Class Regression Demo](../slides/inclass.qmd) | [Lecture 6: Assumptions & Diagnostics](../05-assumptions.qmd)
+:::
+
+## How to Complete This Lab in RStudio
+
+1. Click **Download Lab File (.Rmd)** and **Download Ohio CDC SVI 2022 Tracts (CSV)** above and save both files in the **same folder** on your computer.
+2. Double-click **`lab-06-starter.Rmd`** to open it in **RStudio** (need help installing R? See [Week 1 Setup Guide](../01-introduction.qmd)).
+3. Click the green **Play button (▶)** on **Step 0** to load packages (`tidyverse`) and activate the built-in self-check function.
+4. In **Step 1**, find the place where it says **ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE** inside the quotes, replace it with "svi_2022_ohio_tract.csv" (or your full file path), and click **Play ▶**.
+5. Follow the single fill-in-the-blank prompt in **Step 2**, click **Play ▶** on **Step 3** to generate your plot, and click **Play ▶** on the **Automatic Self-Check** chunk to verify your work!
+6. Type your 2–4 sentence social work reflection in **Step 4** and click **Knit** to save your report.
+
+---
+
+## Need Help? Example Code & Social Work Interpretation
+
+::: {.callout-tip collapse="true" title="Click to Expand Example R Code & Interpretation"}
+
+```r
+library(tidyverse)
+svi6 <- read_csv("svi_2022_ohio_tract.csv", show_col_types = FALSE) %>%
+  filter(RPL_THEMES >= 0, EP_POV150 >= 0, EP_HBURD >= 0, EP_AFAM >= 0,
+         EP_AIAN >= 0, EP_UNINSUR >= 0, EP_UNEMP >= 0, EP_NOHSDP >= 0)
+m6 <- lm(EP_HBURD ~ EP_POV150 + EP_UNEMP + EP_NOHSDP, data = svi6)
+cd <- cooks.distance(m6)
+```
+### Social Work Interpretation
+Max Cook's $D$ is 0.074 (well below 1.0), showing no single tract distorts the regression slope. When heteroskedasticity appears, use robust standard errors rather than deleting high-need neighborhoods.
+
+:::

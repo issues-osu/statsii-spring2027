@@ -1,0 +1,153 @@
+---
+title: "Simple Mediation Analysis in R"
+subtitle: "In-Class Demonstration • Hayes Model 4 & Nonparametric Bootstrapping (NSCAW)"
+author: "Dr. Gia Elise Barboza-Salerno"
+date: "Spring 2027"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: false
+    theme: sandstone
+    code-copy: true
+    code-overflow: wrap
+---
+
+::: {.callout-note title="Why We Do This Analysis & How the Code Works"}
+**Why:** Mediation tests *through what mechanism* an exposure ($X$) affects an outcome ($Y$) via an intermediate variable ($M$). In social work research, understanding *why* an adverse experience leads to behavioral outcomes helps us design targeted clinical interventions (such as trauma-informed care).  
+**How:** We estimate **Path $a$** ($X \to M$), **Path $b$** ($M \to Y$ controlling for $X$), the **direct effect $c'$** ($X \to Y$ controlling for $M$), and the **indirect (mediated) effect $a \times b$** using nonparametric bootstrapping (`mediation::mediate()`).
+:::
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(warning = FALSE, message = FALSE, fig.width = 7, fig.height = 4.8)
+```
+
+In this worked example, we test a simple mediation model (equivalent to **Hayes PROCESS Model 4**) using real child welfare data from the National Survey of Child and Adolescent Well-Being (NSCAW). Specifically, we test whether **post-traumatic stress symptoms (`tra1`)** mediate the association between **experiencing child sexual abuse (`sexab`)** and **youth delinquent behaviors (`bcdel1`)**.
+
+::: {.callout-tip title="A Note on R Packages for Mediation (PROCESS vs. `mediation`)"}
+There are several ways to run mediation in R. Many social work researchers use Andrew Hayes's `process.R` script (available from [CCRAM](https://haskayne.ucalgary.ca/CCRAM/resource-hub)) or the `lavaan` structural equation modeling package. Here we use the standard CRAN `mediation` package (`mediation::mediate()`) alongside base `lm()` so that **every line of code runs reproducibly** without needing external macros. It produces the exact same path estimates as Hayes Model 4.
+:::
+
+## Step 1: Load Packages and Data
+
+```{r}
+library(haven)
+library(dplyr)
+library(ggplot2)
+library(mediation)
+library(knitr)
+
+# Load the NSCAW mediation dataset
+mediation_example <- read_sav("../medmod2/pts vex mod mediation.sav") %>%
+  mutate(
+    sexab  = as.numeric(sexab),
+    tra1   = as.numeric(tra1),
+    bcdel1 = as.numeric(bcdel1)
+  ) %>%
+  filter(!is.na(tra1) & !is.na(sexab) & !is.na(bcdel1))
+
+cat("Complete-case analytic sample size: N =", nrow(mediation_example), "\n")
+```
+
+::: {.callout-note title="Why We Filter Missing Values First"}
+Both `lm()` and `mediation::mediate()` require the mediator model and the outcome model to be estimated on the **exact same sample** of observations. Filtering out rows with `NA` on `sexab`, `tra1`, or `bcdel1` upfront guarantees that Path $a$, Path $b$, and the Total Effect $c$ are all computed on the same $N = 1,750$ youth.
+:::
+
+## Step 2: Visualize the Relationship Between PTSS and Delinquency
+
+Before fitting regression models, we mean-center post-traumatic stress symptoms (`tra1_mean`) and plot its bivariate relationship with delinquent behaviors (`bcdel1`).
+
+```{r}
+mediation_example <- mediation_example %>%
+  mutate(tra1_mean = tra1 - mean(tra1, na.rm = TRUE))
+
+ggplot(mediation_example, aes(x = tra1_mean, y = bcdel1)) +
+  geom_jitter(alpha = 0.28, color = "#666666", width = 0.3, height = 0.2) +
+  geom_smooth(method = "lm", color = "#BA0C2F", fill = "#F8D7DA", linewidth = 1.1) +
+  labs(
+    title = "Post-Traumatic Stress Symptoms (Centered) vs. Delinquent Behavior",
+    subtitle = "NSCAW analytic sample (N = 1,750)",
+    x = "Mean-Centered PTSS Score (tra1_mean)",
+    y = "Delinquent Behavior Score (bcdel1)"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+```{r}
+cat("Pearson correlation between PTSS and Delinquency: r =",
+    round(cor(mediation_example$tra1_mean, mediation_example$bcdel1), 3), "\n")
+```
+
+## Step 3: Estimate the Regression Paths (Paths $a$, $b$, $c'$, and Total $c$)
+
+Simple mediation breaks the total relationship between $X$ (`sexab`) and $Y$ (`bcdel1`) into two OLS regression equations:
+
+1. **Mediator model (Path $a$):** `tra1 ~ sexab` — Does child sexual abuse predict higher post-traumatic stress symptoms?
+2. **Outcome model (Path $b$ and Direct Effect $c'$):** `bcdel1 ~ sexab + tra1` — Controlling for sexual abuse, do higher PTSS scores predict delinquent behavior? And what direct effect of sexual abuse remains?
+
+```{r}
+# Total effect model (Path c)
+model_total <- lm(bcdel1 ~ sexab, data = mediation_example)
+
+# Mediator model (Path a)
+model_m <- lm(tra1 ~ sexab, data = mediation_example)
+
+# Outcome model (Path b and Direct Effect c')
+model_y <- lm(bcdel1 ~ sexab + tra1, data = mediation_example)
+
+# Summarize key paths in a clean table
+path_summary <- tibble(
+  Path = c(
+    "Path a (X -> M: Sexual Abuse -> PTSS)",
+    "Path b (M -> Y | X: PTSS -> Delinquency)",
+    "Direct Effect c' (X -> Y | M)",
+    "Indirect Effect (a x b)",
+    "Total Effect c (X -> Y)"
+  ),
+  Estimate = c(
+    coef(model_m)["sexab"],
+    coef(model_y)["tra1"],
+    coef(model_y)["sexab"],
+    coef(model_m)["sexab"] * coef(model_y)["tra1"],
+    coef(model_total)["sexab"]
+  )
+)
+
+kable(path_summary, digits = 3, caption = "Table 1. Simple Mediation Path Estimates (Hayes Model 4 Equivalent)")
+```
+
+## Step 4: Bootstrap the Indirect Effect (`mediation::mediate()`)
+
+Because the sampling distribution of a product ($a \times b$) is typically skewed, modern mediation practice uses **nonparametric bootstrapping** (here, 1,000 resamples with a fixed random seed for reproducibility) to construct a 95% confidence interval for the indirect effect (ACME = Average Causal Mediation Effect).
+
+```{r}
+set.seed(31216)
+med_out <- mediate(
+  model.m = model_m,
+  model.y = model_y,
+  treat = "sexab",
+  mediator = "tra1",
+  boot = TRUE,
+  sims = 1000
+)
+
+summary(med_out)
+```
+
+```{r}
+plot(med_out, main = "Bootstrapped Mediation Decomposition: Sexual Abuse -> PTSS -> Delinquency")
+```
+
+## Interpretation
+
+- **Total Effect ($c = 1.688$, $p < .001$):** Youth who experienced child sexual abuse report, on average, **1.688 more delinquent acts** compared to youth who did not experience sexual abuse. The total effect equals the sum of the direct and indirect effects ($1.515 + 0.173 = 1.688$).
+- **Direct Effect ($c' = 1.515$, $p < .001$):** Controlling for post-traumatic stress symptoms, youth who experienced sexual abuse still report **1.515 more delinquent acts** on average than those who did not.
+- **Indirect / Mediated Effect (ACME = $a \times b = 0.173$, 95% bootstrap CI excludes 0, $p < .05$):** There is statistically significant evidence of **partial mediation**—roughly **10.3%** of the total association between child sexual abuse and delinquent behavior operates through elevated post-traumatic stress symptoms (`tra1`).
+- **Social Work Implication:** Trauma-focused clinical interventions that reduce post-traumatic stress symptoms can disrupt one meaningful pathway linking early victimization to later behavioral difficulties, while comprehensive youth and family supports remain essential to address the large direct effect.
+
+## Additional Resources
+
+- MacKinnon, D. P. (2008). *Introduction to Statistical Mediation Analysis*. New York, NY: Lawrence Erlbaum Associates.
+- Revelle, W. (2017). How to use the psych package for mediation/moderation/regression analysis. [.pdf](http://personality-project.org/r/psych/HowTo/mediation.pdf)
+- Rosseel, Y. (2012). lavaan: An R package for structural equation modeling. *Journal of Statistical Software*, 48(2), 1–36. [website](https://lavaan.ugent.be/)
+- Rucker, D. D., Preacher, K. J., Tormala, Z. L., & Petty, R. E. (2011). Mediation analysis in social psychology: Current practices and new recommendations. *Social and Personality Psychology Compass*, 5(6), 359–371.

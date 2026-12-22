@@ -1,0 +1,110 @@
+---
+title: "Week 1: Introduction to the Course & Getting Started with R"
+subtitle: "SW 8409: Statistics for Social Work Research • Spring 2027 (Tue, Jan 12 & Jan 19, 2027)"
+---
+
+::: {.callout-note title="Spring 2027 Class Info, Slides & Companion R Labs"}
+**Meeting Time & Room:** Tuesdays, 10:00 AM – 12:45 PM • Stillman Hall 444  
+**Intro to R Lecture Slides:** [Introduction to R (PPTX)](slides/R%20labs/lab_1-sp2025.pptx) | [My Motivation, Your Motivation (PPTX)](motivation.pptx)  
+**Hands-On Practice:** [Lab 1: Getting Started with R & Infant Mortality Data](labs/lab-01-intro-r.qmd) | [Lab 2: Child Welfare Data Wrangling (New Mexico CPS)](labs/lab-02-wrangling-child-welfare.qmd)  
+**Datasets:** Download all real course datasets on the [Data Downloads](data-catalogue.qmd) page.
+:::
+
+## Course Goals and Objectives
+
+Statistics for Social Work Research (SW 8409) focuses on applying advanced quantitative methods to real-world social work questions. It aims to equip students with regression, measurement, and latent variable modeling skills while fostering critical thinking about how to interpret and communicate statistical evidence for social work practice and policy.
+
+Weekly sessions integrate conceptual statistical instruction with hands-on **R** labs using real community, child welfare, climate justice, health, violence, trauma, and overdose datasets. Activities like the "Data Makeover Challenge" and "Latent Storytelling" encourage you to think carefully about ethical interpretation, humanizing language, and translating quantitative findings for practitioners, policymakers, and the public (for an example of translating research into public writing, see Dr. Barboza-Salerno's op-ed in [*Ms. Magazine*](https://msmagazine.com/2024/10/15/abortion-bans-domestic-violence-women-die/)).
+
+---
+
+## New to R? Start Here!
+
+If you have **never used R before**—or have never written a single line of code—you are in the right place! This course is built from the ground up for social work students who are brand new to R.
+
+### What Are R and RStudio? (The Car Analogy)
+
+Many beginners wonder why we download **two** programs: **R** and **RStudio**. The easiest way to remember the difference is the **car analogy**:
+
+- **R is the engine.** R is a free, open-source statistical programming language that performs all the calculations (means, regressions, factor analyses, graphs). You install R first, and then you almost never need to open it directly.
+- **RStudio is the dashboard and steering wheel.** RStudio is a free, friendly workspace that sits on top of R. It organizes your files, lets you view spreadsheets, shows your plots, and lets you run code by clicking a green **Play ▶** button. **RStudio is the program you will open every Tuesday.**
+
+### How We Will Use R in This Class
+
+You will **not** be asked to write complicated R programs from scratch on Day 1. Instead:
+
+1. Each week, you will download a ready-made **R Markdown (`.Rmd`)** lab file and a real dataset from this website.
+2. Inside the `.Rmd` file, the R code is already organized into gray **code chunks** with plain-English instructions.
+3. You will simply find clearly marked prompts—such as `"ENTER_FILE_PATH_AND_NAME_HERE"`—type in your file path or variable name, and click the green **Play ▶** button in the top-right corner of the chunk to run it and see your results immediately.
+4. Built-in self-check chunks in the `.Rmd` file will tell you right away whether your code ran correctly and give you a helpful hint if anything needs adjusting.
+
+---
+
+## Step-by-Step: How to Download and Install R and RStudio
+
+::: {.callout-important title="Using a University-Issued or Workplace Computer?"}
+If you are using an **Ohio State University–issued laptop** (or a work/agency-issued computer), you probably do **not** have administrator privileges to install software yourself.
+
+**What to do right away (Week 1):** Contact your department's computer administrator or IT Help Desk (for College of Social Work / OSU computers, submit a ticket with **OSU OTDI / CSW IT Support**) and ask them to install:
+
+1. **R** (latest version from CRAN)
+2. **RStudio Desktop (Free)** (from Posit)
+3. *(Optional)* **JASP** and/or **jamovi** if you would like point-and-click bridge software
+
+Do **not** wait until the night before a lab—IT installations can take a few business days.
+:::
+
+### Installing on Your Personal Computer (Windows or Mac)
+
+Always install **R first**, and **RStudio second**. Both are 100% free.
+
+#### Step 1: Install R (the Engine)
+1. Go to **[https://cran.r-project.org/](https://cran.r-project.org/)**.
+2. Click the link for your operating system:
+   - **Windows:** Click **Download R for Windows** → click **base** → click **Download R 4.x.x for Windows**. Double-click the downloaded `.exe` file and accept all default settings.
+   - **Mac:** Click **Download R for macOS** → choose the installer matching your Mac (**Apple silicon (M1/M2/M3/M4)** for newer Macs, or **Intel** for older Macs). Double-click the `.pkg` file and follow the prompts.
+
+#### Step 2: Install RStudio Desktop (the Workspace)
+1. Go to **[https://posit.co/download/rstudio-desktop/](https://posit.co/download/rstudio-desktop/)**.
+2. Scroll down to **2: Install RStudio** and click the download button for Windows or macOS.
+3. Open the downloaded installer and follow the default instructions.
+
+#### Step 3: Verify Your Installation & Install Starter Packages
+1. Open **RStudio** (the blue circle icon with a white **R**).
+2. Look at the **Console** pane (bottom-left window) and paste the following line, then press **Enter**:
+
+```r
+install.packages(c("tidyverse", "haven", "psych", "pROC"))
+```
+
+*(You only need to install packages **once** on your computer. After that, you simply load them in your `.Rmd` file with `library(tidyverse)`.)*
+
+### Quick Tip: Finding a File Path on Your Computer
+
+Every weekly `.Rmd` lab will ask you to paste the file path to the dataset you downloaded. Here is the easiest way to copy a file path without typing it by hand:
+
+- **On Windows:** Open File Explorer → right-click your downloaded `.csv` or `.sav` file → click **Copy as path**. Paste it inside the quotes in RStudio, and **replace any backslashes `\` with forward slashes `/`** (for example: `"C:/Users/yourname/Downloads/inf_mortality_ex.csv"`).
+- **On Mac:** Open Finder → right-click (or Control-click) your file → hold down the **Option** key → click **Copy "..." as Pathname**. Paste it inside the quotes in RStudio.
+- **Even Easier (Recommended!):** Save your `.Rmd` file and your downloaded dataset in the **exact same folder** (e.g., a folder called `SW8409_Labs` on your Desktop). When both files live in the same folder, you only need the filename—like `"inf_mortality_ex.csv"`!
+
+---
+
+## Optional Bridge Software: JASP and jamovi (SPSS → R)
+
+Many social work students arrive in Statistics II having previously used **SPSS** (a menu-driven, point-and-click program) and feel nervous jumping straight into code. To help bridge that gap, we also introduce two free, open-source point-and-click programs: **[JASP](https://jasp-stats.org/)** and **[jamovi](https://www.jamovi.org/)**.
+
+| Software | What It Is | How It Relates to R | Required or Optional? |
+|---|---|---|---|
+| **R & RStudio** | Free statistical programming language + workspace | Primary reproducible workflow used across all weekly `.Rmd` labs | **Required** |
+| **JASP** ([jasp-stats.org](https://jasp-stats.org/)) | Free, menu-driven statistical software similar to SPSS, with live-updating APA-style output tables | Built directly on **R packages** behind the scenes (many modules run R under the hood) | **Optional** (learning bridge from SPSS) |
+| **jamovi** ([jamovi.org](https://www.jamovi.org/)) | Free, spreadsheet-style point-and-click statistics software similar to SPSS | Built directly on **R**; includes a **Syntax Mode** that displays the exact R code generated by your menu clicks, so you can see how menus translate to R | **Optional** (learning bridge from SPSS) |
+
+::: {.callout-tip title="How to Use JASP and jamovi Effectively"}
+JASP and jamovi are **strictly optional** learning bridges. If you want to double-check a regression table visually or ease the transition from SPSS menus to R code, feel free to explore them—especially jamovi's **Syntax Mode** (click the three dots in the top-right corner of jamovi → check *Syntax mode*). All weekly lab assignments and final workflows in this course are centered in **R and RStudio** so you graduate with durable, open-source, reproducible research skills.
+:::
+
+---
+
+## Ready for Your First Lab?
+
+Once R and RStudio are installed, head to **[Lab 1: Getting Started with R & Infant Mortality Data](labs/lab-01-intro-r.qmd)** to download your first beginner-friendly `.Rmd` file and run your first R code chunk!

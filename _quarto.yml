@@ -1,0 +1,260 @@
+project:
+  type: website
+  output-dir: _site
+  resources:
+    - "course-data/**"
+    - "labs/starters/**"
+    - "network-demos/**"
+    - "resource/**"
+    - "data/**"
+    - "slides/**"
+    - "static/**"
+    - "docs/**"
+    - "misc_course_policies.docx"
+    - "stats_I_assessment.pdf"
+    - "motivation.pptx"
+    - "lab_1-sp2025.pptx"
+  render:
+    - "index.qmd"
+    - "syllabus.qmd"
+    - "data-catalogue.qmd"
+    - "ai-and-machine-learning.qmd"
+    - "Assignments.qmd"
+    - "reading.qmd"
+    - "learning-r.qmd"
+    - "r-style.qmd"
+    - "open-source-software.qmd"
+    - "resources.qmd"
+    - "references.qmd"
+    - "01-introduction.qmd"
+    - "02-simple-regression.qmd"
+    - "03-multiple-regression.qmd"
+    - "04-effect-sizes.qmd"
+    - "05-assumptions.qmd"
+    - "07-logistic-regression.qmd"
+    - "06-mediation.qmd"
+    - "07-moderation.qmd"
+    - "07a-moderation.qmd"
+    - "11-efa.qmd"
+    - "13-lca.qmd"
+    - "13-network-science.qmd"
+    - "14-final-project.qmd"
+    - "ass1writeup.qmd"
+    - "assign2.qmd"
+    - "final.qmd"
+    - "assessment_ans.qmd"
+    - "Monitoring-the-future-example.qmd"
+    - "MTF-solution.qmd"
+    - "infant_mortality.qmd"
+    - "UnderstandingSLR.qmd"
+    - "PRAMS_Correlation_Analysis.qmd"
+    - "cohensd.qmd"
+    - "admissions_R_ex.qmd"
+    - "logistic.qmd"
+    - "nscaw.qmd"
+    - "efa_R.qmd"
+    - "slides/inclass.qmd"
+    - "slides/slr-interactive.qmd"
+    - "slides/mlr-interactive.qmd"
+    - "slides/effect-sizes-interactive.qmd"
+    - "slides/dummy-vars-interactive.qmd"
+    - "slides/logistic-interactive.qmd"
+    - "slides/mediation-interactive.qmd"
+    - "slides/moderation-interactive.qmd"
+    - "slides/efa-interactive.qmd"
+    - "slides/lca-interactive.qmd"
+    - "slides/medmod/mediationR.qmd"
+    - "slides/moderation/moderation.qmd"
+    - "labs/*.qmd"
+
+website:
+  title: "Statistics for Social Work Research"
+  description: "SW 8409: Statistics for Social Work Research — Spring 2027, The Ohio State University College of Social Work."
+  page-navigation: true
+  back-to-top-navigation: true
+  bread-crumbs: true
+  navbar:
+    background: "#181A1D"
+    foreground: "#FFFFFF"
+    left:
+      - text: "Home"
+        href: index.qmd
+      - text: "Syllabus & Schedule"
+        href: syllabus.qmd
+      - text: "Weekly Labs"
+        href: labs/index.qmd
+      - text: "Data Downloads"
+        href: data-catalogue.qmd
+      - text: "AI & Machine Learning"
+        href: ai-and-machine-learning.qmd
+      - text: "Assignments & Resources"
+        menu:
+          - text: "Assignments Overview"
+            href: Assignments.qmd
+          - text: "Assignment 1"
+            href: ass1writeup.qmd
+          - text: "Assignment 2"
+            href: assign2.qmd
+          - text: "Final Project"
+            href: 14-final-project.qmd
+          - text: "---"
+          - text: "In-Class Demo: Infant Mortality"
+            href: infant_mortality.qmd
+          - text: "In-Class Demo: Monitoring the Future"
+            href: Monitoring-the-future-example.qmd
+          - text: "In-Class Demo: Understanding SLR"
+            href: UnderstandingSLR.qmd
+          - text: "In-Class Demo: PRAMS Correlation"
+            href: PRAMS_Correlation_Analysis.qmd
+          - text: "In-Class Demo: Cohen's d"
+            href: cohensd.qmd
+          - text: "In-Class Demo: Admissions Regression"
+            href: admissions_R_ex.qmd
+          - text: "In-Class Demo: Logistic Regression"
+            href: logistic.qmd
+          - text: "In-Class Demo: NSCAW Case Study"
+            href: nscaw.qmd
+          - text: "In-Class Demo: Mediation in R"
+            href: slides/medmod/mediationR.qmd
+          - text: "In-Class Demo: Moderation in R"
+            href: slides/moderation/moderation.qmd
+          - text: "In-Class Demo: EFA in R"
+            href: efa_R.qmd
+          - text: "In-Class Demo: Social Networks"
+            href: network-demos/01_social_networks.html
+          - text: "In-Class Demo: Spatial Networks"
+            href: network-demos/02_spatial_networks.html
+          - text: "In-Class Demo: Psychological Networks"
+            href: network-demos/03_psychological_networks.html
+          - text: "---"
+          - text: "Required Reading & Software"
+            href: reading.qmd
+          - text: "Learning R"
+            href: learning-r.qmd
+          - text: "R Style Guide"
+            href: r-style.qmd
+          - text: "Open-Source Software"
+            href: open-source-software.qmd
+          - text: "Additional Resources"
+            href: resources.qmd
+
+  sidebar:
+    - id: course-nav
+      style: "floating"
+      collapse-level: 1
+      contents:
+        - section: "Weekly Lectures"
+          contents:
+            - text: "Week 1: Intro & Getting Started with R"
+              href: 01-introduction.qmd
+            - text: "Week 3: Simple Linear Regression"
+              href: 02-simple-regression.qmd
+            - text: "Week 4: Multiple Linear Regression"
+              href: 03-multiple-regression.qmd
+            - text: "Week 5: Effect Sizes & Confidence Intervals"
+              href: 04-effect-sizes.qmd
+            - text: "Week 6: Regression Assumptions"
+              href: 05-assumptions.qmd
+            - text: "Week 7: Logistic Regression"
+              href: 07-logistic-regression.qmd
+            - text: "Week 8: Mediation Analysis"
+              href: 06-mediation.qmd
+            - text: "Week 9: Moderation Analysis"
+              href: 07-moderation.qmd
+            - text: "Week 11: Exploratory Factor Analysis"
+              href: 11-efa.qmd
+            - text: "Week 12: Latent Class Analysis"
+              href: 13-lca.qmd
+            - text: "Week 13: Network Science for Social Work"
+              href: 13-network-science.qmd
+            - text: "Week 14: Final Project & Synthesis"
+              href: 14-final-project.qmd
+        - section: "Weekly R Labs"
+          contents:
+            - text: "All Weekly Labs"
+              href: labs/index.qmd
+            - text: "Lab 1: Intro to R & Infant Mortality"
+              href: labs/lab-01-intro-r.qmd
+            - text: "Lab 2: Child Welfare Data Wrangling"
+              href: labs/lab-02-wrangling-child-welfare.qmd
+            - text: "Lab 3: Simple Linear Regression"
+              href: labs/lab-03-simple-regression.qmd
+            - text: "Lab 4: Multiple Linear Regression"
+              href: labs/lab-04-multiple-regression.qmd
+            - text: "Lab 5: Effect Sizes & Cohen's d"
+              href: labs/lab-05-effect-sizes.qmd
+            - text: "Lab 6: Regression Assumptions"
+              href: labs/lab-06-assumptions.qmd
+            - text: "Lab 7: Logistic Regression"
+              href: labs/lab-07-logistic-regression.qmd
+            - text: "Lab 8: Mediation Analysis"
+              href: labs/lab-08-mediation.qmd
+            - text: "Lab 9: Moderation Analysis"
+              href: labs/lab-09-moderation.qmd
+            - text: "Lab 11: Exploratory Factor Analysis"
+              href: labs/lab-11-efa.qmd
+            - text: "Lab 12: Latent Class Analysis"
+              href: labs/lab-12-lca.qmd
+            - text: "Lab 13: Network Science in R"
+              href: labs/lab-13-network-science.qmd
+            - text: "Lab 14: Final Research Synthesis"
+              href: labs/lab-14-synthesis.qmd
+        - section: "In-Class R Demos"
+          contents:
+            - text: "Infant Mortality: Risk vs. Odds Ratios"
+              href: infant_mortality.qmd
+            - text: "Monitoring the Future: Concussions"
+              href: Monitoring-the-future-example.qmd
+            - text: "Understanding Simple Linear Regression"
+              href: UnderstandingSLR.qmd
+            - text: "PRAMS 8: Partial Correlations"
+              href: PRAMS_Correlation_Analysis.qmd
+            - text: "Ohio SVI: Cohen's d"
+              href: cohensd.qmd
+            - text: "Admissions Regression Analysis"
+              href: admissions_R_ex.qmd
+            - text: "Logistic Regression & ROC Curves"
+              href: logistic.qmd
+            - text: "NSCAW I: Trauma & Aggression"
+              href: nscaw.qmd
+            - text: "Simple Mediation in R"
+              href: slides/medmod/mediationR.qmd
+            - text: "Moderation & Johnson-Neyman"
+              href: slides/moderation/moderation.qmd
+            - text: "Exploratory Factor Analysis in R"
+              href: efa_R.qmd
+            - text: "Social Networks Demo"
+              href: network-demos/01_social_networks.html
+            - text: "Spatial Networks Demo"
+              href: network-demos/02_spatial_networks.html
+            - text: "Psychological Networks Demo"
+              href: network-demos/03_psychological_networks.html
+            - text: "AI & Machine Learning in Social Work"
+              href: ai-and-machine-learning.qmd
+
+  page-footer:
+    background: "#181A1D"
+    foreground: "#E2E6EB"
+    left: "SW 8409: Statistics for Social Work Research (Spring 2027) • College of Social Work, The Ohio State University"
+    right: "Tuesdays 10:00 AM–12:45 PM • Stillman Hall 444 • Dr. Gia Barboza-Salerno"
+
+format:
+  html:
+    theme:
+      - cosmo
+      - styles/custom.scss
+    toc: true
+    toc-depth: 3
+    code-copy: true
+    code-overflow: wrap
+    link-external-newwindow: true
+    include-in-header:
+      - text: |
+          <link rel="preconnect" href="https://fonts.googleapis.com">
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+          <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+execute:
+  freeze: auto
+  warning: false
+  message: false

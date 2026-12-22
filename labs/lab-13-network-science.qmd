@@ -1,0 +1,71 @@
+---
+title: "Lab 13: Guided Introduction to Network Analysis in R"
+subtitle: "Week 13 • Tue, Apr 6, 2027 • Social & Psychological Networks"
+format:
+  html:
+    toc: true
+    number-sections: false
+    theme: sandstone
+---
+
+::: {.callout-note title="Lab Overview & Downloads"}
+- **Companion Lecture:** [Week 13: Network Science for Social Work Research](../13-network-science.qmd)
+- **In-Class Demos:** [Social Networks Demo](../network-demos/01_social_networks.html) | [Spatial Networks Demo](../network-demos/02_spatial_networks.html) | [Psychological Networks Demo](../network-demos/03_psychological_networks.html)
+- **Download Starter `.Rmd`:** [Download `lab-13-starter.Rmd`](starters/lab-13-starter.Rmd)
+- **Download Datasets:** [recovery_nodes.csv](../course-data/recovery_nodes.csv) | [recovery_edges.csv](../course-data/recovery_edges.csv) | [homeless_health.csv](../course-data/homeless_health.csv)
+:::
+
+## Learning Objectives
+
+In this brief, beginner-friendly guided lab, you will run **two foundational network analyses in R**:
+
+1. **Part A — Social Networks (Peer Recovery Housing):** Build a Wave 1 peer support graph from `recovery_nodes.csv` and `recovery_edges.csv` using `igraph`, calculate **network density**, **mean degree**, and compare who is the biggest **hub** (highest degree) versus the key **bridge** (highest betweenness centrality).
+2. **Part B — Psychological / Comorbidity Networks (Unhoused Health):** Load `homeless_health.csv` ($N = 4,446$), compute the 12-indicator symptom correlation network, identify the **strongest co-occurring pair**, and calculate **strength centrality** ($\sum |r|$) to identify which mental health and trauma indicators sit at the center of the comorbidity network.
+
+## Step-by-Step Instructions
+
+1. Download **`lab-13-starter.Rmd`** and the three CSV datasets (`recovery_nodes.csv`, `recovery_edges.csv`, `homeless_health.csv`) into the same folder on your computer.
+2. Open `lab-13-starter.Rmd` in **RStudio**.
+3. Follow the prompts inside each code chunk—find the line that says **`ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE`** and replace it with your local file name or path.
+4. Click the **green Play button (▶)** at the top-right of each chunk to run it and see your instant `PASS` / `TRY AGAIN` self-check feedback!
+5. Write a brief 2–4 sentence humanizing social work reflection at the end of the `.Rmd` file and click **Knit** to save your HTML report.
+
+---
+
+## Need Help? Example Code & Social Work Interpretation
+
+::: {.callout-tip collapse="true" title="Click to Expand Example R Code & Interpretation"}
+
+```r
+library(tidyverse)
+library(igraph)
+
+# --- PART A: SOCIAL NETWORKS (RECOVERY HOUSING, WAVE 1) ---
+nodes <- read_csv("recovery_nodes.csv", show_col_types = FALSE) %>%
+  filter(wave == 1) %>%
+  select(id, everything())
+
+edges <- read_csv("recovery_edges.csv", show_col_types = FALSE) %>%
+  filter(wave == 1) %>%
+  select(from, to, everything())
+
+g <- graph_from_data_frame(d = edges, vertices = nodes, directed = FALSE)
+
+edge_density(g)                     # 0.2299
+mean(degree(g))                     # 6.67
+head(sort(degree(g), decreasing = TRUE), 3)       # R01 = 12
+head(sort(betweenness(g), decreasing = TRUE), 3)  # R22 = 125.92
+
+# --- PART B: PSYCHOLOGICAL NETWORKS (HOMELESS HEALTH) ---
+hh <- read_csv("homeless_health.csv", show_col_types = FALSE)
+symp <- hh %>% select(PS, ST, PD, PI, AA, DA, MI, MDD, PTSD, TBI, DD, HIV)
+cm <- cor(symp, use = "pairwise.complete.obs")
+diag(cm) <- 0
+
+max(cm)                             # 0.456 (DA & AA)
+head(sort(rowSums(abs(cm)), decreasing = TRUE), 3) # MI = 1.468, MDD = 1.270, PTSD = 1.268
+```
+
+**Social Work Interpretation:**  
+In the Wave 1 peer recovery network (30 residents, 100 ties, density = 0.23), resident `R01` has the most direct friendships (degree = 12), whereas resident `R22` has the highest **betweenness centrality** (125.92)—meaning `R22` serves as a vital bridge connecting different groups of residents across houses. In the unhoused health comorbidity network ($N = 4,446$), drug and alcohol use (`DA` & `AA`, $r = 0.456$) show the strongest pairwise link, while mental illness (`MI`, strength = 1.47), major depression (`MDD`, 1.27), and trauma (`PTSD`, 1.27) sit at the center of the entire web—underscoring why integrated, trauma-informed behavioral healthcare is essential in Housing First programs.
+:::

@@ -1,0 +1,279 @@
+/*-- scss:defaults --*/
+
+$font-family-sans-serif: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+$presentation-heading-font: "Plus Jakarta Sans", "Inter", sans-serif;
+$font-family-monospace: "JetBrains Mono", "Fira Code", Consolas, monospace;
+
+$body-bg: #FFFFFF;
+$body-color: #1E242B;
+$link-color: #BA0C2F;
+$selection-bg: #FDE8EC;
+
+$presentation-heading-color: #181A1D;
+$presentation-heading-font-weight: 700;
+$presentation-font-size-root: 23px;
+$presentation-h1-font-size: 1.85em;
+$presentation-h2-font-size: 1.28em;
+$presentation-h3-font-size: 1.0em;
+$code-block-bg: #F7F8FA;
+$code-block-border-color: #E2E6EB;
+$code-block-font-size: 0.72em;
+
+/*-- scss:rules --*/
+
+.reveal .slides section {
+  text-align: left;
+  line-height: 1.38;
+}
+
+.reveal p {
+  margin: 0.35em 0;
+}
+
+.reveal ul, .reveal ol {
+  margin: 0.3em 0 0.3em 1.1em;
+}
+
+.reveal li {
+  margin-bottom: 0.25em;
+}
+
+/* Title Slide */
+.reveal .slides section.quarto-title-block {
+  border-top: 8px solid #BA0C2F;
+  padding-top: 2.0em !important;
+}
+.reveal .quarto-title-block .title {
+  color: #181A1D;
+  font-size: 1.85em;
+  line-height: 1.15;
+  margin-bottom: 0.3em;
+}
+.reveal .quarto-title-block .subtitle {
+  color: #BA0C2F;
+  font-size: 0.92em;
+  font-weight: 600;
+  margin-bottom: 1.0em;
+}
+.reveal .quarto-title-block .quarto-title-authors,
+.reveal .quarto-title-block .date {
+  color: #525C68;
+  font-size: 0.78em;
+}
+
+/* Slide H2 Accent Rule */
+.reveal h2 {
+  border-bottom: 2px solid #E5E9F0;
+  padding-bottom: 0.2em;
+  margin-bottom: 0.5em;
+}
+
+/* Clean Academic Callout Boxes */
+.slide-note {
+  background: #F8FAFC;
+  border-left: 4px solid #BA0C2F;
+  padding: 0.55em 0.85em;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.86em;
+  margin-top: 0.55em;
+  color: #2D3748;
+}
+.slide-note-slate {
+  background: #F4F6F9;
+  border-left: 4px solid #334155;
+  padding: 0.55em 0.85em;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.86em;
+  margin-top: 0.55em;
+  color: #2D3748;
+}
+
+/* Clean CSS Concept Map (Zero Overflow — Replaces Mermaid) */
+.cmap-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
+  margin-top: 0.45em;
+}
+.cmap-box {
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+  border-top: 4px solid #334155;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 0.76em;
+  line-height: 1.35;
+}
+.cmap-box.highlight {
+  background: #FFF9FA;
+  border-color: #F3C6CF;
+  border-top: 4px solid #BA0C2F;
+}
+.cmap-title {
+  font-weight: 700;
+  font-size: 1.05em;
+  color: #181A1D;
+  margin-bottom: 6px;
+}
+.cmap-box ul {
+  margin: 4px 0 0 16px;
+  padding: 0;
+}
+.cmap-box li {
+  margin-bottom: 5px;
+}
+.cmap-banner {
+  background: #181A1D;
+  color: #FFFFFF;
+  border-radius: 7px;
+  padding: 9px 16px;
+  font-size: 0.84em;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+/* Clean Tables */
+.reveal table {
+  font-size: 0.76em;
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 0.35em;
+}
+.reveal table th {
+  background: #181A1D;
+  color: #FFFFFF;
+  font-weight: 600;
+  padding: 0.45em 0.6em;
+  border: none;
+}
+.reveal table td {
+  padding: 0.38em 0.6em;
+  border-bottom: 1px solid #E2E8F0;
+  vertical-align: top;
+}
+.reveal table tr:nth-child(even) td {
+  background: #F8FAFC;
+}
+
+/* Understated Click-to-Reveal Concept Checks */
+.concept-check {
+  background: #FAFBFD;
+  border: 1px solid #DCE3EB;
+  border-radius: 8px;
+  padding: 0.65em 0.9em;
+  margin-top: 0.4em;
+  font-size: 0.84em;
+}
+.concept-check details {
+  margin-top: 0.5em;
+}
+.concept-check summary {
+  cursor: pointer;
+  display: inline-block;
+  background: #181A1D;
+  color: #FFFFFF;
+  padding: 0.3em 0.75em;
+  border-radius: 5px;
+  font-weight: 600;
+  font-size: 0.88em;
+  list-style: none;
+}
+.concept-check summary:hover {
+  background: #BA0C2F;
+}
+.concept-check .answer-box {
+  margin-top: 0.45em;
+  padding: 0.5em 0.75em;
+  background: #F0FDF4;
+  border-left: 4px solid #15803D;
+  border-radius: 0 5px 5px 0;
+  color: #14532D;
+}
+
+/* Interactive OLS Dashboard Container */
+.ols-dash {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 18px;
+  align-items: start;
+  margin-top: 0.25em;
+}
+.ols-controls {
+  background: #F8FAFC;
+  border: 1px solid #DCE3EB;
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: 0.72em;
+}
+.ols-controls label {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+  color: #1E242B;
+  margin-top: 10px;
+  margin-bottom: 2px;
+}
+.ols-controls input[type="range"] {
+  width: 100%;
+  accent-color: #BA0C2F;
+}
+.ols-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ols-metric {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  padding: 6px 8px;
+  text-align: center;
+}
+.ols-metric .m-lbl {
+  font-size: 0.78em;
+  color: #64748B;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.ols-metric .m-val {
+  font-size: 1.2em;
+  font-weight: 700;
+  color: #181A1D;
+}
+.ols-btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ols-btn {
+  flex: 1;
+  background: #BA0C2F;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 5px;
+  padding: 7px 10px;
+  font-weight: 600;
+  font-size: 0.92em;
+  cursor: pointer;
+}
+.ols-btn.secondary {
+  background: #334155;
+}
+.ols-svg-wrap {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+/* Footer & Slide Number */
+.reveal .footer {
+  font-size: 0.58em !important;
+  color: #64748B !important;
+}
+.reveal .slide-number {
+  font-size: 0.62em !important;
+  color: #64748B !important;
+}

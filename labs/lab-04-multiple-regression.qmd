@@ -1,0 +1,48 @@
+---
+title: "Lab 4: Multiple Regression — Climate Justice & Social Vulnerability in Ohio"
+subtitle: "Week 4 • Tue, Feb 2, 2027 • Stillman Hall 444 (10:00 AM – 12:45 PM)"
+---
+
+::: {.hero-actions style="margin:1rem 0 1.5rem;"}
+[⬇ Download Lab File (.Rmd)](starters/lab-04-starter.Rmd){.btn-osu download="lab-04-starter.Rmd"}
+[⬇ Download Ohio CDC SVI 2022 Tracts (CSV)](../course-data/svi_2022_ohio_tract.csv){.btn-osu-outline download="svi_2022_ohio_tract.csv"}
+[← Week 4 Lecture: Multiple Regression](../03-multiple-regression.qmd){.btn-osu-outline}
+[All Data Downloads](../data-catalogue.qmd){.btn-osu-outline}
+:::
+
+::: {.care-notice role="note" aria-label="Content and language note"}
+**Social Work Focus — Climate Justice, Racial Equity (Black & Native American Communities) & Housing:** This lab uses 2022 CDC/ATSDR Social Vulnerability Index data across Ohio census tracts to study how poverty, housing burden, uninsurance, and Black (EP_AFAM) and Native American (EP_AIAN) population shares relate to climate and disaster vulnerability.
+:::
+
+
+::: {.callout-note title="In-Class Instructor Demo Example"}
+Before students start the .Rmd lab, walk through this worked example together in class: [Kansas PRAMS Correlation & Regression Example](../PRAMS_Correlation_Analysis.qmd)
+:::
+
+## How to Complete This Lab in RStudio
+
+1. Click **Download Lab File (.Rmd)** and **Download Ohio CDC SVI 2022 Tracts (CSV)** above and save both files in the **same folder** on your computer.
+2. Double-click **$(System.Collections.Hashtable.starter)** to open it in **RStudio** (need help installing R? See [Week 1 Setup Guide](../01-introduction.qmd)).
+3. Click the green **Play button (▶)** on **Step 0** to load packages ($(System.Collections.Hashtable.pkgs)) and activate the built-in self-check function.
+4. In **Step 1**, find the place where it says **ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE** inside the quotes, replace it with "svi_2022_ohio_tract.csv" (or your full file path), and click **Play ▶**.
+5. Follow the single fill-in-the-blank prompt in **Step 2**, click **Play ▶** on **Step 3** to generate your plot, and click **Play ▶** on the **Automatic Self-Check** chunk to verify your work!
+6. Type your 2–4 sentence social work reflection in **Step 4** and click **Knit** to save your report.
+
+---
+
+## Need Help? Example Code & Social Work Interpretation
+
+::: {.callout-tip collapse="true" title="Click to Expand Example R Code & Interpretation"}
+
+```r
+library(tidyverse)
+my_data <- read_csv("svi_2022_ohio_tract.csv", show_col_types = FALSE)
+svi_clean <- my_data %>%
+  filter(RPL_THEMES >= 0, EP_POV150 >= 0, EP_HBURD >= 0, EP_AFAM >= 0, EP_AIAN >= 0, EP_UNINSUR >= 0)
+m_mlr <- lm(RPL_THEMES ~ EP_POV150 + EP_HBURD + EP_AFAM + EP_AIAN + EP_UNINSUR, data = svi_clean)
+summary(m_mlr) # R2 = 0.6663, b_pov = 0.0083
+```
+### Social Work Interpretation
+These five neighborhood indicators explain 66.6% of variance in Ohio tract vulnerability. Positive partial slopes for Black and Native American population shares even after controlling for poverty reflect structural disinvestment and environmental inequity.
+
+:::

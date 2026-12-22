@@ -1,0 +1,66 @@
+---
+title: "Network Science for Social Work Research"
+subtitle: "Week 13 • Everything Is Connected: Social, Spatial, and Psychological Networks"
+author: "Dr. Gia Elise Barboza-Salerno"
+date: "Spring 2027"
+---
+
+::: {.callout-note title="Spring 2027 Companion R Lab — Week 13 • Tue, Apr 6, 2027"}
+- **Lecture Slides:** [Everything Is Connected: Network Science for Social Work Research (PPTX)](slides/network/Everything_Is_Connected_SSWR_2027.pptx)
+- **Self-Graded R Lab:** [Lab 13: Guided Introduction to Social & Psychological Networks in R](labs/lab-13-network-science.qmd)
+- **Datasets:** `recovery_nodes.csv`, `recovery_edges.csv`, `homeless_health.csv` ([Data Downloads](data-catalogue.qmd))
+:::
+
+# Week 13: April 6, 2027
+
+## Introduction: Why "Everything Is Connected" in Social Work
+
+Traditional regression models assume that observations are **independent**—that one person's recovery, one street block's firearm violence, or one client's depressive symptom does not directly influence another's. In social work practice and research, however, **interdependence is often the core phenomenon**:
+
+- **Social Networks:** How do peer relationships inside recovery housing support long-term sobriety, and who acts as a bridge connecting otherwise isolated residents?
+- **Spatial Networks:** How do street-network connectivity and walking paths—not straight-line Euclidean distance—shape youth exposure to community violence around schools?
+- **Psychological / Symptom Networks:** Rather than assuming symptoms are caused by a single hidden latent variable (as in EFA/LCA), how do co-occurring conditions—trauma (PTSD), depression (MDD), substance use, and physical health—directly reinforce one another in a dynamic system?
+
+Network science provides a unified mathematical language—**nodes** (people, places, or symptoms) connected by **edges** (relationships, street segments, or partial correlations)—to study these interconnected systems empirically.
+
+---
+
+## Lecture Slides
+
+- **[Download Lecture Deck: Everything Is Connected (SSWR 2027, PPTX)](slides/network/Everything_Is_Connected_SSWR_2027.pptx)**
+
+---
+
+## Three In-Class Interactive R Demonstrations
+
+All three full workshop modules are available as interactive, fully rendered R walkthroughs with downloadable datasets and reproducible `.qmd` source files:
+
+| Network Domain | Substantive Social Work Application | Interactive HTML Demo | Source `.qmd` |
+|---|---|---|---|
+| **1. Social Networks** | Peer support, degree & betweenness centrality, and community structure in recovery housing (`recovery_nodes.csv`, `recovery_edges.csv`) | [Open Social Networks Demo →](network-demos/01_social_networks.html) | [`.qmd`](network-demos/01_social_networks.qmd) |
+| **2. Spatial Networks** | Street-network kernel density (NKDE), network K-function, and school-corridor exposure to firearm violence (`street_nodes.csv`, `street_edges.csv`, `gunshots.csv`, `schools.csv`) | [Open Spatial Networks Demo →](network-demos/02_spatial_networks.html) | [`.qmd`](network-demos/02_spatial_networks.qmd) |
+| **3. Psychological Networks** | Co-occurring mental health, trauma, and substance use symptom networks among unhoused individuals and parenting risk (`homeless_health.csv`, `parenting_risk.csv`) | [Open Psychological Networks Demo →](network-demos/03_psychological_networks.html) | [`.qmd`](network-demos/03_psychological_networks.qmd) |
+
+---
+
+## Key Network Concepts Covered This Week
+
+1. **Nodes (Vertices) and Edges (Ties):** Building graph objects in R (`igraph::graph_from_data_frame()`), distinguishing directed vs. undirected and weighted vs. unweighted networks.
+2. **Network Density:** The proportion of all possible ties that actually exist—measuring overall cohesion in a group or community.
+3. **Centrality Metrics:**
+   - **Degree Centrality:** How many direct connections a node has (*local hubs*).
+   - **Betweenness Centrality:** How often a node lies on the shortest path between other nodes (*bridges* who connect separate subgroups).
+   - **Strength Centrality (Weighted / Psychological Networks):** The sum of absolute edge weights connected to a symptom or health indicator (*core drivers of comorbidity*).
+4. **Bridging Latent Variable Models (Weeks 11–12) and Network Models (Week 13):** Contrasting **EFA/LCA** (which treat observed indicators as reflections of an underlying latent factor or class) with **Psychological Network Analysis** (which treats symptoms as directly interacting nodes).
+
+---
+
+## Extra Optional Content: Extending Network Analysis with Machine Learning
+
+::: {.callout-tip collapse="true" title="Optional ML Extension: Community Detection & Graph Machine Learning"}
+Network science bridges naturally into modern machine learning and AI:
+
+- **Unsupervised Community Detection:** Algorithms such as Louvain (`igraph::cluster_louvain()`) and Walktrap (`igraph::cluster_walktrap()`) automatically discover tightly knit clusters in social and spatial networks—an extension of the clustering ideas from Week 12.
+- **Regularized Psychological Networks (EBICglasso / Ising Models):** As demonstrated in [In-Class Demo 3: Psychological Networks](network-demos/03_psychological_networks.html), modern symptom network estimation uses **LASSO regularization** (the same penalty introduced in Week 4's optional ML extension!) to shrink spurious partial correlations to zero so only robust symptom-to-symptom links remain.
+- **Graph Neural Networks (GNNs):** In large-scale spatial and social systems, deep learning architectures operate directly on graph structures to predict service access gaps or network cascades. See [AI & Machine Learning in Social Work Research](ai-and-machine-learning.qmd) for ethical guardrails on privacy and governance when modeling relational data.
+:::

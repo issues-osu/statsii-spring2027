@@ -1,0 +1,60 @@
+---
+title: "Syllabus & Spring 2027 Schedule"
+subtitle: "SW 8409: Statistics for Social Work Research"
+---
+
+## Course Information
+
+| Field | Details |
+|---|---|
+| **Course Title** | SW 8409 — Statistics for Social Work Research |
+| **Class / Section** | Class `34402` • Section `0010-LEC` (Regular, In-Person) |
+| **Meeting Days & Times** | Tuesdays, 10:00 AM – 12:45 PM |
+| **Room** | Stillman Hall 444 |
+| **Semester Dates** | January 11, 2027 – April 26, 2027 (All Tuesdays: Jan 12 – Apr 20; Spring Break: Mar 16) |
+| **Instructor** | Dr. Gia Elise Barboza-Salerno ([barboza-salerno.1@osu.edu](mailto:barboza-salerno.1@osu.edu)) |
+| **Office Hours** | Mondays 2:00 – 4:00 PM, or by appointment |
+| **Institution** | College of Social Work, The Ohio State University |
+
+Please download the OSU and College of Social Work [course policies](misc_course_policies.docx) that are incorporated by reference within this course, and review the [required readings and software](reading.qmd).
+
+---
+
+## Course Objectives
+
+This course equips social work researchers and practitioners to apply and critique advanced quantitative methods—linear and logistic regression, effect size estimation, diagnostics, mediation, moderation, exploratory and confirmatory factor analysis, and latent class analysis—using reproducible **R** and **Quarto** workflows. Every class pairs conceptual lectures with a **self-graded Quarto R Lab** using real community datasets addressing child welfare and racial equity, climate justice, violence and victimization, trauma and self-harm, and drug overdose.
+
+### Humanizing Language & Trauma-Informed Practice
+
+In keeping with social work ethics, we use **person-first, humanizing language** throughout all analyses, visualizations, and write-ups. We examine structural, neighborhood, and institutional drivers of inequity rather than deficit-based labels about individuals, families, or communities.
+
+---
+
+## Spring 2027 Weekly Schedule (Tuesdays, 10:00 AM – 12:45 PM)
+
+*The order of topics matches the core Statistics II curriculum, updated for all Tuesdays in Spring 2027.*
+
+| Week | Date | Topic & Lecture | Self-Graded R Lab | Real Dataset & Focus | Milestones |
+|---|---|---|---|---|---|
+| **Week 1** | **Tue, Jan 12, 2027** | [Course Introduction & Pre-Course Assessment](01-introduction.qmd) | [Lab 1: RStudio, Quarto & Equity Data](labs/lab-01-intro-r.qmd) | `inf_mortality_ex.csv` — Racial disparities in infant mortality | [Pre-Course Assessment](stats_I_assessment.pdf) |
+| **Week 2** | **Tue, Jan 19, 2027** | [Introduction to R, Wrangling & Storytelling](01-introduction.qmd) | [Lab 2: Child Welfare Data Wrangling](labs/lab-02-wrangling-child-welfare.qmd) | `nm_cps_accepted.csv` — New Mexico CPS & Tribal Jurisdiction (ICWA) | [Assessment Review](assessment_ans.qmd) |
+| **Week 3** | **Tue, Jan 26, 2027** | [Simple Linear Regression](02-simple-regression.qmd) | [Lab 3: Simple Regression in R](labs/lab-03-simple-regression.qmd) | `brfss_aces_subset.csv` — ACEs, trauma & mental health (CDC BRFSS) | Discuss Final Project |
+| **Week 4** | **Tue, Feb 2, 2027** | [Multiple Regression & Effect Decomposition](03-multiple-regression.qmd) | [Lab 4: Multiple Regression in R](labs/lab-04-multiple-regression.qmd) | `svi_2022_ohio_tract.csv` — Climate justice, SVI, Black & Native American tracts | **Assignment 1 Distributed** |
+| **Week 5** | **Tue, Feb 9, 2027** | [Effect Sizes & Confidence Intervals](04-effect-sizes.qmd) | [Lab 5: Effect Sizes & CIs in R](labs/lab-05-effect-sizes.qmd) | `KSPRAMS_SUB_COR.csv` — Maternal & child health, ACEs, IPV & hardship | |
+| **Week 6** | **Tue, Feb 16, 2027** | [Regression Assumptions & Diagnostics](05-assumptions.qmd) | [Lab 6: Diagnostics & Violations](labs/lab-06-assumptions.qmd) | `svi_2022_ohio_tract.csv` & `HRS2020_CLEAN.sav` — Housing burden & redlining | |
+| **Week 7** | **Tue, Feb 23, 2027** | [Logistic Regression](07-logistic-regression.qmd) | [Lab 7: Logistic Regression & ROC](labs/lab-07-logistic-regression.qmd) | `cook_county_me_cases.csv` — Opioid overdose mortality & demographics | **Assignment 1 Due** |
+| **Week 8** | **Tue, Mar 2, 2027** | [Mediation & Suppressor Variables](06-mediation.qmd) | [Lab 8: Mediation Analysis in R](labs/lab-08-mediation.qmd) | `nscaw.sav` — Child welfare trauma, depression & behavioral outcomes | **Assignment 2 Distributed** |
+| **Week 9** | **Tue, Mar 9, 2027** | [Moderation (Interactions) in Regression](07-moderation.qmd) | [Lab 9: Moderation & Interactions](labs/lab-09-moderation.qmd) | `nscaw.sav` & `chicago_victims_shootings.csv` — Trauma & community violence | |
+| **Week 10** | **Tue, Mar 16, 2027** | **Spring Break — No Class** | *No Lab* | — | Rest & recharge |
+| **Week 11** | **Tue, Mar 23, 2027** | [Exploratory Factor Analysis (EFA)](11-efa.qmd) | [Lab 11: Reliability & EFA in R](labs/lab-11-efa.qmd) | `depress.sav` — CES-D 20-item psychological distress scale | |
+| **Week 12** | **Tue, Mar 30, 2027** | [Latent Class Analysis (LCA)](13-lca.qmd) | [Lab 12: Latent Class Profiles](labs/lab-12-lca.qmd) | `NCHS_aces.csv` & `lca_substance_use.csv` — Childhood adversity & substance profiles | |
+| **Week 13** | **Tue, Apr 6, 2027** | [Network Science for Social Work](13-network-science.qmd) | [Lab 13: Network Analysis in R](labs/lab-13-network-science.qmd) | `recovery_nodes.csv`, `recovery_edges.csv` & `homeless_health.csv` — Social & psychological networks | **Assignment 2 Due** |
+| **Week 14** | **Tue, Apr 13, 2027** | [Integrated Quantitative Synthesis](labs/lab-14-synthesis.qmd) | [Lab 14: Self-Harm & Overdose Synthesis](labs/lab-14-synthesis.qmd) | `neiss_dv_self_directed.csv` & `accidental_drug_deaths.csv` — ED injury & overdose | Final Project Workshop |
+| **Week 15** | **Tue, Apr 20, 2027** | [Student Presentations & Course Review](14-final-project.qmd) | *Project Presentations* | Student-selected real datasets | In-Class Presentations |
+| **Finals** | **Tue, Apr 27, 2027** | [Final Exam / Publishable Manuscript](final.qmd) | — | — | **Final Submission Due** |
+
+---
+
+## Accessibility & Accommodations
+
+The Ohio State University is committed to creating an accessible and inclusive learning environment. Students who anticipate or experience academic barriers due to a disability are encouraged to connect with [Student Life Disability Services (SLDS)](https://slds.osu.edu/) (614-292-3307; `slds@osu.edu`) and speak with the instructor early in the semester. All course webpages, downloadable Quarto labs, and datasets are structured for screen-reader compatibility and keyboard navigation.

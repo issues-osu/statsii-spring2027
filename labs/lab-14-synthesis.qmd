@@ -1,0 +1,46 @@
+---
+title: "Lab 14: Integrated Workflow — Self-Harm, Trauma & Drug Overdose Synthesis"
+subtitle: "Week 14 • Tue, Apr 13, 2027 • Stillman Hall 444 (10:00 AM – 12:45 PM)"
+---
+
+::: {.hero-actions style="margin:1rem 0 1.5rem;"}
+[⬇ Download Lab File (.Rmd)](starters/lab-14-starter.Rmd){.btn-osu download="lab-14-starter.Rmd"}
+[⬇ Download NEISS ED Self-Directed & Conflict Injury (CSV)](../course-data/neiss_dv_self_directed.csv){.btn-osu-outline download="neiss_dv_self_directed.csv"}
+[← Week 15: Final Project Guide](../14-final-project.qmd){.btn-osu-outline}
+[All Data Downloads](../data-catalogue.qmd){.btn-osu-outline}
+:::
+
+::: {.care-notice role="note" aria-label="Content and language note"}
+**Social Work Focus — Self-Harm, Trauma & Drug Overdose Surveillance:** This lab works with real emergency department (NEISS) records involving self-directed injury and interpersonal conflict. Please practice self-care and use compassionate, person-first language. Support is available anytime via OSU CCS (614-292-5766) or 988.
+:::
+
+
+::: {.callout-note title="In-Class Instructor Demo Example"}
+Before students start the .Rmd lab, walk through this worked example together in class: [NSCAW Case Study](../nscaw.qmd) | [Final Project Guide](../14-final-project.qmd)
+:::
+
+## How to Complete This Lab in RStudio
+
+1. Click **Download Lab File (.Rmd)** and **Download NEISS ED Self-Directed & Conflict Injury (CSV)** above and save both files in the **same folder** on your computer.
+2. Double-click **$(System.Collections.Hashtable.starter)** to open it in **RStudio** (need help installing R? See [Week 1 Setup Guide](../01-introduction.qmd)).
+3. Click the green **Play button (▶)** on **Step 0** to load packages ($(System.Collections.Hashtable.pkgs)) and activate the built-in self-check function.
+4. In **Step 1**, find the place where it says **ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE** inside the quotes, replace it with "neiss_dv_self_directed.csv" (or your full file path), and click **Play ▶**.
+5. Follow the single fill-in-the-blank prompt in **Step 2**, click **Play ▶** on **Step 3** to generate your plot, and click **Play ▶** on the **Automatic Self-Check** chunk to verify your work!
+6. Type your 2–4 sentence social work reflection in **Step 4** and click **Knit** to save your report.
+
+---
+
+## Need Help? Example Code & Social Work Interpretation
+
+::: {.callout-tip collapse="true" title="Click to Expand Example R Code & Interpretation"}
+
+```r
+library(tidyverse)
+my_data <- read_csv("neiss_dv_self_directed.csv", show_col_types = FALSE)
+nrow(my_data) # 76
+round(mean(my_data$age, na.rm = TRUE), 2) # 26.78
+```
+### Social Work Interpretation
+Integrating clinical narratives with structured surveillance fields uncovers patterns of young-adult distress and interpersonal conflict that inform crisis prevention and hospital social work.
+
+:::

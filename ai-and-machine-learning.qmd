@@ -1,0 +1,194 @@
+---
+title: "AI & Machine Learning in Social Work Research"
+subtitle: "From Algorithmic Methods to Equity, Evidence, and Responsible Practice"
+author: "Dr. Gia Elise Barboza-Salerno"
+date: "Spring 2027"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: false
+    theme: sandstone
+    code-copy: true
+    code-overflow: wrap
+---
+
+::: {.callout-note title="Course Decks & Materials"}
+- **Opening Remarks:** [Beyond the Algorithm: Responsible & Ethical AI in Research (PPTX)](slides/ai/Final-Opening-Remarks.pptx)
+- **Full Research Webinar Deck:** [AI in Social Work & Public Health Research (PPTX)](slides/ai/AI_in_Research_Webinar_Full_Deck.pptx)
+- **Ohio Data Center & SVI Dataset:** [Download `ohio_datacenters_svi.csv`](course-data/ohio_datacenters_svi.csv) | [Download `svi_2022_ohio_tract.csv`](course-data/svi_2022_ohio_tract.csv)
+:::
+
+## Why Social Work Students Must Learn and Use AI
+
+Artificial intelligence and machine learning are no longer futuristic abstractions—they already shape healthcare triage, child welfare screening, housing allocation, criminal legal decisions, and public health surveillance. Yet too often, social workers are invited into the conversation **only after** a model has been built, deployed, and caused harm.
+
+> *"The tools may be artificial, but the responsibility remains entirely ours."*  
+> — Dr. Gia Elise Barboza-Salerno, *Beyond the Algorithm*
+
+In social work, **we apply algorithms; we rarely build them from scratch.** That places social work researchers directly at the bridge between **software developers** and **affected communities**. If social workers opt out of learning quantitative modeling, machine learning, and AI:
+
+1. **We cede the table to people who do not study structural inequality.** Technical accuracy alone does not produce equitable outcomes. A model can achieve an AUROC of 0.88 across racial groups while still reflecting a 20-percentage-point gap in real-world outcomes because of structural barriers to care and opportunity.
+2. **We miss powerful tools to advance equity.** AI and machine learning can uncover overlooked disparities at scale—for example, Stanford RegLab's language model detecting racial covenants across **5.2 million property deeds** (saving an estimated 86,500 person-hours), Code for America's **Clear My Record** clearing hundreds of thousands of eligible records, HRDAG's **Police Records Access Project** indexing 1.5 million pages of misconduct records, and **Courtroom5** helping self-represented litigants navigate civil courts.
+3. **We cannot audit what we do not understand.** Ensuring justice requires **methodological interrogation** across four layers:
+   - **Layer 1 — Training Data:** Whose experiences and institutional surveillance patterns are encoded in the records? (*"The algorithm learns patterns of surveillance, not patterns of risk."*)
+   - **Layer 2 — Variables & Proxies:** Are convenient proxies (such as healthcare spending in Obermeyer et al., 2019) masking unequal access to services?
+   - **Layer 3 — Outcomes:** Are we predicting *system involvement* (e.g., a CPS report) or *underlying harm/need*?
+   - **Layer 4 — Validation & Equity:** Does the model calibrate equally well across subgroups, and does its deployment lead to **prevention and support** rather than **surveillance and punishment**?
+
+---
+
+## Generative AI vs. Algorithmic AI (Machine Learning) in Research
+
+One of the most common misconceptions in higher education and social work is **equating all AI with ChatGPT**. Treating generative chatbots as synonymous with "AI" makes informed methodological conversations impossible. In quantitative social work research, **Generative AI** and **Algorithmic AI / Machine Learning** play fundamentally different roles:
+
+| Dimension | Generative AI (GenAI / LLMs) | Algorithmic AI / Machine Learning (ML) |
+|---|---|---|
+| **Core Mechanism** | Large language and multimodal models trained to generate text, code, summaries, or images (e.g., Gemini, Claude, ChatGPT). | Statistical and computational algorithms trained on structured, spatial, or text data to predict, classify, cluster, or estimate heterogeneous effects. |
+| **Typical Examples in R / Research** | Debugging R scripts, drafting documentation, brainstorming study designs, extracting structured fields from text narratives (with human validation). | **Regularized regression (LASSO/Ridge)**, **Random Forests (`ranger`)**, **Gradient Boosting (`xgboost`)**, **Causal Forests**, **Computer Vision**, **NLP classifiers**, **Geospatial Foundation Models**. |
+| **Relationship to Statistics II** | Workflow assistant and text-extraction tool—*never* a substitute for statistical estimation or citation verification. | **Direct extension of the models in this course:** LASSO extends OLS; Random Forests extend logistic regression; PCA/embeddings extend EFA; K-Means/GMM extend LCA. |
+| **Primary Research Risk** | Hallucinated citations, fabricated statistics, over-reliance without domain verification, privacy leaks if sensitive data are pasted into public tools. | Algorithmic proxy bias, overfitting, data leakage, uncalibrated subgroup predictions, and punitive downstream use. |
+| **Essential Safeguard** | Never paste identifiable/restricted data into public LLMs; independently verify every statistic, citation, and line of code. | Cross-validation, subgroup fairness & calibration checks, construct validity audits, and transparent open-source code. |
+
+::: {.callout-tip title="How This Course Connects Statistics II to Machine Learning"}
+Throughout this course, look for the **Extra Optional Content: Extending with Machine Learning** boxes in our core lectures and demos:
+
+- **Week 4 (Multiple Regression):** Extending OLS with **LASSO (`glmnet`)** and **Random Forest Regression (`ranger`)**
+- **Week 7 (Logistic Regression):** Extending Binary Logistic Regression with **Random Forest Classification** & **ROC/AUC Comparison (`pROC`)**
+- **Week 11 (EFA):** Extending Exploratory Factor Analysis with **Principal Component Analysis (PCA)**
+- **Week 13 (LCA):** Extending Latent Class Analysis with **Unsupervised K-Means Clustering**
+:::
+
+---
+
+## Challenging Myths About AI's Environmental & Equity Footprint—With Real Data
+
+Many students enter discussions of AI with strong, understandable concerns that using AI destroys the environment or that AI data centers are systematically dumped in vulnerable communities. As social work researchers, **we do not accept sweeping claims—for or against AI—without testing them against empirical evidence.**
+
+### 1. Perspective on Individual AI Footprint: Hadley Wickham's Audit
+
+In November 2026, **Hadley Wickham** (creator of `tidyverse` and `ggplot2`, Chief Scientist at Posit) published an empirical self-audit titled *"What's the environmental impact of my AI usage?"* (*AI for data science*, Nov 20, 2026). Wickham tracked his own *extraordinarily heavy* LLM usage—spending nearly **\$6,000 in tokens over six months**—and compared its carbon, electricity, and water footprint directly against his everyday household resource use in Houston, Texas.
+
+What did he find? Even at an unusually high level of personal AI token consumption, **ordinary household habits dwarfed his AI water footprint.** For example, his residential lawn irrigation system alone uses:
+
+> *"Water: our irrigation system uses 400 gallons × 3 days/week ≈ 4,500 L/week ≈ 240,000 L/year. This is what our landscapers suggested, and I did not really think about, but looking at it now feels like something I should change."*  
+> — Hadley Wickham (Nov 20, 2026)
+
+This does **not** mean aggregate global energy demand is trivial—data centers worldwide draw substantial electricity (estimated at ~29.6 GW by late 2025, comparable to New York State's peak summer demand; Stanford HAI AI Index 2026), and training frontier models carries real carbon costs. Rather, it shows why **proportional, quantitative reasoning** matters: choosing *not* to learn AI out of personal guilt will not solve grid emissions, whereas learning data science equips you to measure actual environmental burdens and advocate for clean energy and siting transparency.
+
+### 2. Where Are AI Data Centers Actually Built? National vs. Ohio Evidence
+
+A second common claim is that AI data centers are predominantly sited in socially vulnerable or low-income communities. In our national analysis of **545 U.S. AI data center sites** (139 operational, 205 under construction/permitted, 175 proposed, 26 cancelled; see *AI in Research Webinar*, Slides 89–90), we compared census tracts hosting a data center against all other U.S. tracts:
+
+| Vulnerability / Deprivation Measure | All Sites ($n = 461$ tracts) | Exact Locations Only ($n = 269$ tracts) |
+|---|---|---|
+| **Overall CDC SVI (National Percentile)** — With vs. Without | 0.52 vs. 0.50 ($p = .21$) | **0.50 vs. 0.50 ($p = .90$)** |
+| **Area Deprivation Index (ADI)** — With vs. Without | 102.0 vs. 100.0 ($p = .01$) | **100.4 vs. 100.0 ($p = .73$)** |
+
+**National finding:** Across the United States, tracts that host an AI data center look like **average tracts** on social vulnerability and deprivation—and the tiny ADI difference disappears completely when restricting to exact verified locations.
+
+### 3. Live R Analysis: Testing the Claim in Ohio
+
+Let's test this claim directly in **Ohio** using real data: the **12 operational, under-construction, and proposed AI data center sites in Ohio** spatially joined to **Ohio's 2022 CDC/ATSDR Social Vulnerability Index (SVI)** across all 3,151 census tracts.
+
+```{r setup-ohio-dc, message=FALSE, warning=FALSE}
+library(tidyverse)
+library(knitr)
+
+# Load Ohio SVI 2022 census tracts and spatially joined Ohio AI data centers
+svi_oh <- read_csv("course-data/svi_2022_ohio_tract.csv", show_col_types = FALSE) %>%
+  mutate(GEOID = sprintf("%011.0f", as.numeric(FIPS))) %>%
+  filter(RPL_THEMES >= 0)
+
+oh_dc <- read_csv("course-data/ohio_datacenters_svi.csv", show_col_types = FALSE)
+
+# Display the 12 Ohio AI data center sites and their tract-level SVI
+oh_dc %>%
+  select(
+    Facility = name,
+    Company = company,
+    Location = city,
+    Status = status,
+    `Overall SVI` = RPL_THEMES,
+    `% <150% Poverty` = EP_POV150,
+    `% Minority` = EP_MINRTY
+  ) %>%
+  arrange(desc(`Overall SVI`)) %>%
+  kable(digits = 3, caption = "Table 1. Ohio AI Data Center Sites Joined to 2022 CDC SVI Census Tracts (N = 12 Sites)")
+```
+
+Now let's compare **Ohio census tracts with an AI data center** ($n = 9$ unique tracts) against **all other Ohio census tracts** ($n = 3,142$ tracts) using both a nonparametric **Wilcoxon rank-sum test** and a **Welch's two-sample $t$-test**:
+
+```{r ohio-dc-test, message=FALSE, warning=FALSE}
+svi_oh <- svi_oh %>%
+  mutate(
+    dc_group = ifelse(GEOID %in% oh_dc$GEOID, "Has AI Data Center", "No AI Data Center")
+  )
+
+# Summary table by group
+svi_oh %>%
+  group_by(dc_group) %>%
+  summarise(
+    Tracts = n(),
+    `Mean SVI` = mean(RPL_THEMES, na.rm = TRUE),
+    `Median SVI` = median(RPL_THEMES, na.rm = TRUE),
+    `Mean % <150% Poverty` = mean(EP_POV150, na.rm = TRUE),
+    `Mean % Minority` = mean(EP_MINRTY, na.rm = TRUE)
+  ) %>%
+  kable(digits = 3, caption = "Table 2. Ohio Census Tracts With vs. Without an AI Data Center (CDC SVI 2022)")
+
+# Statistical tests
+wilcox.test(RPL_THEMES ~ dc_group, data = svi_oh)
+t.test(RPL_THEMES ~ dc_group, data = svi_oh)
+```
+
+Let's visualize the **full distribution**—because in social work research, **averages alone never tell the whole story**:
+
+```{r ohio-dc-plot, message=FALSE, warning=FALSE, fig.width=8, fig.height=4.8}
+dc_tracts_unique <- oh_dc %>%
+  distinct(GEOID, .keep_all = TRUE)
+
+ggplot(svi_oh, aes(x = RPL_THEMES)) +
+  geom_histogram(bins = 30, fill = "#D9E1E8", color = "white") +
+  geom_vline(xintercept = mean(svi_oh$RPL_THEMES), linetype = "dashed", color = "#4A5568", linewidth = 0.9) +
+  geom_point(
+    data = dc_tracts_unique,
+    aes(x = RPL_THEMES, y = 12, color = status),
+    size = 4, alpha = 0.92,
+    position = position_jitter(height = 5, width = 0, seed = 42)
+  ) +
+  scale_color_manual(
+    values = c("operational" = "#1E6F50", "construction" = "#1A5276", "proposed" = "#BA0C2F"),
+    name = "Site Status"
+  ) +
+  annotate("text", x = 0.03, y = 45, label = "New Albany Hub\n(Google, AWS, Meta)\nSVI = 0.03", hjust = 0, size = 3.2, color = "#1E6F50", fontface = "bold") +
+  annotate("text", x = 0.97, y = 45, label = "Slavic Village\n(Proposed)\nSVI = 0.98", hjust = 1, size = 3.2, color = "#BA0C2F", fontface = "bold") +
+  labs(
+    title = "Where Are Ohio's AI Data Centers Located on the Social Vulnerability Index?",
+    subtitle = "Histogram of all 3,151 Ohio tracts (gray) vs. tracts hosting operational, under-construction, or proposed AI sites",
+    x = "2022 CDC Overall Social Vulnerability Index (0 = Least Vulnerable, 1 = Most Vulnerable)",
+    y = "Number of Ohio Census Tracts",
+    caption = "Sources: CDC/ATSDR SVI 2022 (Ohio) & Brockovich AI Data Center Tracker"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top")
+```
+
+### What Does This Empirical Evidence Teach Social Workers?
+
+1. **Test assumptions with data, not headlines.** Across Ohio, tracts hosting an AI data center have a *slightly lower* average SVI (**0.443**, median **0.414**) than tracts without one (**0.500**, $p = 0.553$), driven in part by major operational campuses in affluent **New Albany** (`SVI = 0.030`, 5.1% below 150% poverty).
+2. **Never let averages hide local inequities.** Even though Ohio's statewide average shows no disproportionate targeting, **one proposed site**—Cleveland Hyperscale in **Slavic Village** (`SVI = 0.982`, 56.3% below 150% poverty, 61.4% racial/ethnic minority)—sits in one of the most socially vulnerable neighborhoods in the state. Similarly, nationally, specific rural clusters sit in the top third of vulnerability and rural residents report concerns across wider distances (median 12.5 miles vs. 6.1 miles in metro areas).
+3. **This is why social workers must be at the table.** Only researchers who combine **statistical literacy, spatial/ML methods, and an equity lens** can both push back against inaccurate generalizations *and* spotlight specific communities—like Slavic Village or rural Appalachian counties—that genuinely need environmental review, community benefits agreements, and transparent public governance.
+
+---
+
+## Four Guardrails for Responsible AI in Social Work Research
+
+Before applying any machine learning or AI tool in your own research or final project, apply this four-part checklist (adapted from *AI in Research Webinar*, Slide 97):
+
+| Dimension | Central Question | Practical Research Safeguard |
+|---|---|---|
+| **1. Validation** | Does the model work, and does it measure what it claims to measure? | Check technical, construct, and substantive validity; test out-of-sample with cross-validation; prevent data leakage. |
+| **2. Algorithmic Fairness** | Who does the model get right or wrong? | Audit subgroup discrimination (AUC), calibration, false positive rates, and false negative rates across race, gender, and geography. |
+| **3. Structural Equity** | Why do actual outcomes differ across populations? | Examine underlying social determinants, resource barriers, and institutional reporting differences—never confuse system contact with underlying risk. |
+| **4. Ethics & Governance** | What happens when the model is used? | Protect privacy, maintain human oversight, share transparent code, and prioritize **supportive, preventive** applications over punitive surveillance. |

@@ -1,0 +1,803 @@
+---
+title: "Mediation, Suppression & Conditional Process Analysis"
+subtitle: "SW 8409: Statistics for Social Work Research • Week 8"
+author: "Dr. Gia Elise Barboza-Salerno"
+date: "2027-03-02"
+date-format: "MMMM D, YYYY"
+format:
+  revealjs:
+    theme: [default, ../styles/slides-osu.scss]
+    slide-number: c/t
+    footer: "SW 8409: Statistics for Social Work Research • Mediation & Suppression (Week 8)"
+    transition: fade
+    transition-speed: fast
+    width: 1280
+    height: 720
+    margin: 0.06
+    code-line-numbers: false
+    highlight-style: github
+    embed-resources: false
+    controls: true
+    progress: true
+    history: true
+    navigation-mode: linear
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup-w8, include=FALSE}
+library(tidyverse)
+library(haven)
+library(knitr)
+
+nscaw_clean <- read_sav("../course-data/nscaw.sav") %>%
+  mutate(across(everything(), as.numeric)) %>%
+  select(tra1, cidi1, bcext1) %>%
+  drop_na()
+
+m_a <- lm(cidi1 ~ tra1, data = nscaw_clean)
+m_b <- lm(bcext1 ~ tra1 + cidi1, data = nscaw_clean)
+m_c <- lm(bcext1 ~ tra1, data = nscaw_clean)
+
+path_a <- unname(coef(m_a)["tra1"])
+path_b <- unname(coef(m_b)["cidi1"])
+path_c <- unname(coef(m_c)["tra1"])
+path_cp <- unname(coef(m_b)["tra1"])
+indirect_ab <- path_a * path_b
+```
+
+## Agenda
+
+- **Warm-Up:** Generalized Linear Models (GLM) Recap (`KPRAMS` Maternal Stress → IPV) & Linear Transformations (`all-data.hti.sav`)
+- **Part 1 — What Is Mediation vs. Suppression?** Complete vs. Partial Mediation, Stress Theory, Suppression, and Confounding
+- **Interactive 1:** Recognizing Mediation vs. Suppression in Regression Output
+- **Part 2 — The Statistical Model (Hayes):** Direct ($c'$), Indirect ($ab$), and Total ($c = c' + ab$) Effects
+- **Interactive 2 & 3:** Simple Mediation Path Explorer & Bootstrap $ab$ Simulator
+- **Part 3 — Worked Examples & Lab 8:** PMI Study, Economic Stress Study, Interactive Self-Check, and **Annotated Lab 8 R Output (`nscaw.sav`)**
+
+---
+
+## Warm-Up: The Generalized Linear Model (GLM) Family
+
+```{=html}
+<div style="font-size:0.74em; line-height:1.3;">
+  <div style="display:flex; justify-content:center; align-items:center; gap:18px; margin-bottom:12px;">
+    <div style="background:#F8FAFC; border:2px solid #64748B; border-radius:8px; padding:8px 16px; text-align:center;">
+      <strong style="color:#1E242B;">Linear Regression</strong><br><span style="color:#475569;">General Linear Model (OLS)</span>
+    </div>
+    <div style="font-size:1.4em; color:#64748B; font-weight:700;">&larr;</div>
+    <div style="background:#181A1D; color:#FFFFFF; border-radius:8px; padding:10px 22px; text-align:center; font-weight:700; font-size:1.08em;">
+      Generalized Linear Models (GLM)
+    </div>
+  </div>
+  <div style="display:grid; grid-template-columns:1.25fr 1fr 0.85fr; gap:12px; margin-bottom:12px;">
+    <div style="background:#FFF9FA; border:2px solid #BA0C2F; border-radius:8px; padding:10px 12px;">
+      <div style="font-weight:700; color:#BA0C2F; text-align:center; margin-bottom:6px; border-bottom:1px solid #FECDD3; padding-bottom:4px;">Categorical Outcomes</div>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; text-align:center;">
+        <div style="background:#FFFFFF; border:1px solid #BA0C2F; border-radius:6px; padding:6px;"><strong>Binary Logistic</strong><br><span style="font-size:0.88em; color:#475569;">2 categories (0/1)</span></div>
+        <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:6px; padding:6px;"><strong>Multinomial</strong><br><span style="font-size:0.88em; color:#475569;">3+ unordered</span></div>
+        <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:6px; padding:6px;"><strong>Ordinal</strong><br><span style="font-size:0.88em; color:#475569;">3+ ordered</span></div>
+      </div>
+    </div>
+    <div style="background:#F0FDF4; border:2px solid #15803D; border-radius:8px; padding:10px 12px;">
+      <div style="font-weight:700; color:#15803D; text-align:center; margin-bottom:6px; border-bottom:1px solid #BBF7D0; padding-bottom:4px;">Count Data</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; text-align:center;">
+        <div style="background:#FFFFFF; border:1px solid #15803D; border-radius:6px; padding:6px;"><strong>Poisson</strong><br><span style="font-size:0.88em; color:#475569;">Equal mean/var</span></div>
+        <div style="background:#FFFFFF; border:1px solid #15803D; border-radius:6px; padding:6px;"><strong>Neg. Binomial</strong><br><span style="font-size:0.88em; color:#475569;">Overdispersed</span></div>
+      </div>
+      <div style="margin-top:6px; font-size:0.86em; text-align:center; color:#166534;">Also: Truncated, Censored, Hurdle &amp; Zero-Inflated Counts</div>
+    </div>
+    <div style="background:#EFF6FF; border:2px solid #1D4ED8; border-radius:8px; padding:10px 12px;">
+      <div style="font-weight:700; color:#1D4ED8; text-align:center; margin-bottom:6px; border-bottom:1px solid #BFDBFE; padding-bottom:4px;">Other &amp; Extensions</div>
+      <ul style="margin:0; padding-left:16px; color:#1E3A8A; font-size:0.9em;">
+        <li>Exponential / Gamma / Beta</li>
+        <li><strong>GEEs</strong> (clustered)</li>
+        <li><strong>GLMMs</strong> (multilevel)</li>
+        <li><strong>GAMs</strong> (nonlinear)</li>
+      </ul>
+    </div>
+  </div>
+</div>
+```
+
+---
+
+## Recap from Last Week: Maternal Stress & IPV (`KPRAMS`)
+
+:::: {.columns}
+::: {.column width="44%"}
+- Maternal stress during pregnancy is **highly predictive** of intimate partner violence (IPV) exposure.
+- Full annotated JASP file: [`KPRAMS_IPV_STRESS.jasp`](medmod/KPRAMS_IPV_STRESS.jasp){download=""}
+- Full R walkthrough: [Week 7 Logistic Regression](../07-logistic-regression.html){target="_blank"}
+:::
+::: {.column width="56%"}
+![](medmod-media/image8.png){style="max-height:470px; width:auto; display:block; margin:0 auto; border-radius:6px; border:1px solid #E2E8F0;"}
+:::
+::::
+
+---
+
+## A Note on Linear Transformations
+
+When predictors and outcomes violate OLS linearity or normality, researchers sometimes **transform** $Y$:
+
+- **Why transform?**
+  - Normalize a heavily skewed distribution
+  - Linearize a curved relationship
+  - Reduce heteroscedasticity in residuals
+- **Two common transformations:**
+  - **Log transformation:** $\ln(Y)$
+  - **Square-root transformation:** $\sqrt{Y}$
+- **Caution:** Transformations are a *"data trick"*—often it is cleaner to choose a GLM (like logistic or Poisson regression) that fits your outcome naturally!
+
+---
+
+## Interpreting Log-Linear & Square-Root Models
+
+If you transform $Y$ to $\ln(Y)$ while keeping $X$ in its original units:
+$$\ln(Y) = \beta_0 + \beta_1 X \implies Y = e^{\beta_0 + \beta_1 X}$$
+
+- The relationship is now **multiplicative**, not additive!
+- To return to the original scale of $Y$, **exponentiate** $\beta_1$:
+  - **Example:** If $\beta_1 = 0.05$, then $e^{0.05} = 1.051 \implies$ a 1-unit increase in $X$ predicts a **5.1% increase in $Y$**.
+- **Square-root example:** If $\sqrt{Y}$ has $\beta_1 = 0.05$, reversing the square root scales as $(0.05)^2$ (plus cross-terms).
+
+---
+
+## In-Class Transformation Example ([`all-data.hti.sav`](../data/all-data.hti.sav){download=""})
+
+*Area Deprivation, Housing & Transportation (H+T), Food Access, and Child Maltreatment Substantiations*
+
+- **Cultivated multi-source data:**
+  - Area Deprivation Index (Financial Strength, Economic Inequality, Education)
+  - Housing + Transportation Affordability Index (H+T)
+  - Geocoded distances from homes to food banks and SNAP retailers
+  - New Mexico evictions & child welfare involvement
+- **3 Hierarchical Regressions:**
+  1. Maltreatment rate $\sim$ Area Deprivation (3 indices)
+  2. Add housing & food insecurity
+  3. Add H+T index $\rightarrow$ inspect diagnostics $\rightarrow$ log-transform $Y$ $\rightarrow$ re-run & interpret!
+
+---
+
+## What Is Statistical Mediation?
+
+- Standard regression tests whether $X$ has a **direct effect** on $Y$.
+- **Mediation** asks **HOW** or **WHY** $X$ influences $Y$ through an intermediate mechanism (**Mediator, $M$**).
+- *Everyday analogy:* Just as a human mediator works *between* two people, a statistical mediator sits **causally between** $X$ and $Y$:
+  $$X \longrightarrow M \longrightarrow Y$$
+- The terms **mediation** and **indirect effect** are used interchangeably.
+
+---
+
+## Classic Depiction: Complete vs. Partial Mediation
+
+```{=html}
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:6px;">
+  <div style="background:#FFFFFF; border:2px solid #CBD5E1; border-radius:10px; padding:12px 14px;">
+    <div style="font-weight:700; color:#BA0C2F; text-align:center; font-size:0.92em; margin-bottom:6px;">A. Complete (Full) Mediation</div>
+    <svg viewBox="0 0 420 220" style="width:100%; height:auto; display:block;">
+      <defs>
+        <marker id="ma-r" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#BA0C2F"/></marker>
+        <marker id="ma-g" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#94A3B8"/></marker>
+      </defs>
+      <rect x="145" y="16" width="130" height="46" rx="7" fill="#FFF9FA" stroke="#BA0C2F" stroke-width="2.2"/>
+      <text x="210" y="44" text-anchor="middle" font-size="14" font-weight="700" fill="#BA0C2F">Mediator (M)</text>
+      <rect x="15" y="148" width="130" height="52" rx="7" fill="#F8FAFC" stroke="#334155" stroke-width="2.2"/>
+      <text x="80" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Predictor (X)</text>
+      <text x="80" y="187" text-anchor="middle" font-size="11" fill="#475569">Independent Var</text>
+      <rect x="275" y="148" width="130" height="52" rx="7" fill="#F8FAFC" stroke="#334155" stroke-width="2.2"/>
+      <text x="340" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Outcome (Y)</text>
+      <text x="340" y="187" text-anchor="middle" font-size="11" fill="#475569">Dependent Var</text>
+      <line x1="100" y1="146" x2="175" y2="66" stroke="#BA0C2F" stroke-width="2.6" marker-end="url(#ma-r)"/>
+      <text x="122" y="100" text-anchor="end" font-size="12" font-weight="700" fill="#BA0C2F">a (sig.)</text>
+      <line x1="245" y1="66" x2="320" y2="146" stroke="#BA0C2F" stroke-width="2.6" marker-end="url(#ma-r)"/>
+      <text x="298" y="100" text-anchor="start" font-size="12" font-weight="700" fill="#BA0C2F">b (sig.)</text>
+      <line x1="147" y1="174" x2="268" y2="174" stroke="#94A3B8" stroke-width="2.2" stroke-dasharray="5,5" marker-end="url(#ma-g)"/>
+      <text x="210" y="164" text-anchor="middle" font-size="11.5" font-weight="700" fill="#64748B">c' (nonsignificant)</text>
+    </svg>
+    <p style="font-size:0.74em; color:#334155; margin:6px 0 0;"><em>X</em> transmits its effect entirely through <em>M</em>; direct path <em>c'</em> drops to nonsignificance (dotted arrow).</p>
+  </div>
+
+  <div style="background:#FFFFFF; border:2px solid #CBD5E1; border-radius:10px; padding:12px 14px;">
+    <div style="font-weight:700; color:#1D4ED8; text-align:center; font-size:0.92em; margin-bottom:6px;">B. Partial Mediation</div>
+    <svg viewBox="0 0 420 220" style="width:100%; height:auto; display:block;">
+      <defs>
+        <marker id="mb-r" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#BA0C2F"/></marker>
+        <marker id="mb-b" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#1D4ED8"/></marker>
+      </defs>
+      <rect x="145" y="16" width="130" height="46" rx="7" fill="#FFF9FA" stroke="#BA0C2F" stroke-width="2.2"/>
+      <text x="210" y="44" text-anchor="middle" font-size="14" font-weight="700" fill="#BA0C2F">Mediator (M)</text>
+      <rect x="15" y="148" width="130" height="52" rx="7" fill="#F8FAFC" stroke="#334155" stroke-width="2.2"/>
+      <text x="80" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Predictor (X)</text>
+      <text x="80" y="187" text-anchor="middle" font-size="11" fill="#475569">Independent Var</text>
+      <rect x="275" y="148" width="130" height="52" rx="7" fill="#F8FAFC" stroke="#334155" stroke-width="2.2"/>
+      <text x="340" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Outcome (Y)</text>
+      <text x="340" y="187" text-anchor="middle" font-size="11" fill="#475569">Dependent Var</text>
+      <line x1="100" y1="146" x2="175" y2="66" stroke="#BA0C2F" stroke-width="2.6" marker-end="url(#mb-r)"/>
+      <text x="122" y="100" text-anchor="end" font-size="12" font-weight="700" fill="#BA0C2F">a (sig.)</text>
+      <line x1="245" y1="66" x2="320" y2="146" stroke="#BA0C2F" stroke-width="2.6" marker-end="url(#mb-r)"/>
+      <text x="298" y="100" text-anchor="start" font-size="12" font-weight="700" fill="#BA0C2F">b (sig.)</text>
+      <line x1="147" y1="174" x2="268" y2="174" stroke="#1D4ED8" stroke-width="2.6" marker-end="url(#mb-b)"/>
+      <text x="210" y="164" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1D4ED8">c' (still sig.)</text>
+    </svg>
+    <p style="font-size:0.74em; color:#334155; margin:6px 0 0;"><em>X</em> affects <em>Y</em> both indirectly through <em>M</em> <strong>and</strong> directly (solid blue arrow stays significant, just smaller).</p>
+  </div>
+</div>
+```
+
+---
+
+## Social Work Example: Stress Theory & Supportive Mothering
+
+- **Research Question:** Why is parenting without a resident partner ($X$, stressor) associated with lower preschool social behavior ($Y$)?
+- **Hypothesized Mechanism ($M$):**
+  - Stressor (**Nonresident Partner, $X$**) $\longrightarrow$ less **Supportive Mothering ($M$)** $\longrightarrow$ lower **Child Social Behavior ($Y$)**.
+- **Test in Regression:**
+  - Before adding $M$: Nonresident Partner $\to$ Social Behavior ($p < .001$).
+  - After adding $M$: Direct path $X \to Y$ drops to **$p = .57$ (n.s.)**, while $X \to M$ and $M \to Y$ are both $p < .001$ $\implies$ **Full Mediation!**
+
+---
+
+## Why We Need Two Regression Equations
+
+A single OLS regression can only have **one** dependent variable—yet in mediation, **two variables are predicted**:
+
+1. **Equation 1 (Predict Mediator $M$):** $M = i_M + a X + e_M$
+   - *Supportive Mothering* is the **outcome** here!
+2. **Equation 2 (Predict Outcome $Y$):** $Y = i_Y + c' X + b M + e_Y$
+   - *Supportive Mothering* is now a **predictor** alongside $X$!
+
+- **Traditional Baron & Kenny Steps (Historical Note):** Regress $Y$ on $X$, regress $M$ on $X$, regress $Y$ on $X + M$, then run a Sobel test. *(Modern Hayes PROCESS replaces Sobel with **Bootstrapping** and drops the rigid requirement that total effect $c$ must be significant first!)*
+
+---
+
+## What About Suppression?
+
+With **suppression** (also called *inconsistent mediation*), adding a third variable $M$ **increases** the magnitude of $X$'s effect—or even **flips its sign**!
+
+- **How you spot suppression in regression output:**
+  - In Model 1 (`Y ~ X`), $X$'s effect is **small, nonsignificant, or opposite in sign**.
+  - After adding $M$ in Model 2 (`Y ~ X + M`), $X$'s coefficient becomes **larger and statistically significant**!
+- **Why does this happen?** Because the direct effect ($c'$) and the indirect effect ($ab$) have **opposite signs**, canceling each other out in Model 1!
+- **Takeaway:** You only discover suppression by adding variables sequentially (hierarchical regression) and watching how coefficients move!
+
+---
+
+## Real Research Example: Does ADI Act as a Suppressor?
+
+:::: {.columns}
+::: {.column width="56%"}
+*Redlining, Mortgage Lending Trajectories & Firearm Violence*
+
+| Lending Trajectory | **Without** ADI & Segregation | **With** ADI & Segregation |
+|---|---|---|
+| **Growing Investment** | 0.782 `[0.452, 1.349]` *(n.s.)* | **1.987 `[1.144, 3.458]`** *(sig!)* |
+| **High Investment** | **0.146 `[0.054, 0.397]`** *(sig)* | 1.031 `[0.382, 2.770]` *(n.s.)* |
+| **Sustained Disinvestment** | **2.230 `[1.352, 3.681]`** | **1.714 `[1.054, 2.791]`** |
+
+- Notice **Growing Investment**: nonsignificant (`0.782`) until ADI & segregation enter—then jumps to **`1.987` (significant)**!
+:::
+::: {.column width="44%"}
+![](medmod-media/image16.png){style="max-height:460px; width:auto; display:block; margin:0 auto; border-radius:6px; border:1px solid #E2E8F0;"}
+:::
+::::
+
+---
+
+## Confounding vs. Mediation: Same Math, Different Theory!
+
+:::: {.columns}
+::: {.column width="54%"}
+### A Confounder Must Meet 3 Conditions:
+1. Associated with the **exposure ($X$)**—*not caused by it*.
+2. Associated with the **outcome ($Y$)** independently of $X$.
+3. **NOT** an intermediary step on the causal pathway from $X$ to $Y$.
+
+- **Crucial Distinction:** Statistically, a confounder and a mediator produce the **exact same drop** from $c \to c'$. Only **theory and temporal order** tell them apart!
+:::
+::: {.column width="46%"}
+![](medmod-media/image17.png){style="max-height:380px; width:auto; display:block; margin:0 auto; border-radius:6px; border:1px solid #E2E8F0;"}
+:::
+::::
+
+---
+
+## Interactive 1: Spotting Mediation vs. Suppression in Regression Tables
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  <strong>How do you tell Mediation from Suppression in real SPSS / R output?</strong> Click each example below and compare <strong>Model 1</strong> (before adding <em>M</em>) against <strong>Model 2</strong> (after adding <em>M</em>).
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:0.9em; margin-bottom:6px;">Select a Real Example</div>
+    <div style="display:grid; grid-template-columns:1fr; gap:6px; margin-bottom:10px;">
+      <button class="ols-btn" id="sp-full" type="button" style="font-size:0.78em; padding:6px 8px;">1. Full Mediation (Stress &rarr; Mothering)</button>
+      <button class="ols-btn secondary" id="sp-part" type="button" style="font-size:0.78em; padding:6px 8px;">2. Partial Mediation (Trauma &rarr; Dep.)</button>
+      <button class="ols-btn secondary" id="sp-supp" type="button" style="font-size:0.78em; padding:6px 8px;">3. Suppression (Study &rarr; Stress)</button>
+      <button class="ols-btn secondary" id="sp-none" type="button" style="font-size:0.78em; padding:6px 8px;">4. No Mediation (Unrelated Control)</button>
+    </div>
+    <div style="padding:8px 10px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:6px; font-size:0.76em; color:#334155; line-height:1.38;">
+      <strong>Quick Diagnostic Rule:</strong><br>
+      &bull; <strong>Mediation:</strong> Adding <em>M</em> makes <em>X</em>'s slope <strong>smaller</strong> (closer to 0).<br>
+      &bull; <strong>Suppression:</strong> Adding <em>M</em> makes <em>X</em>'s slope <strong>larger</strong> (or <strong>flips its sign</strong>)!
+    </div>
+  </div>
+  <div class="ols-svg-wrap" style="padding:14px 16px;">
+    <div id="sp-out"></div>
+  </div>
+</div>
+<script>
+(function() {
+  const cases = {
+    full: {
+      title: "Example 1: Nonresident Partner (X) → Supportive Mothering (M) → Child Behavior (Y)",
+      xLbl: "Nonresident Partner (X)", mLbl: "Supportive Mothering (M)",
+      b1: "−0.52", p1: "< .001 (Sig)", b2: "−0.04", p2: ".57 (Not Sig)", bm: "+0.48", pm: "< .001 (Sig)",
+      col: "#1D4ED8", bg: "#EFF6FF",
+      q1: "Yes (b = +0.48, p < .001)",
+      q2: "Shrank from −0.52 (sig) all the way to −0.04 (not sig)!",
+      verdict: "FULL MEDIATION: Once Supportive Mothering enters Model 2, Nonresident Partner no longer has a significant direct effect—its entire effect worked through mothering."
+    },
+    part: {
+      title: "Example 2: Childhood Trauma (X) → Depression (M) → Youth Aggression (Y)",
+      xLbl: "Childhood Trauma (X)", mLbl: "Depression (M)",
+      b1: "+0.60", p1: "< .001 (Sig)", b2: "+0.28", p2: ".008 (Still Sig)", bm: "+0.45", pm: "< .001 (Sig)",
+      col: "#0F766E", bg: "#F0FDF4",
+      q1: "Yes (b = +0.45, p < .001)",
+      q2: "Shrank (+0.60 → +0.28, same sign), but stayed statistically significant!",
+      verdict: "PARTIAL MEDIATION: Depression explains PART of trauma's link to aggression, while trauma still has a direct effect of its own."
+    },
+    supp: {
+      title: "Example 3: Study Hours (X) → Exam Stress (M) → Test Score (Y)",
+      xLbl: "Study Hours (X)", mLbl: "Exam Stress (M)",
+      b1: "−1.00", p1: ".42 (Not Sig)", b2: "+5.00", p2: "< .001 (Now Sig!)", bm: "−3.00", pm: "< .001 (Sig)",
+      col: "#BA0C2F", bg: "#FFF9FA",
+      q1: "Yes (b = −3.00, p < .001)",
+      q2: "GREW & FLIPPED SIGN: jumped from −1.00 (n.s.) to +5.00 (p < .001)!",
+      verdict: "SUPPRESSION: In Model 1, stress was HIDING the true benefit of studying! Once you hold stress constant in Model 2, studying strongly raises test scores (+5 pts/hr)."
+    },
+    none: {
+      title: "Example 4: Poverty (X) → Unrelated Control (M) → Housing Burden (Y)",
+      xLbl: "Neighborhood Poverty (X)", mLbl: "Unrelated Variable (M)",
+      b1: "+0.50", p1: "< .001 (Sig)", b2: "+0.49", p2: "< .001 (Sig)", bm: "+0.02", pm: ".74 (Not Sig)",
+      col: "#475569", bg: "#F8FAFC",
+      q1: "No (b = +0.02, p = .74)",
+      q2: "Barely changed at all (+0.50 → +0.49).",
+      verdict: "NO MEDIATION / NO SUPPRESSION: Adding M neither explains nor unmasks the relationship between X and Y."
+    }
+  };
+
+  function render(k) {
+    ["full","part","supp","none"].forEach(id => document.getElementById("sp-"+id).className = (id===k) ? "ols-btn" : "ols-btn secondary");
+    const C = cases[k];
+    document.getElementById("sp-out").innerHTML =
+      `<div style="font-size:0.86em; font-weight:700; color:#181A1D; margin-bottom:10px;">${C.title}</div>` +
+      `<div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:0.78em; margin-bottom:12px;">` +
+      `  <div style="border:1px solid #CBD5E1; border-radius:7px; overflow:hidden;">` +
+      `    <div style="background:#334155; color:#FFF; font-weight:700; padding:6px 10px;">Model 1: Predict Y from X Only</div>` +
+      `    <table style="width:100%; border-collapse:collapse;">` +
+      `      <tr style="background:#F1F5F9;"><th style="padding:6px 8px; text-align:left;">Predictor</th><th style="padding:6px;">Slope (b)</th><th style="padding:6px;">p-value</th></tr>` +
+      `      <tr><td style="padding:7px 8px; font-weight:700;">${C.xLbl}</td><td style="padding:7px; text-align:center; font-weight:800;">${C.b1}</td><td style="padding:7px; text-align:center;">${C.p1}</td></tr>` +
+      `      <tr><td colspan="3" style="padding:7px 8px; color:#94A3B8; font-style:italic;">(M not in model yet)</td></tr>` +
+      `    </table>` +
+      `  </div>` +
+      `  <div style="border:2px solid ${C.col}; border-radius:7px; overflow:hidden;">` +
+      `    <div style="background:${C.col}; color:#FFF; font-weight:700; padding:6px 10px;">Model 2: Add Third Variable (M)</div>` +
+      `    <table style="width:100%; border-collapse:collapse;">` +
+      `      <tr style="background:#F1F5F9;"><th style="padding:6px 8px; text-align:left;">Predictor</th><th style="padding:6px;">Slope (b)</th><th style="padding:6px;">p-value</th></tr>` +
+      `      <tr style="background:${C.bg};"><td style="padding:7px 8px; font-weight:700;">${C.xLbl}</td><td style="padding:7px; text-align:center; font-weight:800; color:${C.col};">${C.b2}</td><td style="padding:7px; text-align:center; font-weight:700; color:${C.col};">${C.p2}</td></tr>` +
+      `      <tr><td style="padding:7px 8px;">${C.mLbl}</td><td style="padding:7px; text-align:center;">${C.bm}</td><td style="padding:7px; text-align:center;">${C.pm}</td></tr>` +
+      `    </table>` +
+      `  </div>` +
+      `</div>` +
+      `<div style="background:${C.bg}; border-left:5px solid ${C.col}; border-radius:0 7px 7px 0; padding:10px 14px; font-size:0.80em; line-height:1.42; color:#1E242B;">` +
+      `  <div><strong>Check 1 — Does M predict Y?</strong> ${C.q1}</div>` +
+      `  <div><strong>Check 2 — What happened to X's slope?</strong> <span style="color:${C.col}; font-weight:700;">${C.q2}</span></div>` +
+      `  <div style="margin-top:6px; padding-top:6px; border-top:1px solid #CBD5E1;"><strong>${C.verdict}</strong></div>` +
+      `</div>`;
+  }
+  ["full","part","supp","none"].forEach(k => document.getElementById("sp-"+k).addEventListener("click", () => render(k)));
+  render("full");
+})();
+</script>
+```
+
+---
+
+## Hayes' Framework: Conceptualizing a Mediation Process
+
+Mediation is a **causal hypothesis** about *how* an antecedent $X$ transmits its effect to an outcome $Y$:
+
+- **Core Causal Assumptions:**
+  - The relationships in the system are **causal**.
+  - $M$ is **causally located between** $X$ and $Y$ ($X \to M \to Y$).
+- **Cross-Sectional Data Caution:**
+  - You can estimate mediation math on cross-sectional data, **but** temporal ordering is strongest with longitudinal waves (like NSCAW Wave I $\to$ Wave III)!
+
+---
+
+## The Three Effects: Direct ($c'$), Indirect ($ab$), and Total ($c$)
+
+- **Path $a$ ($X \to M$):** How much $M$ changes per +1 unit in $X$.
+- **Path $b$ ($M \to Y \mid X$):** How much $Y$ changes per +1 unit in $M$, holding $X$ constant.
+- **Direct Effect ($c'$):** The *"pure"* effect of $X$ on $Y$, holding $M$ constant!
+  - *(If $X$ is binary, $c'$ is the adjusted mean difference between groups holding $M$ constant.)*
+- **Indirect Effect ($a \times b$):** How much $Y$ changes per +1 unit in $X$ **specifically through $M$**.
+- **Total Effect ($c$):** Always equals the sum of both pathways:
+  $$c = c' + ab$$
+
+---
+
+## Simple Numeric Example: Study Hours, Stress & Test Scores
+
+*Does studying more ($X$) raise test scores ($Y$), or does added stress ($M$) work against it?*
+
+- **Direct Effect ($c' = +5$):** Holding stress constant (`M = 4`), studying 1 extra hour (`X: 3 → 4`) raises test scores from `73` to `78` (**+5 points**).
+- **Path $a$ (`M = 3 + 2X`):** Every +1 hour of study increases stress by **$a = +2$ units**.
+- **Path $b$ (`Y = 50 + 5X − 3M`):** Every +1 unit of stress lowers test scores by **$b = -3$ points**.
+- **Indirect Effect ($ab$):** $ab = (2) \times (-3) = \mathbf{-6\text{ points}}$!
+- **Total Effect ($c = c' + ab$):** $c = 5 + (-6) = \mathbf{-1\text{ point}}$ — stress cancels out the direct benefit of studying (**classic suppression!**).
+
+---
+
+## Interactive 2: Simple Mediation Path Diagram ($c$ vs. $c' + ab$)
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Toggle <strong>Total Effect Only (c)</strong> vs. <strong>Add Mediator Path (a × b)</strong>—or drag sliders for <strong>a</strong>, <strong>b</strong>, and <strong>c'</strong>—to see how introducing <strong>M</strong> splits <strong>c = c' + ab</strong>!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:7px;">
+      <button class="ols-btn secondary" id="md-tot" type="button" style="font-size:0.75em; padding:5px 4px;">1. Without M (c)</button>
+      <button class="ols-btn" id="md-add" type="button" style="font-size:0.75em; padding:5px 4px;">2. Add ab Path!</button>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-bottom:7px;">
+      <button class="ols-btn secondary" id="md-p1" type="button" style="font-size:0.72em; padding:4px;">Study/Stress</button>
+      <button class="ols-btn secondary" id="md-p2" type="button" style="font-size:0.72em; padding:4px;">PMI Study</button>
+      <button class="ols-btn secondary" id="md-p3" type="button" style="font-size:0.72em; padding:4px;">Econ Stress</button>
+      <button class="ols-btn secondary" id="md-p4" type="button" style="font-size:0.72em; padding:4px;">NSCAW Lab 8</button>
+    </div>
+    <label for="md-a"><span>Path a (X &rarr; M)</span><span id="md-a-v">2.00</span></label>
+    <input id="md-a" type="range" min="-3.0" max="3.0" step="0.05" value="2.00" />
+    <label for="md-b"><span>Path b (M &rarr; Y)</span><span id="md-b-v">-3.00</span></label>
+    <input id="md-b" type="range" min="-3.0" max="3.0" step="0.05" value="-3.00" />
+    <label for="md-cp"><span>Direct c' (X &rarr; Y)</span><span id="md-cp-v">5.00</span></label>
+    <input id="md-cp" type="range" min="-3.0" max="5.0" step="0.05" value="5.00" />
+    <div class="ols-metrics" style="margin-top:6px;">
+      <div class="ols-metric"><div class="m-lbl">Indirect (ab)</div><div class="m-val" id="md-ab" style="color:#BA0C2F;">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">Total (c=c'+ab)</div><div class="m-val" id="md-c" style="color:#1D4ED8;">&mdash;</div></div>
+    </div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="md-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  let showM = true, labels = {x:"Study Hours (X)", m:"Stress (M)", y:"Test Score (Y)"};
+  const svg = document.getElementById("md-svg");
+
+  function setPreset(a, b, cp, x, m, y) {
+    document.getElementById("md-a").value  = a;
+    document.getElementById("md-b").value  = b;
+    document.getElementById("md-cp").value = cp;
+    labels = {x, m, y};
+    showM = true;
+    draw();
+  }
+
+  function draw() {
+    document.getElementById("md-tot").className = !showM ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("md-add").className =  showM ? "ols-btn" : "ols-btn secondary";
+    const a  = parseFloat(document.getElementById("md-a").value);
+    const b  = parseFloat(document.getElementById("md-b").value);
+    const cp = parseFloat(document.getElementById("md-cp").value);
+    const ab = a * b, c = cp + ab;
+
+    document.getElementById("md-a-v").textContent  = a.toFixed(2);
+    document.getElementById("md-b-v").textContent  = b.toFixed(2);
+    document.getElementById("md-cp-v").textContent = cp.toFixed(2);
+    document.getElementById("md-ab").textContent   = (ab>=0?"+":"") + ab.toFixed(3);
+    document.getElementById("md-c").textContent    = (c>=0?"+":"")  + c.toFixed(3);
+
+    const arrow = `<defs>
+      <marker id="ar-r" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#BA0C2F"/></marker>
+      <marker id="ar-b" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#1D4ED8"/></marker>
+      <marker id="ar-g" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#334155"/></marker>
+    </defs>`;
+
+    let out = arrow;
+    if (!showM) {
+      out += `<text x="340" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="#181A1D">Before Adding Mediator M: Total Effect Only (c = ${c>=0?'+':''}${c.toFixed(3)})</text>`;
+      out += `<rect x="55" y="170" width="185" height="64" rx="8" fill="#F8FAFC" stroke="#334155" stroke-width="2.5"/>`;
+      out += `<text x="147" y="207" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">${labels.x}</text>`;
+      out += `<rect x="440" y="170" width="185" height="64" rx="8" fill="#F8FAFC" stroke="#334155" stroke-width="2.5"/>`;
+      out += `<text x="532" y="207" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">${labels.y}</text>`;
+      out += `<line x1="242" y1="202" x2="432" y2="202" stroke="#1D4ED8" stroke-width="4" marker-end="url(#ar-b)"/>`;
+      out += `<text x="340" y="190" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">Total Effect c = ${c>=0?'+':''}${c.toFixed(3)}</text>`;
+      out += `<text x="340" y="290" text-anchor="middle" font-size="12.5" fill="#475569">Click "2. Add ab Path!" to reveal how M decomposes this total effect.</text>`;
+    } else {
+      const opp = (cp * ab < -0.001);
+      const badge = opp ? "OPPOSITE SIGNS → Suppression / Inconsistent Mediation!" : (Math.abs(cp) < 0.08 && Math.abs(ab) > 0.05 ? "c' ≈ 0 → Full Mediation through M!" : "Same Signs → Partial / Complementary Mediation");
+      out += `<text x="340" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="${opp?'#BA0C2F':'#15803D'}">${badge}</text>`;
+      // Top box M
+      out += `<rect x="245" y="54" width="190" height="58" rx="8" fill="#FFF9FA" stroke="#BA0C2F" stroke-width="2.5"/>`;
+      out += `<text x="340" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#BA0C2F">${labels.m}</text>`;
+      // Bottom boxes X & Y
+      out += `<rect x="45" y="235" width="185" height="60" rx="8" fill="#F8FAFC" stroke="#334155" stroke-width="2.5"/>`;
+      out += `<text x="137" y="270" text-anchor="middle" font-size="12.5" font-weight="700" fill="#181A1D">${labels.x}</text>`;
+      out += `<rect x="450" y="235" width="185" height="60" rx="8" fill="#F8FAFC" stroke="#334155" stroke-width="2.5"/>`;
+      out += `<text x="542" y="270" text-anchor="middle" font-size="12.5" font-weight="700" fill="#181A1D">${labels.y}</text>`;
+      // Path a (X -> M)
+      out += `<line x1="175" y1="233" x2="290" y2="118" stroke="#BA0C2F" stroke-width="3.2" marker-end="url(#ar-r)"/>`;
+      out += `<text x="208" y="164" text-anchor="end" font-size="13.5" font-weight="700" fill="#BA0C2F">a = ${a>=0?'+':''}${a.toFixed(2)}</text>`;
+      // Path b (M -> Y)
+      out += `<line x1="390" y1="118" x2="505" y2="233" stroke="#BA0C2F" stroke-width="3.2" marker-end="url(#ar-r)"/>`;
+      out += `<text x="472" y="164" text-anchor="start" font-size="13.5" font-weight="700" fill="#BA0C2F">b = ${b>=0?'+':''}${b.toFixed(2)}</text>`;
+      // Direct c' (X -> Y)
+      const dash = Math.abs(cp) < 0.08 ? 'stroke-dasharray="6,4"' : '';
+      out += `<line x1="232" y1="265" x2="442" y2="265" stroke="#334155" stroke-width="3" ${dash} marker-end="url(#ar-g)"/>`;
+      out += `<text x="340" y="254" text-anchor="middle" font-size="13.5" font-weight="700" fill="#334155">Direct c' = ${cp>=0?'+':''}${cp.toFixed(2)}</text>`;
+      // Equation footer
+      out += `<rect x="85" y="322" width="510" height="44" rx="6" fill="#F1F5F9" stroke="#CBD5E1"/>`;
+      out += `<text x="340" y="349" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Total c (${c.toFixed(3)})  =  Direct c' (${cp.toFixed(2)})  +  Indirect ab (${ab.toFixed(3)})</text>`;
+    }
+    svg.innerHTML = out;
+  }
+
+  document.getElementById("md-tot").addEventListener("click", () => { showM = false; draw(); });
+  document.getElementById("md-add").addEventListener("click", () => { showM = true;  draw(); });
+  document.getElementById("md-p1").addEventListener("click", () => setPreset(2.0, -3.0, 5.0, "Study Hours (X)", "Stress (M)", "Test Score (Y)"));
+  document.getElementById("md-p2").addEventListener("click", () => setPreset(0.48, 0.51, 0.25, "Front Page (X)", "PMI (M)", "Buy Sugar (Y)"));
+  document.getElementById("md-p3").addEventListener("click", () => setPreset(0.17, 0.77, -0.08, "Econ Stress (X)", "Affect (M)", "Withdraw (Y)"));
+  document.getElementById("md-p4").addEventListener("click", () => setPreset(0.55, 0.27, 0.01, "Trauma (X)", "Depression (M)", "Externalizing (Y)"));
+  ["md-a","md-b","md-cp"].forEach(id => document.getElementById(id).addEventListener("input", () => { showM = true; draw(); }));
+  draw();
+})();
+</script>
+```
+
+---
+
+## Running Mediation: Hayes' PROCESS Macro (SPSS & R)
+
+:::: {.columns}
+::: {.column width="46%"}
+- **SPSS Setup:** Download PROCESS v4.0 $\rightarrow$ *Extensions $\to$ Utilities $\to$ Install Custom Dialog Builder* $\rightarrow$ *Analyze $\to$ Regression $\to$ PROCESS*.
+- **Model 4:** Simple (and parallel) mediation!
+- **In R:** Use Andrew Hayes' PROCESS R script or base `lm()` + `mediation` / bootstrapping — see [PROCESS in R Demo](medmod/mediationR.html){target="_blank"}.
+:::
+::: {.column width="54%"}
+```{=html}
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+  <img src="medmod-media/image26.png" style="max-height:380px; width:100%; object-fit:contain; border-radius:6px; border:1px solid #E2E8F0;" />
+  <img src="medmod-media/image27.png" style="max-height:380px; width:100%; object-fit:contain; border-radius:6px; border:1px solid #E2E8F0;" />
+</div>
+```
+:::
+::::
+
+---
+
+## Interactive 3: Why Hayes Uses Bootstrapping for $ab$
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Because the product of two slopes (<strong>a × b</strong>) is often <em>skewed</em> (not normal!), Hayes PROCESS resamples your data thousands of times to build a <strong>95% Bootstrap CI</strong>. If <strong>0 is outside the CI</strong>, the indirect effect is statistically significant!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="display:grid; grid-template-columns:1fr; gap:6px; margin-bottom:8px;">
+      <button class="ols-btn" id="bt-sig" type="button" style="font-size:0.78em; padding:6px 8px;">Significant Mediation (PMI: ab = 0.24)</button>
+      <button class="ols-btn secondary" id="bt-ns" type="button" style="font-size:0.78em; padding:6px 8px;">Non-Significant Mediation (ab ≈ 0.04)</button>
+      <button class="ols-btn secondary" id="bt-run" type="button" style="font-size:0.78em; padding:6px 8px;">Draw 2,000 New Bootstrap Samples</button>
+    </div>
+    <div class="ols-metrics">
+      <div class="ols-metric"><div class="m-lbl">Boot Mean ab</div><div class="m-val" id="bt-m">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">95% Boot CI</div><div class="m-val" id="bt-ci" style="font-size:0.86em;">&mdash;</div></div>
+    </div>
+    <div id="bt-ver" style="margin-top:8px; padding:7px 9px; background:#FFFFFF; border-left:4px solid #15803D; border-radius:0 5px 5px 0; font-size:0.81em; font-weight:600;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="bt-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  let mode = "sig";
+  const svg = document.getElementById("bt-svg");
+  const W = 680, H = 390, pad = {t:28, r:26, b:46, l:50};
+  function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+
+  function run() {
+    document.getElementById("bt-sig").className = (mode==="sig") ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("bt-ns").className  = (mode==="ns")  ? "ols-btn" : "ols-btn secondary";
+    const aM = mode==="sig" ? 0.48 : 0.16, aS = 0.21;
+    const bM = mode==="sig" ? 0.51 : 0.24, bS = 0.10;
+    const B = 2000, vals = [];
+    for (let i = 0; i < B; i++) vals.push((aM + randn()*aS) * (bM + randn()*bS));
+    vals.sort((x,y) => x - y);
+    const mean = vals.reduce((s,v)=>s+v,0)/B;
+    const lo = vals[Math.floor(0.025*B)], hi = vals[Math.floor(0.975*B)];
+    const sig = (lo > 0 || hi < 0);
+
+    document.getElementById("bt-m").textContent  = mean.toFixed(3);
+    document.getElementById("bt-ci").textContent = `[${lo.toFixed(3)}, ${hi.toFixed(3)}]`;
+    const ver = document.getElementById("bt-ver");
+    ver.style.borderLeftColor = sig ? "#15803D" : "#BA0C2F";
+    ver.style.color = sig ? "#15803D" : "#BA0C2F";
+    ver.textContent = sig
+      ? "SIGNIFICANT INDIRECT EFFECT: 0 lies OUTSIDE the 95% Bootstrap CI → Mediation supported!"
+      : "NOT SIGNIFICANT: 0 lies INSIDE the 95% Bootstrap CI → Insufficient evidence of mediation.";
+
+    const minV = Math.min(-0.15, vals[10]), maxV = Math.max(0.65, vals[B-11]), span = maxV - minV;
+    const bins = 28, counts = Array(bins).fill(0);
+    vals.forEach(v => { if (v >= minV && v <= maxV) counts[Math.min(bins-1, Math.floor(((v-minV)/span)*bins))]++; });
+    const maxC = Math.max(...counts, 1);
+    const sx = v => pad.l + ((v - minV) / span) * (W - pad.l - pad.r);
+    const bw = (W - pad.l - pad.r) / bins;
+
+    let out = `<text x="${W/2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">2,000 Bootstrap Resamples of Indirect Effect (a × b)</text>`;
+    // Shaded 95% CI region
+    out += `<rect x="${sx(lo)}" y="${pad.t}" width="${Math.max(2, sx(hi)-sx(lo))}" height="${H-pad.t-pad.b}" fill="${sig?'#15803D':'#BA0C2F'}" fill-opacity="0.10"/>`;
+    counts.forEach((c, i) => {
+      const mid = minV + (i + 0.5) * (span / bins);
+      const inCI = (mid >= lo && mid <= hi);
+      const h = (c / maxC) * (H - pad.t - pad.b);
+      out += `<rect x="${pad.l + i*bw + 1}" y="${H - pad.b - h}" width="${Math.max(2, bw - 2)}" height="${h}" fill="${inCI ? '#334155' : '#CBD5E1'}"/>`;
+    });
+    out += `<line x1="${sx(0)}" y1="${pad.t}" x2="${sx(0)}" y2="${H-pad.b}" stroke="#BA0C2F" stroke-width="2.4" stroke-dasharray="5,4"/>`;
+    out += `<text x="${sx(0)+5}" y="${pad.t+16}" font-size="11.5" font-weight="700" fill="#BA0C2F">Null (ab = 0)</text>`;
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-8}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">Bootstrapped Indirect Effect (a × b)</text>`;
+    svg.innerHTML = out;
+  }
+  document.getElementById("bt-sig").addEventListener("click", () => { mode = "sig"; run(); });
+  document.getElementById("bt-ns").addEventListener("click",  () => { mode = "ns";  run(); });
+  document.getElementById("bt-run").addEventListener("click", run);
+  run();
+})();
+</script>
+```
+
+---
+
+## Worked Example 1: Presumed Media Influence (PMI Study)
+
+*Dichotomous Predictor (`N = 123`: 58 front-page vs. 65 interior-page newspaper condition)*
+
+- **Hypothesis:** Reading a sugar-crisis article on the **front page ($X$)** increases belief that others will buy sugar (**PMI, $M$**), which increases one's own **intention to buy sugar ($Y$)**.
+- **Results (PROCESS Model 4):**
+  - **Path $a$ (`COND → PMI`):** $a = \mathbf{0.477}$ ($p = .045$, $R^2 = 3.3\%$) — front-page readers rated media influence higher.
+  - **Path $b$ (`PMI → REACTION`):** $b = \mathbf{0.506}$ ($p < .001$, $R^2 = 20.6\%$) — higher PMI predicted stronger buying intentions.
+  - **Direct Effect ($c'$):** $c' = 0.254$ ($p = .322$, 95% CI `[-0.252, 0.761]`) — **not significant**!
+  - **Indirect Effect ($ab$):** $ab = 0.477 \times 0.506 = \mathbf{0.241}$ (95% Boot CI `[0.002, 0.510]` — excludes 0 $\implies$ **significant full mediation!**).
+
+---
+
+## Worked Example 2: Economic Stress & Business Withdrawal
+
+*Continuous Predictor (`N = 262` small-business owners)*
+
+- **Hypothesis:** **Economic Stress ($X$)** increases **Depressed Affect ($M$)**, which drives **Withdrawal Intentions ($Y$)**.
+- **Results (PROCESS Model 4):**
+
+| Effect / Path | Estimate ($b$) | SE | $p$ | 95% CI | Takeaway |
+|---|---:|---:|---:|---|---|
+| **Path $a$** (`Stress → Affect`) | **0.173** | 0.030 | < .001 | `[0.115, 0.231]` | Stress raises depressed affect |
+| **Path $b$** (`Affect → Withdraw`) | **0.769** | 0.103 | < .001 | `[0.566, 0.972]` | Affect drives withdrawal |
+| **Total Effect ($c$)** | 0.056 | 0.054 | .302 | `[-0.051, 0.163]` | **Not significant alone!** |
+| **Direct Effect ($c'$)** | −0.077 | 0.052 | .144 | `[-0.180, 0.026]` | Not significant |
+| **Indirect Effect ($ab$)** | **0.133** | 0.034 | *Boot* | **`[0.068, 0.205]`** | **Significant mediation!** |
+
+::: {.slide-note}
+**Modern Mediation Lesson:** Even though the **Total Effect ($c = 0.056$)** was nonsignificant, the **Indirect Effect ($ab = 0.133$)** is strongly significant (because $c' = -0.077$ and $ab = +0.133$ partially offset)!
+:::
+
+---
+
+## Interactive 4: Test Yourself — Mediation vs. Suppression Quiz
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.45em;">
+  Quick check (matching <a href="../static/medmodsup.docx" download>medmodsup.docx</a>): Click the mechanism that matches each Model 1 &rarr; Model 2 pattern!
+</p>
+<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; font-size:0.74em;">
+  <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:8px; padding:10px 12px;">
+    <div style="font-weight:700; color:#181A1D; margin-bottom:6px;">Case A: Youth Mentoring</div>
+    <p style="margin:0 0 6px;"><strong>M1:</strong> X &rarr; Y: <code>c = +0.42, p &lt; .001</code><br><strong>M2:</strong> X &rarr; Y | M: <code>c' = +0.04, p = .61</code><br><strong>M2:</strong> M &rarr; Y | X: <code>b = +0.58, p &lt; .001</code></p>
+    <div style="display:flex; gap:4px; flex-wrap:wrap;">
+      <button class="ols-btn secondary" onclick="ansQ('qa',true,'Correct! c drops from +0.42 (sig) to +0.04 (n.s.) while M is significant → Full Mediation.')" style="font-size:0.85em; padding:4px 7px;">Full</button>
+      <button class="ols-btn secondary" onclick="ansQ('qa',false,'Not quite—c\' became nonsignificant (p = .61), which signals Full Mediation!')" style="font-size:0.85em; padding:4px 7px;">Partial</button>
+      <button class="ols-btn secondary" onclick="ansQ('qa',false,'Not suppression—the effect of X shrank toward zero rather than growing!')" style="font-size:0.85em; padding:4px 7px;">Suppression</button>
+    </div>
+    <div id="qa" style="margin-top:7px; font-weight:600; min-height:38px;"></div>
+  </div>
+
+  <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:8px; padding:10px 12px;">
+    <div style="font-weight:700; color:#181A1D; margin-bottom:6px;">Case B: Housing Stability</div>
+    <p style="margin:0 0 6px;"><strong>M1:</strong> X &rarr; Y: <code>c = +0.08, p = .44</code><br><strong>M2:</strong> X &rarr; Y | M: <code>c' = +0.46, p &lt; .001</code><br><strong>M2:</strong> M &rarr; Y | X: <code>b = −0.52, p &lt; .001</code></p>
+    <div style="display:flex; gap:4px; flex-wrap:wrap;">
+      <button class="ols-btn secondary" onclick="ansQ('qb',false,'Look closer—X got MUCH STRONGER (+0.08 → +0.46) after adding M!')" style="font-size:0.85em; padding:4px 7px;">Full</button>
+      <button class="ols-btn secondary" onclick="ansQ('qb',false,'Not partial mediation—X did not shrink, it grew from n.s. to p < .001!')" style="font-size:0.85em; padding:4px 7px;">Partial</button>
+      <button class="ols-btn secondary" onclick="ansQ('qb',true,'Correct! Adding M unmasked a strong positive direct effect (+0.08 → +0.46) → Classic Suppression!')" style="font-size:0.85em; padding:4px 7px;">Suppression</button>
+    </div>
+    <div id="qb" style="margin-top:7px; font-weight:600; min-height:38px;"></div>
+  </div>
+
+  <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:8px; padding:10px 12px;">
+    <div style="font-weight:700; color:#181A1D; margin-bottom:6px;">Case C: Trauma &amp; Coping</div>
+    <p style="margin:0 0 6px;"><strong>M1:</strong> X &rarr; Y: <code>c = +0.62, p &lt; .001</code><br><strong>M2:</strong> X &rarr; Y | M: <code>c' = +0.31, p = .004</code><br><strong>M2:</strong> M &rarr; Y | X: <code>b = +0.44, p &lt; .001</code></p>
+    <div style="display:flex; gap:4px; flex-wrap:wrap;">
+      <button class="ols-btn secondary" onclick="ansQ('qc',false,'Close, but c\' = +0.31 is STILL significant (p = .004)!')" style="font-size:0.85em; padding:4px 7px;">Full</button>
+      <button class="ols-btn secondary" onclick="ansQ('qc',true,'Correct! X shrank (+0.62 → +0.31) but remains significant alongside M → Partial Mediation!')" style="font-size:0.85em; padding:4px 7px;">Partial</button>
+      <button class="ols-btn secondary" onclick="ansQ('qc',false,'Not suppression—X shrank toward zero with the same sign!')" style="font-size:0.85em; padding:4px 7px;">Suppression</button>
+    </div>
+    <div id="qc" style="margin-top:7px; font-weight:600; min-height:38px;"></div>
+  </div>
+</div>
+<script>
+function ansQ(id, ok, msg) {
+  const el = document.getElementById(id);
+  el.style.color = ok ? "#15803D" : "#BA0C2F";
+  el.textContent = msg;
+}
+</script>
+```
+
+---
+
+## Annotated R Output: Lab 8 Mediation in NSCAW ([`nscaw.sav`](../course-data/nscaw.sav){download=""})
+
+*Mirrors [`lab-08-starter.Rmd`](../labs/starters/lab-08-starter.Rmd){download=""} — Trauma (`tra1`) $\to$ Depression (`cidi1`) $\to$ Externalizing (`bcext1`)*
+
+:::: {.columns}
+::: {.column width="54%"}
+```{r lab8-code, echo=TRUE}
+m_a <- lm(cidi1  ~ tra1,         data = nscaw_clean)
+m_b <- lm(bcext1 ~ tra1 + cidi1, data = nscaw_clean)
+m_c <- lm(bcext1 ~ tra1,         data = nscaw_clean)
+```
+
+```{r lab8-tbl}
+tibble(
+  Path = c("a (tra1 → cidi1)", "b (cidi1 → bcext1)", "c (Total Effect)", "c' (Direct Effect)", "a × b (Indirect)"),
+  Estimate = round(c(path_a, path_b, path_c, path_cp, indirect_ab), 4)
+) %>% knitr::kable()
+```
+
+```{r lab8-plot, fig.width=5.4, fig.height=2.2, dpi=150}
+ggplot(nscaw_clean, aes(tra1, cidi1)) +
+  geom_point(alpha = 0.25, color = "#424952", size = 1.2) +
+  geom_smooth(method = "lm", color = "#BA0C2F", linewidth = 1.2) +
+  labs(title = "Path a: Trauma → Depression (NSCAW)", x = "Trauma (tra1)", y = "Depression (cidi1)") +
+  theme_minimal(base_size = 10)
+```
+:::
+::: {.column width="46%"}
+```{=html}
+<div style="font-size:0.74em; line-height:1.38;">
+  <div style="background:#FFF9FA; border-left:4px solid #BA0C2F; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[1] Indirect Effect (a × b = 0.1456):</strong> Out of a total effect of <strong>0.1538</strong>, nearly <strong>95%</strong> operates indirectly through depression!
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #334155; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[2] Direct Effect (c' = 0.0082):</strong> Once depression enters the model, trauma's direct slope drops nearly to zero (classic full mediation).
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #1D4ED8; padding:6px 9px; border-radius:0 5px 5px 0;">
+    <strong>[3] Clinical Implication:</strong> Early depression screening and trauma-informed mental health care directly interrupt pathways to externalizing distress.
+  </div>
+</div>
+```
+:::
+::::
+
+---
+
+## Next Steps: Lab 8, In-Class Assessment & All Week 8 Downloads
+
+- **Today's Hands-On Lab:** **[Lab 8: Mediation Analysis (NSCAW Child Welfare)](../labs/lab-08-mediation.html){target="_blank"}**
+  - Direct downloads: [`lab-08-starter.Rmd`](../labs/starters/lab-08-starter.Rmd){download=""} + [`nscaw.sav`](../course-data/nscaw.sav){download=""}
+- **In-Class Demos & Exercises:** [PROCESS Mediation in R](medmod/mediationR.html){target="_blank"} | [`NSCAWI_subset.sav`](../data/NSCAWI_subset.sav){download=""} | [`Mediation_Analysis_Results.docx`](medmod/Mediation_Analysis_Results.docx){download=""} | [`all-data.hti.sav`](../data/all-data.hti.sav){download=""}
+- **Assessments & Readings:** [`medmodsup.docx`](../static/medmodsup.docx){download=""} | [`inclass-mediation.docx`](../data/inclass-mediation.docx){download=""} | [`waves 1 and 3 merged.sav`](../data/waves%201%20and%203%20merged.sav){download=""} | [Applied Social Work Paper (`medex.pdf`)](../static/medex.pdf){target="_blank"}
+- **Original PowerPoint (unchanged):** [`lecture.pptx`](medmod/lecture.pptx){download=""}

@@ -1,0 +1,887 @@
+---
+title: "Parallel & Serial Mediation, Moderation & Johnson-Neyman"
+subtitle: "SW 8409: Statistics for Social Work Research • Week 9"
+author: "Dr. Gia Elise Barboza-Salerno"
+date: "2027-03-09"
+date-format: "MMMM D, YYYY"
+format:
+  revealjs:
+    theme: [default, ../styles/slides-osu.scss]
+    slide-number: c/t
+    footer: "SW 8409: Statistics for Social Work Research • Mediation Extensions & Moderation (Week 9)"
+    transition: fade
+    transition-speed: fast
+    width: 1280
+    height: 720
+    margin: 0.06
+    code-line-numbers: false
+    highlight-style: github
+    embed-resources: false
+    controls: true
+    progress: true
+    history: true
+    navigation-mode: linear
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup-w9, include=FALSE}
+library(tidyverse)
+library(haven)
+library(knitr)
+library(broom)
+
+sex_df <- read_sav("medmod2/sexmin_pts_delinq.sav") %>%
+  mutate(across(c(sexmin, delinq, ptss), as.numeric),
+         ptss_c = ptss - mean(ptss, na.rm = TRUE),
+         Group = factor(sexmin, levels = c(0, 1), labels = c("Non-Sexual Minority (0)", "Sexual Minority (1)")))
+m_sex <- lm(delinq ~ ptss_c * sexmin, data = sex_df)
+
+nscaw_clean <- read_sav("../course-data/nscaw.sav") %>%
+  mutate(across(everything(), as.numeric)) %>%
+  select(tra1, cidi1, bcext1) %>%
+  drop_na()
+m_mod <- lm(bcext1 ~ tra1 * cidi1, data = nscaw_clean)
+```
+
+## Why Am I Here? — Structural Context in Child Welfare
+
+*Opening Reflection: FCCS Case Assessment of "BG" (Age 18, infant KG age 3 months)*
+
+- **What the assessment documented:**
+  - Confirmed **no evidence** of physical abuse or inappropriate discipline; food, clothing, and shelter were all met.
+  - Yet labeled BG with *"history of rejection/unresolved anger,"* *"emotional deprivation,"* *"disturbed attachment,"* *"low average intelligence,"* and infantilized her as *"a girl"* who *"appears childish."*
+- **What scholars like S. Lisa Washington call *pathologizing*:**
+  - Framing individual emotional expressions or poverty-linked barriers as **inherent personal deficits** while obscuring structural poverty, youth, and anti-Black racism.
+- **Why this grounds our statistics today:** Mediation and moderation models let social work researchers test **structural pathways** and **contextual conditions**—instead of reducing inequities to individual blame!
+
+---
+
+## Agenda
+
+- **Part 1 — Serial & Parallel Mediation:** Concepts, *Child Maltreatment → School Bonds → Adult Violence* (Barboza & Siller, 2021), and $2^k - 1$ pathways
+- **Part 2 — PMI Study Step-by-Step (Model 6):** Steps 1–4, Indirect Effect Contrasts (Step 5), and **Interactive 1: Parallel vs. Serial Explorer**
+- **Part 3 — Combined & Applied Serial Models:** Model 81 (*Community Violence → PTSS → School/Peer → Depression*) & **PRAMS Serial Mediation** (*IPV → Stress → Substance Use → Health → LBW*)
+- **Part 4 — Effect Moderation & Simple Slopes:** Worked `sexmin_pts_delinq.sav` equations, conditional effects, graphing, and **Interactive 2: Simple Slopes Explorer**
+- **Part 5 — Johnson-Neyman, `processR` & Lab 9:** **Interactive 3: Johnson-Neyman Explorer**, NSCAW Age × Trauma (`8.43` cutoff), **Annotated Lab 9 R Output (`nscaw.sav`)**, and downloads
+
+---
+
+## Serial Mediation: Modeling Causal Chains
+
+**Serial mediation** rejects the assumption that mediators are independent—instead, it models **stepwise causal mechanisms** between mediators:
+
+$$X \longrightarrow M_1 \longrightarrow M_2 \longrightarrow \dots \longrightarrow Y$$
+
+- **Example:** Does **school bonding** (*school attachment*, *connectedness*, *academic achievement*) mediate the link between **child abuse ($X$)** and **adult violence perpetration ($Y$)**?
+  - **Parallel model (Model 4):** Assumes $M_1, M_2, M_3$ operate **independently** side by side.
+  - **Serial model (Model 6):** Child maltreatment first weakens **school attachment ($M_1$)** $\to$ lowers **academic achievement ($M_2$)** $\to$ shapes **adult outcomes ($Y$)**.
+
+---
+
+## Serial vs. Parallel Mediation: Similarities & Differences
+
+:::: {.columns}
+::: {.column width="50%"}
+### Similarities
+- Both partition the **total effect ($c$)** into **direct ($c'$)** + **indirect effects**.
+- Regression weights capture the strength of each link along a pathway.
+- Indirect effects are computed by **multiplying coefficients** along each path.
+:::
+::: {.column width="50%"}
+### Key Differences
+- In **Serial Mediation (Model 6)**, mediators influence each other in a causal sequence ($M_1 \to M_2$).
+- **Order matters!** Enter mediators into PROCESS in the exact hypothesized causal sequence.
+- Total indirect effect still equals the sum of all specific paths—now including **chained paths** ($X \to M_1 \to M_2 \to Y$).
+:::
+::::
+
+---
+
+## Research Example: Child Maltreatment, School Bonds & Adult Violence
+
+*Barboza & Siller (2021), Journal of Interpersonal Violence*
+
+:::: {.columns}
+::: {.column width="46%"}
+- **H1 (Direct):** Physically abused youth will have lower school connectedness, engagement, and achievement—and higher persistence in adult violence.
+- **H2 (Serial Mediation):** School bonds independently, jointly, and **serially** mediate CPA $\to$ adult violence.
+- **H3 (Moderated Mediation):** Sex of the child moderates these school-bond pathways.
+:::
+::: {.column width="54%"}
+![](mod-p3-media/image11.png){style="max-height:460px; width:auto; display:block; margin:0 auto; border-radius:6px; border:1px solid #E2E8F0;"}
+:::
+::::
+
+---
+
+## Key Findings: Only 2 of 7 Serial Pathways Were Significant!
+
+:::: {.columns}
+::: {.column width="45%"}
+- Out of **7 possible indirect pathways**, only **two** had 95% Bootstrap CIs entirely above zero:
+  1. **CPA $\to$ Engagement $\to$ Grades $\to$ Adult Violence:** `0.0260` (95% CI **`[0.005, 0.070]`**)
+  2. **CPA $\to$ Connectedness $\to$ Attachment $\to$ Achievement $\to$ Violence:** `0.0270` (95% CI **`[0.005, 0.075]`**)
+- Non-maltreated youth showed stronger school engagement & belonging, supporting desistance from violence.
+:::
+::: {.column width="55%"}
+![](mod-p3-media/image15.png){style="max-height:470px; width:auto; display:block; margin:0 auto; border-radius:6px; border:1px solid #E2E8F0;"}
+:::
+::::
+
+---
+
+## How Many Pathways? Exponential Growth ($2^k - 1$)
+
+With $k$ ordered serial mediators, the number of forward indirect pathways is **$2^k - 1$**:
+
+- **$k = 2$ Mediators ($2^2 - 1 = \mathbf{3}$ indirect paths + 1 direct path):**
+  - Via $M_1$ only: $a_1 b_1$
+  - Via $M_2$ only: $a_2 b_2$
+  - Via $M_1 \to M_2$ in serial: **$a_1 d_{21} b_2$**
+- **$k = 3$ Mediators ($2^3 - 1 = \mathbf{7}$ valid forward paths):**
+  - **Length 1:** $M_1$, $M_2$, $M_3$
+  - **Length 2 (forward only):** $M_1 \to M_2$, $M_1 \to M_3$, $M_2 \to M_3$
+  - **Length 3:** $M_1 \to M_2 \to M_3$
+
+---
+
+## Interactive 1: Parallel vs. Serial Mediation Explorer (PMI Study)
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Switch between <strong>Parallel (Model 4)</strong> and <strong>Serial (Model 6)</strong> on the PMI study (<code>cond &rarr; IMPORT &rarr; PMI &rarr; reaction</code>) and adjust <em>k</em> to watch how <strong>2<sup>k</sup> &minus; 1</strong> pathways scale!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="display:grid; grid-template-columns:1fr; gap:6px; margin-bottom:10px;">
+      <button class="ols-btn secondary" id="ps-par" type="button" style="font-size:0.78em; padding:6px 8px;">1. Parallel Mediation (Model 4)</button>
+      <button class="ols-btn" id="ps-ser" type="button" style="font-size:0.78em; padding:6px 8px;">2. Serial Mediation (Model 6)</button>
+    </div>
+    <label for="ps-k"><span>Explore # of Mediators (k)</span><span id="ps-k-v">2</span></label>
+    <input id="ps-k" type="range" min="1" max="4" step="1" value="2" />
+    <div class="ols-metrics" style="margin-top:6px;">
+      <div class="ols-metric"><div class="m-lbl">Parallel Paths (k)</div><div class="m-val" id="ps-np">2</div></div>
+      <div class="ols-metric"><div class="m-lbl">Serial Paths (2ᵏ−1)</div><div class="m-val" id="ps-ns" style="color:#BA0C2F;">3</div></div>
+    </div>
+    <div id="ps-note" style="margin-top:8px; padding:7px 9px; background:#FFF9FA; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.78em; color:#2D3748; line-height:1.34;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="ps-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  let mode = "ser";
+  const svg = document.getElementById("ps-svg");
+
+  function draw() {
+    document.getElementById("ps-par").className = (mode==="par") ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("ps-ser").className = (mode==="ser") ? "ols-btn" : "ols-btn secondary";
+    const k = parseInt(document.getElementById("ps-k").value);
+    document.getElementById("ps-k-v").textContent = k;
+    document.getElementById("ps-np").textContent  = k;
+    document.getElementById("ps-ns").textContent  = Math.pow(2, k) - 1;
+
+    document.getElementById("ps-note").innerHTML = (mode==="par")
+      ? "<strong>Parallel (Model 4):</strong> IMPORT and PMI act side-by-side without influencing each other. Total indirect = Ind1 (0.203) + Ind2 (0.189) = <strong>0.392</strong>."
+      : "<strong>Serial (Model 6):</strong> Adds the causal link <code>d₂₁ = 0.196 (p = .004)</code> from IMPORT → PMI! Total Indirect stays <strong>0.392</strong>, now split into 3 paths: 0.203 + 0.140 + <strong>0.049</strong>.";
+
+    const defs = `<defs>
+      <marker id="ps-r" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#BA0C2F"/></marker>
+      <marker id="ps-b" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#1D4ED8"/></marker>
+      <marker id="ps-g" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#94A3B8"/></marker>
+    </defs>`;
+
+    let out = defs;
+    out += `<text x="340" y="24" text-anchor="middle" font-size="13.5" font-weight="700" fill="#181A1D">${mode==='par' ? 'Parallel Mediation (Model 4): No Link Between M₁ and M₂' : 'Serial Mediation (Model 6): M₁ (IMPORT) → M₂ (PMI) Causal Link Added!'}</text>`;
+    out += `<rect x="30" y="165" width="145" height="58" rx="8" fill="#F8FAFC" stroke="#334155" stroke-width="2.2"/>`;
+    out += `<text x="102" y="199" text-anchor="middle" font-size="12.5" font-weight="700" fill="#181A1D">Front Page (X)</text>`;
+    out += `<rect x="505" y="165" width="145" height="58" rx="8" fill="#F8FAFC" stroke="#334155" stroke-width="2.2"/>`;
+    out += `<text x="577" y="199" text-anchor="middle" font-size="12.5" font-weight="700" fill="#181A1D">Buy Sugar (Y)</text>`;
+    out += `<rect x="255" y="54" width="170" height="52" rx="8" fill="#FFF9FA" stroke="#BA0C2F" stroke-width="2.2"/>`;
+    out += `<text x="340" y="85" text-anchor="middle" font-size="12.5" font-weight="700" fill="#BA0C2F">M₁: IMPORT</text>`;
+    out += `<rect x="255" y="280" width="170" height="52" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.2"/>`;
+    out += `<text x="340" y="311" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1D4ED8">M₂: PMI</text>`;
+
+    out += `<line x1="145" y1="163" x2="255" y2="95" stroke="#BA0C2F" stroke-width="2.5" marker-end="url(#ps-r)"/>`;
+    out += `<text x="188" y="118" text-anchor="end" font-size="11.5" font-weight="700" fill="#BA0C2F">a₁ = 0.627*</text>`;
+    out += `<line x1="427" y1="95" x2="535" y2="163" stroke="#BA0C2F" stroke-width="2.5" marker-end="url(#ps-r)"/>`;
+    out += `<text x="492" y="118" text-anchor="start" font-size="11.5" font-weight="700" fill="#BA0C2F">b₁ = 0.324*</text>`;
+
+    out += `<line x1="145" y1="225" x2="255" y2="295" stroke="#1D4ED8" stroke-width="2.2" ${mode==='ser'?'stroke-dasharray="5,4"':''} marker-end="url(#ps-b)"/>`;
+    out += `<text x="188" y="278" text-anchor="end" font-size="11.5" font-weight="700" fill="#1D4ED8">${mode==='par'?'a₂ = 0.477*':'a₂ = 0.354 (n.s.)'}</text>`;
+    out += `<line x1="427" y1="295" x2="535" y2="225" stroke="#1D4ED8" stroke-width="2.5" marker-end="url(#ps-b)"/>`;
+    out += `<text x="492" y="278" text-anchor="start" font-size="11.5" font-weight="700" fill="#1D4ED8">b₂ = 0.397*</text>`;
+
+    out += `<line x1="177" y1="194" x2="498" y2="194" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#ps-g)"/>`;
+    out += `<text x="340" y="185" text-anchor="middle" font-size="11.5" font-weight="700" fill="#64748B">Direct c' = 0.103 (p = .666, n.s.)</text>`;
+
+    if (mode === "ser") {
+      out += `<line x1="340" y1="108" x2="340" y2="273" stroke="#BA0C2F" stroke-width="3.2" marker-end="url(#ps-r)"/>`;
+      out += `<rect x="348" y="210" width="132" height="24" rx="4" fill="#FFF9FA" stroke="#BA0C2F"/>`;
+      out += `<text x="414" y="226" text-anchor="middle" font-size="11.5" font-weight="800" fill="#BA0C2F">d₂₁ = 0.196* (NEW)</text>`;
+    }
+    out += `<rect x="30" y="346" width="620" height="34" rx="6" fill="#F1F5F9" stroke="#CBD5E1"/>`;
+    out += `<text x="340" y="368" text-anchor="middle" font-size="12" font-weight="700" fill="#181A1D">${mode==='par' ? 'Total Indirect = 0.392* (95% CI [0.081, 0.723]) | Direct c\' = 0.103 (n.s.)' : 'Ind1 (0.203*) + Ind2 (0.140 n.s.) + Ind3 Serial (0.049, borderline) = 0.392* Total Indirect'}</text>`;
+    svg.innerHTML = out;
+  }
+  document.getElementById("ps-par").addEventListener("click", () => { mode = "par"; draw(); });
+  document.getElementById("ps-ser").addEventListener("click", () => { mode = "ser"; draw(); });
+  document.getElementById("ps-k").addEventListener("input", draw);
+  draw();
+})();
+</script>
+```
+
+---
+
+## PMI Serial Mediation (Model 6): Step 1 & Step 2
+
+*Take PROCESS output ONE regression at a time!* (`pmi.sav`, enter `IMPORT` first, then `PMI`!)
+
+### Step 1: Does Article Placement (`cond`) Predict `IMPORT` ($M_1$)?
+- $R^2 = 0.0327$, $F(1, 121) = 4.09$, $p = .0452$.
+- **`cond` ($a_1 = 0.6268$, SE = `0.3098`, $p = .0452$, 95% CI `[0.0135, 1.2401]`):**
+  - Front-page readers rated the sugar crisis as **significantly more important**.
+
+### Step 2: Does `IMPORT` ($M_1$) Predict `PMI` ($M_2$)?
+- $R^2 = 0.0970$, $F(2, 120) = 6.44$, $p = .0022$.
+- **`IMPORT` ($d_{21} = 0.1961$, SE = `0.0671`, $p = .0041$, 95% CI `[0.0633, 0.3290]`):** Significant!
+- **`cond` ($a_2 = 0.3536$, $p = .1310$):** Not significant directly once `IMPORT` enters.
+
+---
+
+## PMI Serial Mediation: Step 3 & Step 4 (Outcome & Indirect Effects)
+
+### Step 3: Predicting Purchase Intention (`reaction`, $Y$)
+- $R^2 = 0.3251$, $F(3, 119) = 19.11$, $p < .001$.
+- **`IMPORT` ($b_1 = 0.3244, p < .001$)** and **`PMI` ($b_2 = 0.3965, p < .001$)** both strongly predict buying sugar!
+- **Direct Effect (`cond`, $c' = 0.1034, p = .6662$):** Not significant.
+
+### Step 4: Specific Indirect Effects (Bootstrap 95% CI)
+| Indirect Path | Estimate | Boot SE | 95% Boot CI | Verdict |
+|---|---:|---:|---|---|
+| **Total Indirect** | **0.3923** | 0.1672 | **`[0.0835, 0.7329]`** | Significant overall mediation |
+| **Ind1:** `X → IMPORT → Y` | **0.2033** | 0.1157 | **`[0.0002, 0.4531]`** | Significant (strongest mediator) |
+| **Ind2:** `X → PMI → Y` | 0.1402 | 0.1017 | `[-0.0496, 0.3502]` | Not significant alone |
+| **Ind3:** `X → IMPORT → PMI → Y` | 0.0488 | 0.0357 | `[-0.0004, 0.1371]` | Borderline serial path |
+
+---
+
+## Step 5: Indirect Effect Contrasts (Comparing Pathways)
+
+How do we test whether one mediated pathway is **statistically stronger** than another?
+
+- PROCESS computes pairwise **Contrasts** (`C1`, `C2`, `C3`) subtracting one specific indirect effect from another:
+
+| Contrast | Formula | Estimate | 95% Boot CI | Interpretation |
+|---|---|---:|---|---|
+| **C1 (`Ind1 − Ind2`)** | $a_1 b_1 - a_2 b_2$ | `0.0631` | `[-0.2441, 0.3882]` | No significant difference (`IMPORT` vs. `PMI`) |
+| **C2 (`Ind1 − Ind3`)** | $a_1 b_1 - a_1 d_{21} b_2$ | `0.1546` | `[-0.0036, 0.3859]` | No significant difference (`IMPORT` vs. serial) |
+| **C3 (`Ind2 − Ind3`)** | $a_2 b_2 - a_1 d_{21} b_2$ | `0.0915` | `[-0.1234, 0.3224]` | No significant difference (`PMI` vs. serial) |
+
+- **Takeaway:** All three contrast CIs cross zero $\implies$ we **cannot** claim one pathway is significantly stronger than the others!
+
+---
+
+## Combining Parallel + Serial Mediators (PROCESS Model 81)
+
+*Context:* How does **Community Violence Exposure ($X$)** lead to **Youth Depressive Symptoms ($Y$)**?
+
+:::: {.columns}
+::: {.column width="48%"}
+- **Three Mediators in Model 81:**
+  - **$M_1$:** Post-Traumatic Stress Symptoms (**PTSS**)
+  - **$M_2$:** **School Connectedness** *(parallel with $M_3$)*
+  - **$M_3$:** **Peer Support** *(parallel with $M_2$)*
+- **Next 4 Slides:** Let's trace **each individual pathway** starting at $M_1$ (PTSS)—one slide per pathway—before summing them into the **Total Indirect Effect via $M_1$**!
+:::
+::: {.column width="52%"}
+![](mod-p3-media/image24.png){style="max-height:470px; width:auto; display:block; margin:0 auto; border-radius:6px; border:1px solid #E2E8F0;"}
+:::
+::::
+
+---
+
+## Model 81 — Path 1 of 3: Specific Indirect via PTSS Only ($a_1 \cdot b_1$)
+
+```{=html}
+<style>
+@keyframes flowDash { to { stroke-dashoffset: -28; } }
+.m81-flow { stroke-dasharray: 10 4; animation: flowDash 1.1s linear infinite; }
+</style>
+<p style="font-size:0.78em; color:#334155; margin-top:-0.2em;">
+  <strong>Pathway:</strong> <code>X (Community Violence) &rarr; M₁ (PTSS) &rarr; Y (Depression)</code> &nbsp;|&nbsp; <strong>Formula:</strong> <strong style="color:#BA0C2F;">a₁ &middot; b₁</strong>
+</p>
+<svg viewBox="0 0 920 350" style="width:100%; max-height:400px; display:block; margin:0 auto; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px;">
+  <defs>
+    <marker id="m1-r" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#BA0C2F"/></marker>
+    <marker id="m1-g" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#CBD5E1"/></marker>
+  </defs>
+  <!-- Dimmed inactive arrows -->
+  <line x1="160" y1="150" x2="500" y2="66" stroke="#E2E8F0" stroke-width="2" marker-end="url(#m1-g)"/>
+  <line x1="160" y1="200" x2="500" y2="284" stroke="#E2E8F0" stroke-width="2" marker-end="url(#m1-g)"/>
+  <line x1="395" y1="150" x2="505" y2="85" stroke="#E2E8F0" stroke-width="2" marker-end="url(#m1-g)"/>
+  <line x1="395" y1="200" x2="505" y2="265" stroke="#E2E8F0" stroke-width="2" marker-end="url(#m1-g)"/>
+  <line x1="655" y1="75" x2="755" y2="152" stroke="#E2E8F0" stroke-width="2" marker-end="url(#m1-g)"/>
+  <line x1="655" y1="275" x2="755" y2="198" stroke="#E2E8F0" stroke-width="2" marker-end="url(#m1-g)"/>
+  <!-- ACTIVE ANIMATED PATH: X -> M1 -> Y -->
+  <line x1="182" y1="175" x2="268" y2="175" stroke="#BA0C2F" stroke-width="4.5" class="m81-flow" marker-end="url(#m1-r)"/>
+  <text x="225" y="162" text-anchor="middle" font-size="15" font-weight="800" fill="#BA0C2F">a₁</text>
+  <line x1="422" y1="175" x2="732" y2="175" stroke="#BA0C2F" stroke-width="4.5" class="m81-flow" marker-end="url(#m1-r)"/>
+  <text x="577" y="162" text-anchor="middle" font-size="15" font-weight="800" fill="#BA0C2F">b₁</text>
+  <!-- Nodes -->
+  <rect x="28" y="142" width="152" height="66" rx="8" fill="#FFF9FA" stroke="#BA0C2F" stroke-width="2.6"/>
+  <text x="104" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Community</text>
+  <text x="104" y="188" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Violence (X)</text>
+  <rect x="276" y="142" width="144" height="66" rx="8" fill="#FFF9FA" stroke="#BA0C2F" stroke-width="3"/>
+  <text x="348" y="170" text-anchor="middle" font-size="14" font-weight="800" fill="#BA0C2F">PTSS (M₁)</text>
+  <text x="348" y="188" text-anchor="middle" font-size="11.5" fill="#475569">Active Mediator</text>
+  <rect x="506" y="34" width="148" height="58" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+  <text x="580" y="68" text-anchor="middle" font-size="12.5" fill="#94A3B8">School Conn. (M₂)</text>
+  <rect x="506" y="258" width="148" height="58" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+  <text x="580" y="292" text-anchor="middle" font-size="12.5" fill="#94A3B8">Peer Support (M₃)</text>
+  <rect x="740" y="142" width="152" height="66" rx="8" fill="#FFF9FA" stroke="#BA0C2F" stroke-width="2.6"/>
+  <text x="816" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Depressive</text>
+  <text x="816" y="188" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Symptoms (Y)</text>
+</svg>
+```
+
+- **Meaning:** Community violence triggers **PTSS ($M_1$)**, which **directly** elevates depressive symptoms ($Y$)—*independent* of school connectedness or peer support!
+
+---
+
+## Model 81 — Path 2 of 3: Serial via PTSS → School Connectedness ($a_1 \cdot d_{21} \cdot b_2$)
+
+```{=html}
+<p style="font-size:0.78em; color:#334155; margin-top:-0.2em;">
+  <strong>Pathway:</strong> <code>X (Violence) &rarr; M₁ (PTSS) &rarr; M₂ (School Connectedness) &rarr; Y (Depression)</code> &nbsp;|&nbsp; <strong>Formula:</strong> <strong style="color:#1D4ED8;">a₁ &middot; d₂₁ &middot; b₂</strong>
+</p>
+<svg viewBox="0 0 920 350" style="width:100%; max-height:400px; display:block; margin:0 auto; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px;">
+  <defs>
+    <marker id="m2-b" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#1D4ED8"/></marker>
+    <marker id="m2-g" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#CBD5E1"/></marker>
+  </defs>
+  <!-- Dimmed inactive arrows -->
+  <line x1="422" y1="175" x2="732" y2="175" stroke="#E2E8F0" stroke-width="2" marker-end="url(#m2-g)"/>
+  <line x1="395" y1="200" x2="505" y2="265" stroke="#E2E8F0" stroke-width="2" marker-end="url(#m2-g)"/>
+  <line x1="655" y1="275" x2="755" y2="198" stroke="#E2E8F0" stroke-width="2" marker-end="url(#m2-g)"/>
+  <!-- ACTIVE ANIMATED PATH: X -> M1 -> M2 -> Y -->
+  <line x1="182" y1="175" x2="268" y2="175" stroke="#1D4ED8" stroke-width="4.5" class="m81-flow" marker-end="url(#m2-b)"/>
+  <text x="225" y="162" text-anchor="middle" font-size="15" font-weight="800" fill="#1D4ED8">a₁</text>
+  <line x1="395" y1="145" x2="504" y2="80" stroke="#1D4ED8" stroke-width="4.5" class="m81-flow" marker-end="url(#m2-b)"/>
+  <text x="436" y="102" text-anchor="end" font-size="15" font-weight="800" fill="#1D4ED8">d₂₁</text>
+  <line x1="656" y1="75" x2="756" y2="146" stroke="#1D4ED8" stroke-width="4.5" class="m81-flow" marker-end="url(#m2-b)"/>
+  <text x="720" y="102" text-anchor="start" font-size="15" font-weight="800" fill="#1D4ED8">b₂</text>
+  <!-- Nodes -->
+  <rect x="28" y="142" width="152" height="66" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.6"/>
+  <text x="104" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Community</text>
+  <text x="104" y="188" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Violence (X)</text>
+  <rect x="276" y="142" width="144" height="66" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.8"/>
+  <text x="348" y="170" text-anchor="middle" font-size="14" font-weight="800" fill="#1D4ED8">PTSS (M₁)</text>
+  <text x="348" y="188" text-anchor="middle" font-size="11.5" fill="#475569">Step 1 Mediator</text>
+  <rect x="506" y="34" width="150" height="58" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="3"/>
+  <text x="581" y="60" text-anchor="middle" font-size="13" font-weight="800" fill="#1D4ED8">School Conn. (M₂)</text>
+  <text x="581" y="78" text-anchor="middle" font-size="11" fill="#475569">Step 2 Mediator</text>
+  <rect x="506" y="258" width="148" height="58" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+  <text x="580" y="292" text-anchor="middle" font-size="12.5" fill="#94A3B8">Peer Support (M₃)</text>
+  <rect x="740" y="142" width="152" height="66" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.6"/>
+  <text x="816" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Depressive</text>
+  <text x="816" y="188" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Symptoms (Y)</text>
+</svg>
+```
+
+- **Meaning:** Community violence raises **PTSS ($M_1$)**, which erodes **School Connectedness ($M_2$)**, which in turn increases **Depression ($Y$)**!
+
+---
+
+## Model 81 — Path 3 of 3: Serial via PTSS → Peer Support ($a_1 \cdot d_{31} \cdot b_3$)
+
+```{=html}
+<p style="font-size:0.78em; color:#334155; margin-top:-0.2em;">
+  <strong>Pathway:</strong> <code>X (Violence) &rarr; M₁ (PTSS) &rarr; M₃ (Peer Support) &rarr; Y (Depression)</code> &nbsp;|&nbsp; <strong>Formula:</strong> <strong style="color:#15803D;">a₁ &middot; d₃₁ &middot; b₃</strong>
+</p>
+<svg viewBox="0 0 920 350" style="width:100%; max-height:400px; display:block; margin:0 auto; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px;">
+  <defs>
+    <marker id="m3-g" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#15803D"/></marker>
+    <marker id="m3-d" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#CBD5E1"/></marker>
+  </defs>
+  <!-- Dimmed inactive arrows -->
+  <line x1="422" y1="175" x2="732" y2="175" stroke="#E2E8F0" stroke-width="2" marker-end="url(#m3-d)"/>
+  <line x1="395" y1="145" x2="504" y2="80" stroke="#E2E8F0" stroke-width="2" marker-end="url(#m3-d)"/>
+  <line x1="656" y1="75" x2="756" y2="146" stroke="#E2E8F0" stroke-width="2" marker-end="url(#m3-d)"/>
+  <!-- ACTIVE ANIMATED PATH: X -> M1 -> M3 -> Y -->
+  <line x1="182" y1="175" x2="268" y2="175" stroke="#15803D" stroke-width="4.5" class="m81-flow" marker-end="url(#m3-g)"/>
+  <text x="225" y="162" text-anchor="middle" font-size="15" font-weight="800" fill="#15803D">a₁</text>
+  <line x1="395" y1="205" x2="504" y2="270" stroke="#15803D" stroke-width="4.5" class="m81-flow" marker-end="url(#m3-g)"/>
+  <text x="436" y="254" text-anchor="end" font-size="15" font-weight="800" fill="#15803D">d₃₁</text>
+  <line x1="656" y1="275" x2="756" y2="204" stroke="#15803D" stroke-width="4.5" class="m81-flow" marker-end="url(#m3-g)"/>
+  <text x="720" y="254" text-anchor="start" font-size="15" font-weight="800" fill="#15803D">b₃</text>
+  <!-- Nodes -->
+  <rect x="28" y="142" width="152" height="66" rx="8" fill="#F0FDF4" stroke="#15803D" stroke-width="2.6"/>
+  <text x="104" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Community</text>
+  <text x="104" y="188" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Violence (X)</text>
+  <rect x="276" y="142" width="144" height="66" rx="8" fill="#F0FDF4" stroke="#15803D" stroke-width="2.8"/>
+  <text x="348" y="170" text-anchor="middle" font-size="14" font-weight="800" fill="#15803D">PTSS (M₁)</text>
+  <text x="348" y="188" text-anchor="middle" font-size="11.5" fill="#475569">Step 1 Mediator</text>
+  <rect x="506" y="34" width="148" height="58" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+  <text x="580" y="68" text-anchor="middle" font-size="12.5" fill="#94A3B8">School Conn. (M₂)</text>
+  <rect x="506" y="258" width="150" height="58" rx="8" fill="#F0FDF4" stroke="#15803D" stroke-width="3"/>
+  <text x="581" y="284" text-anchor="middle" font-size="13" font-weight="800" fill="#15803D">Peer Support (M₃)</text>
+  <text x="581" y="302" text-anchor="middle" font-size="11" fill="#475569">Step 2 Mediator</text>
+  <rect x="740" y="142" width="152" height="66" rx="8" fill="#F0FDF4" stroke="#15803D" stroke-width="2.6"/>
+  <text x="816" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Depressive</text>
+  <text x="816" y="188" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Symptoms (Y)</text>
+</svg>
+```
+
+- **Meaning:** Community violence raises **PTSS ($M_1$)**, which weakens **Peer Support ($M_3$)**, which in turn elevates **Depression ($Y$)**!
+
+---
+
+## Model 81 — Total Indirect Effect via $M_1$ (Interactive Path Combiner!)
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Click the buttons below to toggle each pathway starting at <strong>PTSS (M₁)</strong> ON or OFF and see how they sum into the <strong>Total Indirect Effect via M₁</strong>!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="font-weight:700; color:#181A1D; font-size:0.9em; margin-bottom:6px;">Toggle M₁ Pathways</div>
+    <div style="display:grid; grid-template-columns:1fr; gap:6px; margin-bottom:10px;">
+      <button class="ols-btn" id="m81-p1" type="button" style="font-size:0.76em; padding:6px 8px;">Path 1: a₁&middot;b₁ (PTSS only)</button>
+      <button class="ols-btn" id="m81-p2" type="button" style="font-size:0.76em; padding:6px 8px;">Path 2: a₁&middot;d₂₁&middot;b₂ (School)</button>
+      <button class="ols-btn" id="m81-p3" type="button" style="font-size:0.76em; padding:6px 8px;">Path 3: a₁&middot;d₃₁&middot;b₃ (Peer)</button>
+      <button class="ols-btn secondary" id="m81-all" type="button" style="font-size:0.76em; padding:6px 8px;">Show All 3 (Total via M₁)</button>
+    </div>
+    <div id="m81-eq" style="padding:8px 10px; background:#FFF9FA; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.78em; font-weight:700; color:#181A1D; line-height:1.4;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="m81-svg" viewBox="0 0 700 350" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  const on = { p1: true, p2: true, p3: true };
+  const svg = document.getElementById("m81-svg");
+
+  function draw() {
+    ["p1","p2","p3"].forEach(k => document.getElementById("m81-"+k).className = on[k] ? "ols-btn" : "ols-btn secondary");
+    const terms = [];
+    if (on.p1) terms.push("<span style='color:#BA0C2F;'>a₁&middot;b₁</span>");
+    if (on.p2) terms.push("<span style='color:#1D4ED8;'>a₁&middot;d₂₁&middot;b₂</span>");
+    if (on.p3) terms.push("<span style='color:#15803D;'>a₁&middot;d₃₁&middot;b₃</span>");
+    document.getElementById("m81-eq").innerHTML = terms.length
+      ? "Active Sum via M₁ =<br>" + terms.join(" + ")
+      : "Click any pathway above to illuminate it!";
+
+    const anyOn = on.p1 || on.p2 || on.p3;
+    let out = `<defs>
+      <marker id="t-r" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#BA0C2F"/></marker>
+      <marker id="t-b" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#1D4ED8"/></marker>
+      <marker id="t-g" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#15803D"/></marker>
+      <marker id="t-d" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#CBD5E1"/></marker>
+    </defs>`;
+
+    // Shared X -> M1
+    out += `<line x1="138" y1="175" x2="205" y2="175" stroke="${anyOn?'#181A1D':'#CBD5E1'}" stroke-width="${anyOn?4:2}" ${anyOn?'class="m81-flow"':''} marker-end="url(#${anyOn?'t-r':'t-d'})"/>`;
+    out += `<text x="172" y="162" text-anchor="middle" font-size="13.5" font-weight="800" fill="${anyOn?'#181A1D':'#94A3B8'}">a₁</text>`;
+
+    // Path 1: M1 -> Y
+    out += `<line x1="322" y1="175" x2="554" y2="175" stroke="${on.p1?'#BA0C2F':'#E2E8F0'}" stroke-width="${on.p1?4:2}" ${on.p1?'class="m81-flow"':''} marker-end="url(#${on.p1?'t-r':'t-d'})"/>`;
+    out += `<text x="438" y="164" text-anchor="middle" font-size="13" font-weight="800" fill="${on.p1?'#BA0C2F':'#CBD5E1'}">b₁</text>`;
+
+    // Path 2: M1 -> M2 -> Y
+    out += `<line x1="305" y1="146" x2="386" y2="82" stroke="${on.p2?'#1D4ED8':'#E2E8F0'}" stroke-width="${on.p2?4:2}" ${on.p2?'class="m81-flow"':''} marker-end="url(#${on.p2?'t-b':'t-d'})"/>`;
+    out += `<text x="334" y="106" text-anchor="end" font-size="13" font-weight="800" fill="${on.p2?'#1D4ED8':'#CBD5E1'}">d₂₁</text>`;
+    out += `<line x1="506" y1="78" x2="574" y2="146" stroke="${on.p2?'#1D4ED8':'#E2E8F0'}" stroke-width="${on.p2?4:2}" ${on.p2?'class="m81-flow"':''} marker-end="url(#${on.p2?'t-b':'t-d'})"/>`;
+    out += `<text x="552" y="106" text-anchor="start" font-size="13" font-weight="800" fill="${on.p2?'#1D4ED8':'#CBD5E1'}">b₂</text>`;
+
+    // Path 3: M1 -> M3 -> Y
+    out += `<line x1="305" y1="204" x2="386" y2="268" stroke="${on.p3?'#15803D':'#E2E8F0'}" stroke-width="${on.p3?4:2}" ${on.p3?'class="m81-flow"':''} marker-end="url(#${on.p3?'t-g':'t-d'})"/>`;
+    out += `<text x="334" y="252" text-anchor="end" font-size="13" font-weight="800" fill="${on.p3?'#15803D':'#CBD5E1'}">d₃₁</text>`;
+    out += `<line x1="506" y1="272" x2="574" y2="204" stroke="${on.p3?'#15803D':'#E2E8F0'}" stroke-width="${on.p3?4:2}" ${on.p3?'class="m81-flow"':''} marker-end="url(#${on.p3?'t-g':'t-d'})"/>`;
+    out += `<text x="552" y="252" text-anchor="start" font-size="13" font-weight="800" fill="${on.p3?'#15803D':'#CBD5E1'}">b₃</text>`;
+
+    // Nodes
+    out += `<rect x="18" y="145" width="118" height="60" rx="8" fill="#F8FAFC" stroke="#334155" stroke-width="2.2"/>`;
+    out += `<text x="77" y="180" text-anchor="middle" font-size="12" font-weight="700" fill="#181A1D">Violence (X)</text>`;
+    out += `<rect x="212" y="145" width="108" height="60" rx="8" fill="#FFF9FA" stroke="#BA0C2F" stroke-width="2.5"/>`;
+    out += `<text x="266" y="180" text-anchor="middle" font-size="12.5" font-weight="800" fill="#BA0C2F">PTSS (M₁)</text>`;
+    out += `<rect x="388" y="40" width="118" height="52" rx="8" fill="${on.p2?'#EFF6FF':'#F8FAFC'}" stroke="${on.p2?'#1D4ED8':'#CBD5E1'}" stroke-width="2.2"/>`;
+    out += `<text x="447" y="71" text-anchor="middle" font-size="11.5" font-weight="700" fill="${on.p2?'#1D4ED8':'#94A3B8'}">School (M₂)</text>`;
+    out += `<rect x="388" y="258" width="118" height="52" rx="8" fill="${on.p3?'#F0FDF4':'#F8FAFC'}" stroke="${on.p3?'#15803D':'#CBD5E1'}" stroke-width="2.2"/>`;
+    out += `<text x="447" y="289" text-anchor="middle" font-size="11.5" font-weight="700" fill="${on.p3?'#15803D':'#94A3B8'}">Peers (M₃)</text>`;
+    out += `<rect x="562" y="145" width="120" height="60" rx="8" fill="#F8FAFC" stroke="#334155" stroke-width="2.2"/>`;
+    out += `<text x="622" y="180" text-anchor="middle" font-size="12" font-weight="700" fill="#181A1D">Depression (Y)</text>`;
+    svg.innerHTML = out;
+  }
+  ["p1","p2","p3"].forEach(k => document.getElementById("m81-"+k).addEventListener("click", () => { on[k] = !on[k]; draw(); }));
+  document.getElementById("m81-all").addEventListener("click", () => { on.p1 = on.p2 = on.p3 = true; draw(); });
+  draw();
+})();
+</script>
+```
+
+---
+
+## Applied Serial Mediation: PRAMS IPV → Low Birth Weight (1 of 2)
+
+*Real RM Class Study — Pregnancy Risk Assessment Monitoring System (PRAMS ARF, 2016–2022)*
+
+- **Research Objectives:**
+  1. Assess the direct link between **intimate partner violence (IPV)** in the 12 months before pregnancy and **low birth weight (LBW)**.
+  2. Test whether **pregnancy stress** (financial strain, housing/social instability) $\to$ **1st-trimester substance misuse** $\to$ **poor maternal health** (e.g., hypertension) mediate IPV $\to$ LBW **in serial** (using PROCESS in R).
+- **Baseline Regression (`LBW ~ IPV`):**
+
+| Predictor | Unstd. $b$ | SE | Std. $\beta$ | $t$ | $p$ |
+|---|---:|---:|---:|---:|---:|
+| **(Constant)** | `3122.88` g | `1.584` | — | `1971.19` | `< .001` |
+| **Pre-Pregnancy IPV** | **`−117.47` g** | `8.743` | `-0.029` | **`-13.44`** | **`< .001`** |
+
+---
+
+## Applied Serial Mediation: PRAMS IPV → LBW Results & Policy Gap (2 of 2)
+
+- **Baseline Meaning:** Pregnant individuals experiencing abuse prior to pregnancy deliver infants **117.47 grams (~¼ pound) smaller**, on average, than those without IPV exposure.
+- **Serial Mediation Finding:**
+  - The IPV–LBW association was **fully mediated** by the accumulating pathway:  
+    $$\text{Pre-Pregnancy IPV} \to \text{Pregnancy Stress} \to \text{1st-Trimester Substance Use} \to \text{Maternal Health} \to \text{LBW}$$
+- **Critical Policy Gap:**
+  - **Ohio was excluded from PRAMS** during 2016–2022—limiting state-level surveillance and underscoring why Ohio must participate in PRAMS to protect vulnerable pregnant individuals and infants!
+
+---
+
+## Part 4: What Is Effect Moderation?
+
+- **Mediation** asks ***HOW / WHY*** $X$ affects $Y$ (intermediate mechanism $M$).
+- **Moderation** asks ***WHEN / FOR WHOM*** $X$ affects $Y$—does the slope of $X$ vary in strength or direction across levels of a **Moderator ($W$)**?
+
+$$\hat{Y} = b_0 + b_1 X + b_2 W + b_3 (X \times W)$$
+
+- **Key Indicator:** A statistically significant **interaction term ($b_3$)** proves the effect of $X$ on $Y$ is **conditional on $W$**!
+- **Why Mean-Center $X$?** Centering $X$ (`X - mean(X)`) makes $b_2$ the group difference at **average $X$** rather than at a meaningless `X = 0`!
+
+---
+
+## Worked Dichotomous Moderation: `sexmin_pts_delinq.sav` ($N = 126$)
+
+*Question:* Does **Sexual Minority status (`sexmin`: 0 = No, 1 = Yes)** moderate the link between **PTSS (`ptss`)** and **Delinquent Behavior (`delinq`)**?
+
+- **Model Summary:** $R = 0.375$, $R^2 = 0.1406$, $F(3, 121) = 6.60$, $p = .0004$.
+
+| Predictor (PTSS Mean-Centered) | $b$ | SE | $t$ | $p$ | 95% CI |
+|---|---:|---:|---:|---:|---|
+| **(Constant)** | `1.7075` | `0.2633` | `6.48` | `< .001` | `[1.186, 2.229]` |
+| **PTSS** (`ptss`) | `-0.0450` | `0.0617` | `-0.73` | `.4673` | `[-0.167, 0.077]` |
+| **Sexual Minority** (`sexmin`) | `1.7454` | `0.5290` | `3.30` | `.0013` | `[0.698, 2.793]` |
+| **Interaction (`PTSS × sexmin`)** | **`0.2579`** | `0.1246` | **`2.07`** | **`.0405`** | **`[0.011, 0.505]`** |
+
+---
+
+## Step-by-Step Split Equations & Worked Prediction (`PTSS = 12`)
+
+Plug `sexmin = 0` and `sexmin = 1` into $\widehat{\text{Delinq}} = 1.7075 - 0.0450(\text{PTSS}) + 1.7454(\text{sexmin}) + 0.2579(\text{PTSS} \times \text{sexmin})$:
+
+- **For Non-Sexual Minority Youth (`sexmin = 0`):**
+  $$\widehat{\text{Delinq}} = 1.7075 - 0.0450(\text{PTSS}) \quad \xrightarrow{\text{PTSS}=12} \quad \mathbf{1.17}$$
+  *(Flat / nonsignificant slope: $b = -0.045, p = .467$)*
+- **For Sexual Minority Youth (`sexmin = 1`):**
+  $$\widehat{\text{Delinq}} = (1.7075 + 1.7454) + (-0.0450 + 0.2579)(\text{PTSS}) = 3.4529 + 0.2129(\text{PTSS}) \quad \xrightarrow{\text{PTSS}=12} \quad \mathbf{6.01}$$
+  *(Strong positive slope: $b = +0.213, t = 1.97, p = .051$)*
+
+---
+
+## Visualizing the Interaction (`sexmin_pts_delinq.sav`)
+
+:::: {.columns}
+::: {.column width="46%"}
+### Conditional Effects Table
+| Group (`sexmin`) | Slope of PTSS | SE | $p$ |
+|---|---:|---:|---:|
+| **0 (Non-SM)** | `-0.045` | `0.062` | `.467` |
+| **1 (SM)** | **`+0.213`** | `0.108` | `.051` |
+
+- **Practice Plotting:** Download [`plotting effects moderation.xlsx`](medmod2/plotting%20effects%20moderation.xlsx){download=""} to recreate this chart from PROCESS output!
+:::
+::: {.column width="54%"}
+```{r sexmin-plot, fig.width=5.6, fig.height=3.9, dpi=150}
+ggplot(sex_df, aes(x = ptss, y = delinq, color = Group)) +
+  geom_point(alpha = 0.45, size = 2) +
+  geom_smooth(method = "lm", se = TRUE, linewidth = 1.3) +
+  scale_color_manual(values = c("#334155", "#BA0C2F"), name = NULL) +
+  labs(title = "Moderation: PTSS × Sexual Minority Status", x = "PTSS Score", y = "Delinquent Behavior") +
+  theme_minimal(base_size = 11.5) + theme(legend.position = "top")
+```
+:::
+::::
+
+---
+
+## Interactive 2: Simple Slopes & Moderation Explorer
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Toggle between our <strong>Binary Moderator</strong> (<code>sexmin_pts_delinq.sav</code>) and <strong>Continuous Moderator</strong> (NSCAW <code>Age = 9, 11, 14</code>) to see split equations, simple slopes, and live predictions!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <div style="display:grid; grid-template-columns:1fr; gap:6px; margin-bottom:8px;">
+      <button class="ols-btn" id="mx-bin" type="button" style="font-size:0.78em; padding:6px 8px;">1. Binary: PTSS × SEXMIN</button>
+      <button class="ols-btn secondary" id="mx-con" type="button" style="font-size:0.78em; padding:6px 8px;">2. Continuous: Trauma × Age (NSCAW)</button>
+    </div>
+    <label for="mx-x"><span id="mx-xlbl">PTSS Score (X)</span><span id="mx-x-v">12</span></label>
+    <input id="mx-x" type="range" min="0" max="24" step="1" value="12" />
+    <div id="mx-eq" style="margin-top:8px; padding:7px 9px; background:#FFF9FA; border-left:4px solid #BA0C2F; border-radius:0 5px 5px 0; font-size:0.78em; line-height:1.38; color:#181A1D;"></div>
+    <div id="mx-note" style="margin-top:6px; font-size:0.78em; color:#334155; line-height:1.34;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="mx-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  let mode = "bin";
+  const svg = document.getElementById("mx-svg");
+  const W = 680, H = 390, pad = {t:28, r:36, b:46, l:56};
+
+  function setMode(m) {
+    mode = m;
+    const xEl = document.getElementById("mx-x");
+    if (m === "bin") {
+      xEl.min = 0; xEl.max = 24; xEl.step = 1; xEl.value = 12;
+      document.getElementById("mx-xlbl").textContent = "PTSS Score (X)";
+    } else {
+      xEl.min = 39; xEl.max = 62; xEl.step = 1; xEl.value = 49;
+      document.getElementById("mx-xlbl").textContent = "Trauma Score (tra1)";
+    }
+    draw();
+  }
+
+  function draw() {
+    document.getElementById("mx-bin").className = (mode==="bin") ? "ols-btn" : "ols-btn secondary";
+    document.getElementById("mx-con").className = (mode==="con") ? "ols-btn" : "ols-btn secondary";
+    const xv = parseFloat(document.getElementById("mx-x").value);
+    document.getElementById("mx-x-v").textContent = xv;
+
+    let lines, xMin, xMax, yMin, yMax, title, xTitle, yTitle;
+    if (mode === "bin") {
+      xMin = 0; xMax = 24; yMin = 0; yMax = 8;
+      title = "Simple Slopes: PTSS × Sexual Minority Status (sexmin_pts_delinq.sav)";
+      xTitle = "PTSS Symptoms"; yTitle = "Predicted Delinquent Behavior";
+      lines = [
+        { lbl: "Non-Sexual Minority (0)", col: "#334155", fn: x => 2.137 - 0.045 * x, eq: "Ŷ = 2.14 − 0.045(PTSS) [n.s.]" },
+        { lbl: "Sexual Minority (1)",     col: "#BA0C2F", fn: x => 1.417 + 0.213 * x, eq: "Ŷ = 1.42 + 0.213(PTSS) [sig!]" }
+      ];
+      document.getElementById("mx-note").textContent = "At PTSS = " + xv + ", predicted delinquency is " + lines[0].fn(xv).toFixed(2) + " (Non-SM) vs. " + lines[1].fn(xv).toFixed(2) + " (SM)—the gap widens sharply as PTSS rises!";
+    } else {
+      xMin = 39; xMax = 62; yMin = 57; yMax = 66;
+      title = "Continuous Moderator: Trauma × Age (NSCAW Ages 9, 11, 14)";
+      xTitle = "Trauma Score (tra)"; yTitle = "Predicted Delinquency";
+      lines = [
+        { lbl: "Age 9",  col: "#334155", fn: x => 58.4152 + 0.0713 * (x - 39), eq: "Age 9: 58.42 → 60.05 (+0.071/pt)" },
+        { lbl: "Age 11", col: "#1D4ED8", fn: x => 59.3569 + 0.1156 * (x - 39), eq: "Age 11: 59.36 → 62.02 (+0.116/pt)" },
+        { lbl: "Age 14", col: "#BA0C2F", fn: x => 60.7695 + 0.1821 * (x - 39), eq: "Age 14: 60.77 → 64.96 (+0.182/pt)" }
+      ];
+      document.getElementById("mx-note").textContent = "Exact NSCAW simple slopes: trauma's effect on delinquency grows over 2.5× steeper from Age 9 to Age 14!";
+    }
+    document.getElementById("mx-eq").innerHTML = lines.map(l => `<span style="color:${l.col}; font-weight:700;">${l.eq}</span>`).join("<br>");
+
+    const sx = x => pad.l + ((x - xMin) / (xMax - xMin)) * (W - pad.l - pad.r);
+    const sy = y => H - pad.b - ((y - yMin) / (yMax - yMin)) * (H - pad.t - pad.b);
+
+    let out = `<text x="${W/2}" y="20" text-anchor="middle" font-size="12.5" font-weight="700" fill="#181A1D">${title}</text>`;
+    for (let i = 0; i <= 4; i++) {
+      const y = yMin + i * (yMax - yMin) / 4;
+      out += `<line x1="${pad.l}" y1="${sy(y)}" x2="${W-pad.r}" y2="${sy(y)}" stroke="#E2E8F0"/>`;
+      out += `<text x="${pad.l-8}" y="${sy(y)+4}" text-anchor="end" font-size="11" fill="#64748B">${y.toFixed(0)}</text>`;
+    }
+    for (let i = 0; i <= 4; i++) {
+      const x = xMin + i * (xMax - xMin) / 4;
+      out += `<text x="${sx(x)}" y="${H-pad.b+18}" text-anchor="middle" font-size="11" fill="#64748B">${x.toFixed(0)}</text>`;
+    }
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-8}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">${xTitle}</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">${yTitle}</text>`;
+
+    out += `<line x1="${sx(xv)}" y1="${pad.t}" x2="${sx(xv)}" y2="${H-pad.b}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+    lines.forEach(l => {
+      out += `<line x1="${sx(xMin)}" y1="${sy(l.fn(xMin))}" x2="${sx(xMax)}" y2="${sy(l.fn(xMax))}" stroke="${l.col}" stroke-width="3"/>`;
+      out += `<circle cx="${sx(xv)}" cy="${sy(l.fn(xv))}" r="6" fill="${l.col}" stroke="#FFFFFF" stroke-width="2"/>`;
+      out += `<text x="${sx(xMax)-4}" y="${sy(l.fn(xMax))-6}" text-anchor="end" font-size="11.5" font-weight="700" fill="${l.col}">${l.lbl}</text>`;
+    });
+    svg.innerHTML = out;
+  }
+  document.getElementById("mx-bin").addEventListener("click", () => setMode("bin"));
+  document.getElementById("mx-con").addEventListener("click", () => setMode("con"));
+  document.getElementById("mx-x").addEventListener("input", draw);
+  setMode("bin");
+})();
+</script>
+```
+
+---
+
+## Probing Interactions: The Johnson-Neyman (J-N) Technique
+
+Instead of picking arbitrary moderator values (`−1 SD`, `Mean`, `+1 SD`), **Johnson-Neyman** asks:  
+*"At which exact values of moderator $W$ does $X$ significantly affect $Y$?"*
+
+- Identifies the exact **continuous Region of Significance** ($p < .05$) vs. non-significance ($p \ge .05$).
+- **Reading R's J-N Plot Carefully:**
+  - Always check the legend! Some R packages shade the **nonsignificant** region while others shade the **significant** region.
+- **NSCAW Age × Trauma Finding:**
+  - J-N cutoff = **Age `8.43` years** $\implies$ trauma significantly predicts delinquency for **all youth older than 8.43** (`86.18%` of the sample)!
+
+---
+
+## Interactive 3: Johnson-Neyman Regions of Significance Explorer
+
+```{=html}
+<p style="font-size:0.74em; color:#475569; margin-top:-0.3em; margin-bottom:0.35em;">
+  Slide the <strong>Moderator (PTSS Score, W)</strong> across its full range to inspect the conditional slope and its <strong>95% Confidence Band</strong>—notice the exact <strong>J-N Cutoff (W &ge; 6.4)</strong> where the CI rises completely above zero!
+</p>
+<div class="ols-dash">
+  <div class="ols-controls">
+    <label for="jn-w"><span>Moderator Value (PTSS, W)</span><span id="jn-w-v">10.0</span></label>
+    <input id="jn-w" type="range" min="0" max="20" step="0.5" value="10.0" />
+    <div class="ols-metrics" style="margin-top:8px;">
+      <div class="ols-metric"><div class="m-lbl">Cond. Slope</div><div class="m-val" id="jn-sl">&mdash;</div></div>
+      <div class="ols-metric"><div class="m-lbl">95% CI</div><div class="m-val" id="jn-ci" style="font-size:0.86em;">&mdash;</div></div>
+    </div>
+    <div id="jn-ver" style="margin-top:8px; padding:8px 10px; background:#FFFFFF; border-left:4px solid #15803D; border-radius:0 5px 5px 0; font-size:0.80em; font-weight:600; line-height:1.35;"></div>
+  </div>
+  <div class="ols-svg-wrap"><svg id="jn-svg" viewBox="0 0 680 390" style="width:100%; height:auto; display:block;"></svg></div>
+</div>
+<script>
+(function() {
+  const svg = document.getElementById("jn-svg");
+  const W = 680, H = 390, pad = {t:28, r:26, b:46, l:56};
+  const sx = w => pad.l + (w / 20) * (W - pad.l - pad.r);
+  const sy = e => H - pad.b - ((e + 2.5) / 8.5) * (H - pad.t - pad.b);
+
+  function cond(w) {
+    const eff = -0.72 + 0.258 * w;
+    const se  = Math.sqrt(0.55 + 0.0155 * Math.pow(w - 9.5, 2));
+    return { eff, lo: eff - 1.96 * se, hi: eff + 1.96 * se };
+  }
+
+  let jnCrit = 6.4;
+  for (let w = 0; w <= 20; w += 0.1) { if (cond(w).lo > 0) { jnCrit = w; break; } }
+
+  function draw() {
+    const w0 = parseFloat(document.getElementById("jn-w").value);
+    document.getElementById("jn-w-v").textContent = w0.toFixed(1);
+    const c0 = cond(w0), sig = (c0.lo > 0);
+
+    document.getElementById("jn-sl").textContent = (c0.eff>=0?"+":"") + c0.eff.toFixed(2);
+    document.getElementById("jn-ci").textContent = `[${c0.lo.toFixed(2)}, ${c0.hi.toFixed(2)}]`;
+    const ver = document.getElementById("jn-ver");
+    ver.style.borderLeftColor = sig ? "#15803D" : "#64748B";
+    ver.style.color = sig ? "#15803D" : "#475569";
+    ver.textContent = sig
+      ? `IN REGION OF SIGNIFICANCE (W ≥ ${jnCrit.toFixed(1)}): The 95% CI lies entirely ABOVE zero—significant conditional effect!`
+      : `NOT SIGNIFICANT (W < ${jnCrit.toFixed(1)}): The 95% CI crosses zero—no statistically reliable group difference at this level of PTSS.`;
+
+    let out = `<text x="${W/2}" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#181A1D">Johnson-Neyman Plot (Region of Significance: W ≥ ${jnCrit.toFixed(1)})</text>`;
+    out += `<rect x="${sx(jnCrit)}" y="${pad.t}" width="${sx(20)-sx(jnCrit)}" height="${H-pad.t-pad.b}" fill="#15803D" fill-opacity="0.09"/>`;
+    out += `<line x1="${sx(jnCrit)}" y1="${pad.t}" x2="${sx(jnCrit)}" y2="${H-pad.b}" stroke="#15803D" stroke-width="1.8" stroke-dasharray="5,4"/>`;
+    out += `<text x="${sx(jnCrit)+6}" y="${pad.t+16}" font-size="11.5" font-weight="700" fill="#15803D">J-N Cutoff (W = ${jnCrit.toFixed(1)})</text>`;
+
+    [-2,0,2,4,6].forEach(y => {
+      out += `<line x1="${pad.l}" y1="${sy(y)}" x2="${W-pad.r}" y2="${sy(y)}" stroke="${y===0?'#BA0C2F':'#E2E8F0'}" stroke-width="${y===0?1.8:1}" ${y===0?'stroke-dasharray="5,4"':''}/>`;
+      out += `<text x="${pad.l-8}" y="${sy(y)+4}" text-anchor="end" font-size="11" fill="${y===0?'#BA0C2F':'#64748B'}">${y}</text>`;
+    });
+    [0,5,10,15,20].forEach(w => {
+      out += `<text x="${sx(w)}" y="${H-pad.b+18}" text-anchor="middle" font-size="11" fill="#64748B">${w}</text>`;
+    });
+    out += `<line x1="${pad.l}" y1="${H-pad.b}" x2="${W-pad.r}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H-pad.b}" stroke="#334155" stroke-width="1.4"/>`;
+    out += `<text x="${(pad.l+W-pad.r)/2}" y="${H-8}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B">Moderator Value (PTSS Score, W)</text>`;
+    out += `<text x="16" y="${(pad.t+H-pad.b)/2}" text-anchor="middle" font-size="12" font-weight="600" fill="#1E242B" transform="rotate(-90 16 ${(pad.t+H-pad.b)/2})">Conditional Slope of X</text>`;
+
+    let topPts = [], botPts = [], midPts = [];
+    for (let w = 0; w <= 20; w += 0.5) {
+      const r = cond(w);
+      topPts.push(`${sx(w).toFixed(1)},${sy(Math.min(6, r.hi)).toFixed(1)}`);
+      botPts.unshift(`${sx(w).toFixed(1)},${sy(Math.max(-2.4, r.lo)).toFixed(1)}`);
+      midPts.push((w===0?"M":"L") + `${sx(w).toFixed(1)},${sy(r.eff).toFixed(1)}`);
+    }
+    out += `<polygon points="${topPts.concat(botPts).join(' ')}" fill="#1D4ED8" fill-opacity="0.16"/>`;
+    out += `<path d="${midPts.join(' ')}" fill="none" stroke="#1D4ED8" stroke-width="2.8"/>`;
+
+    const col0 = sig ? "#15803D" : "#BA0C2F";
+    out += `<line x1="${sx(w0)}" y1="${sy(Math.max(-2.4, c0.lo))}" x2="${sx(w0)}" y2="${sy(Math.min(6, c0.hi))}" stroke="${col0}" stroke-width="3.2"/>`;
+    out += `<circle cx="${sx(w0)}" cy="${sy(c0.eff)}" r="7" fill="${col0}" stroke="#FFFFFF" stroke-width="2"/>`;
+    svg.innerHTML = out;
+  }
+  document.getElementById("jn-w").addEventListener("input", draw);
+  draw();
+})();
+</script>
+```
+
+---
+
+## Using PROCESS in R (`processR`) & Practice Exercises
+
+- Explore interactive PROCESS templates online: [cardiomoon.shinyapps.io/processR/](https://cardiomoon.shinyapps.io/processR/){target="_blank"} & [`process_models.pdf`](medmod2/process_models.pdf){target="_blank"}.
+- **3 Hands-On Practice Challenges** using [`pts vex mod mediation.sav`](medmod2/pts%20vex%20mod%20mediation.sav){download=""}:
+  1. **Parallel Mediation:** Does Depression (Wave 3) mediate Traumatic Stress (Wave 1) $\to$ Delinquent Behavior (Wave 4)?
+  2. **Serial Mediation:** Do Depression (Wave 3) **and** Wave 4 mediate Traumatic Stress (Wave 1) $\to$ Delinquent Behavior (Wave 4) in sequence?
+  3. **Moderation:** Does child age moderate the association between PTSS and delinquent behavior? *(See [`plotting effects moderation age pts and delinq.xlsx`](medmod2/plotting%20effects%20moderation%20age%20pts%20and%20delinq.xlsx){download=""}!)*
+- **Discussion Question:** *Why is moderation often NOT statistically significant in social work research?* (Lower power for product terms, compounded measurement error, and restricted range!)
+
+---
+
+## Annotated R Output: Lab 9 Moderation in NSCAW ([`nscaw.sav`](../course-data/nscaw.sav){download=""})
+
+*Mirrors [`lab-09-starter.Rmd`](../labs/starters/lab-09-starter.Rmd){download=""} — Trauma (`tra1`) × Depression (`cidi1`) $\to$ Externalizing (`bcext1`), $N = 1,909$*
+
+:::: {.columns}
+::: {.column width="54%"}
+```{r lab9-code, echo=TRUE}
+m_mod <- lm(bcext1 ~ tra1 * cidi1, data = nscaw_clean)
+```
+
+```{r lab9-tbl}
+broom::tidy(m_mod) %>%
+  mutate(term = recode(term, "(Intercept)"="(Intercept)", "tra1"="Trauma (tra1)", "cidi1"="Depression (cidi1)", "tra1:cidi1"="Trauma × Depression (b₃)")) %>%
+  select(Term = term, b = estimate, SE = std.error, p = p.value) %>%
+  knitr::kable(digits = 4)
+```
+
+```{r lab9-plot, fig.width=5.4, fig.height=2.3, dpi=150}
+nscaw_clean %>%
+  mutate(dep_group = ifelse(cidi1 >= median(cidi1), "Higher Depression", "Lower Depression")) %>%
+  ggplot(aes(x = tra1, y = bcext1, color = dep_group)) +
+  geom_smooth(method = "lm", se = TRUE, linewidth = 1.2) +
+  scale_color_manual(values = c("#BA0C2F", "#181A1D"), name = NULL) +
+  labs(title = "Simple Slopes: Trauma × Depression (NSCAW)", x = "Trauma (tra1)", y = "Externalizing (bcext1)") +
+  theme_minimal(base_size = 10) + theme(legend.position = "top")
+```
+:::
+::: {.column width="46%"}
+```{=html}
+<div style="font-size:0.74em; line-height:1.38;">
+  <div style="background:#FFF9FA; border-left:4px solid #BA0C2F; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[1] Interaction (b₃ = −0.00625, p = .002):</strong> Statistically significant! Trauma's slope on externalizing behavior is <em>not</em> constant—it depends on depression level.
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #334155; padding:6px 9px; margin-bottom:7px; border-radius:0 5px 5px 0;">
+    <strong>[2] Always Plot Simple Slopes:</strong> Never interpret <code>tra1:cidi1 = −0.00625</code> in isolation! The plot shows Higher Depression starts much higher with a flatter trauma slope (ceiling effect).
+  </div>
+  <div style="background:#F8FAFC; border-left:4px solid #1D4ED8; padding:6px 9px; border-radius:0 5px 5px 0;">
+    <strong>[3] Model Fit:</strong> <code>R² = 0.0680</code> across N = 1,909 youth. Next step in practice: probe exact regions of significance with Johnson-Neyman!
+  </div>
+</div>
+```
+:::
+::::
+
+---
+
+## Next Steps: Lab 9, Plotting Templates & All Week 9 Downloads
+
+- **Today's Hands-On Lab:** **[Lab 9: Moderation & Interactions (NSCAW)](../labs/lab-09-moderation.html){target="_blank"}**
+  - Direct downloads: [`lab-09-starter.Rmd`](../labs/starters/lab-09-starter.Rmd){download=""} + [`nscaw.sav`](../course-data/nscaw.sav){download=""}
+- **Lecture Datasets:** [`pmi.sav`](medmod2/pmi.sav){download=""} | [`estress.sav`](medmod2/estress.sav){download=""} | [`sexmin_pts_delinq.sav`](medmod2/sexmin_pts_delinq.sav){download=""} | [`pts vex mod mediation.sav`](medmod2/pts%20vex%20mod%20mediation.sav){download=""}
+- **Excel Plotting & Guides:** [Age × PTSS Excel](medmod2/plotting%20effects%20moderation%20age%20pts%20and%20delinq.xlsx){download=""} | [SEXMIN Excel](medmod2/plotting%20effects%20moderation.xlsx){download=""} | [Parallel Mediation Annotated Output](medmod2/Annotated%20Output%20of%20Parallel%20Mediation%20Analysis.docx){download=""} | [PROCESS Model Templates (`process_models.pdf`)](medmod2/process_models.pdf){target="_blank"}
+- **Original PowerPoints (unchanged):** [`mediation_moderation.pptx`](medmod2/mediation_moderation.pptx){download=""} | [`Mediation and Moderation (Part 3).pptx`](moderation/Mediation%20and%20Moderation%20(Part%203).pptx){download=""}

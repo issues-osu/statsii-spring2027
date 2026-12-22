@@ -1,0 +1,47 @@
+---
+title: "Lab 12: Latent Class Analysis (LCA) — Childhood Adversity Profiles"
+subtitle: "Week 12 • Tue, Mar 30, 2027 • Stillman Hall 444 (10:00 AM – 12:45 PM)"
+---
+
+::: {.hero-actions style="margin:1rem 0 1.5rem;"}
+[⬇ Download Lab File (.Rmd)](starters/lab-12-starter.Rmd){.btn-osu download="lab-12-starter.Rmd"}
+[⬇ Download NCHS Childhood Adversity Indicators (CSV)](../course-data/NCHS_aces.csv){.btn-osu-outline download="NCHS_aces.csv"}
+[← Week 12 Lecture: Latent Class Analysis](../13-lca.qmd){.btn-osu-outline}
+[All Data Downloads](../data-catalogue.qmd){.btn-osu-outline}
+:::
+
+::: {.care-notice role="note" aria-label="Content and language note"}
+**Social Work Focus — Adverse Childhood Experiences, Family Violence & Substance Use Profiles:** Latent Class Analysis is a person-centered method that reveals distinct constellations of lived experience rather than collapsing families into a single risk number.
+:::
+
+
+::: {.callout-note title="In-Class Instructor Demo Example"}
+Before students start the .Rmd lab, walk through this worked example together in class: [Lecture 13: Latent Class Analysis Walkthrough](../13-lca.qmd)
+:::
+
+## How to Complete This Lab in RStudio
+
+1. Click **Download Lab File (.Rmd)** and **Download NCHS Childhood Adversity Indicators (CSV)** above and save both files in the **same folder** on your computer.
+2. Double-click **`lab-12-starter.Rmd`** to open it in **RStudio** (need help installing R? See [Week 1 Setup Guide](../01-introduction.qmd)).
+3. Click the green **Play button (▶)** on **Step 0** to load packages (`tidyverse`, `poLCA`) and activate the built-in self-check function.
+4. In **Step 1**, find the place where it says **ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE** inside the quotes, replace it with "NCHS_aces.csv" (or your full file path), and click **Play ▶**.
+5. Follow the single fill-in-the-blank prompt in **Step 2**, click **Play ▶** on **Step 3** to generate your plot, and click **Play ▶** on the **Automatic Self-Check** chunk to verify your work!
+6. Type your 2–4 sentence social work reflection in **Step 4** and click **Knit** to save your report.
+
+---
+
+## Need Help? Example Code & Social Work Interpretation
+
+::: {.callout-tip collapse="true" title="Click to Expand Example R Code & Interpretation"}
+
+```r
+library(tidyverse)
+nchs_clean <- read_csv("NCHS_aces.csv", show_col_types = FALSE) %>% drop_na()
+nrow(nchs_clean) # 389
+sum(nchs_clean$acedomviol_1718 == 1) # 13
+sum(nchs_clean$aceneighviol_1718 == 1) # 14
+```
+### Social Work Interpretation
+Choosing the number of latent classes balances lower BIC with meaningful, person-centered profiles that guide tailored social work supports.
+
+:::

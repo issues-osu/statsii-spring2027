@@ -1,0 +1,124 @@
+---
+title: "LCA"
+format:
+  html:
+    toc: true
+    number-sections: false
+    theme: sandstone
+---
+
+::: {.callout-note title="Spring 2027 Companion R Lab — Week 12 • Tue, Mar 30, 2027"}
+**Room:** Stillman Hall 444 (10:00 AM – 12:45 PM)  
+**Hands-On Practice:** [Lab 12: Latent Class Analysis (NCHS Childhood Adversity)](labs/lab-12-lca.qmd)  
+**Data:** Download all course datasets on the [Data Catalogue](data-catalogue.qmd).
+:::
+
+
+# Week 12: March 30, 2027 
+
+## Introduction to the Topic
+
+This week, we dive into **Latent Class Analysis (LCA)**, a method used to identify subgroups or classes within a population based on observed data. LCA is essential for uncovering hidden heterogeneity in data.
+
+---
+
+## Key Concepts:
+- **Latent Classes**: Unobserved subgroups identified through patterns in the data.
+- **Class Membership Probabilities**: The likelihood that an individual belongs to a specific class.
+- **Model Fit**: Using tools like BIC and AIC to determine the optimal number of classes.
+- **Interpreting Profiles**: Understanding differences between identified classes.
+
+---
+
+## Relevance:
+- Students will learn how to use LCA to identify meaningful subgroups in their data.
+- Students will explore applications of LCA in areas like health disparities, education, and consumer behavior.
+
+---
+
+## Why This Is Important:
+- LCA provides insights into population heterogeneity, allowing researchers to identify distinct subgroups with unique characteristics.
+- It is a powerful tool for tailoring interventions and understanding diverse outcomes.
+
+---
+
+## How This Ties Into the Overall Course:
+- Builds upon prior topics like EFA by extending latent variable modeling to categorical data.
+- Prepares students for advanced mixture modeling techniques and combining LCA with SEM.
+
+By the end of this week, students will be able to perform LCA, interpret latent class solutions, and use these insights to answer research questions about population heterogeneity.
+
+### Class files
+
+::: {.callout-tip title="Interactive Lecture Slides (Spring 2027) — Latent Class Analysis (LCA)"}
+Explore the interactive RevealJS slide deck below (with live Entropy & Classification Certainty Explorer, NCHS BIC Elbow Plot Explorer, Conditional Response Profile Plotter, and Annotated Lab 12 R Output) — or [Open Full-Screen Slides →](slides/lca-interactive.html){target="_blank"}.
+
+<iframe src="slides/lca-interactive.html" width="100%" height="540" style="border:1px solid #CBD5E1; border-radius:8px; margin-top:0.5rem;" allowfullscreen></iframe>
+:::
+
+-   Download today's updated 2026 PowerPoint slides [here](slides/lca/lca-final.pptx)
+-   Download original PowerPoint slides [here](slides/lca/lecture.pptx) 
+-   Download the data for today from the National Child Health Survey (NCHS) in [SPSS](slides/lca/NCHS.sav) and [CSV](slides/lca/NCHS.csv) to import into JASP.
+-   [Here](slides/lca/conditional_response_plot.xlsx) is my example excel file to create a chart of the conditional item probabilities
+
+------------------------------------------------------------------------
+## Additional Notes
+
+Stay Calm… This is the Last Latent Class.
+
+  We’ve reached model convergence.
+  The entropy is high.
+  The fit is good.
+  And yes… this is the final class.
+  
+  For some of you (and for me), the fun is over.
+  For others, the fun is just beginning.
+  If that’s true, we’ve officially detected a latent subgroup of students.
+  
+  Let’s hope the class proportions are:
+  
+  -  Class 1 – “Loved Every Minute”: 99.1%
+  -  Class 2 – “Thrilled It’s Over”: 0.9%
+  
+  Model fit? Impeccable.
+  Classification? Accurate.
+  Emotion? Mixed.
+  But this… this was a class worth identifying.
+  
+  
+  
+
+---
+
+## Extra Optional Content: Extending LCA with Unsupervised Machine Learning (K-Means Clustering)
+
+::: {.callout-tip collapse="true" title="Optional ML Extension: Latent Class Analysis vs. K-Means Clustering on Ohio SVI Data"}
+**How does LCA relate to Machine Learning clustering?**  
+**Latent Class Analysis (LCA)** is a *model-based, probabilistic* person-centered method (typically for categorical indicators) that estimates each observation's posterior probability of class membership and evaluates fit using AIC, BIC, and entropy. **K-Means clustering** (`kmeans()`) is a fast, *distance-based* unsupervised machine learning algorithm for continuous features that partitions observations (such as census tracts) into $K$ clusters minimizing within-cluster squared Euclidean distance.
+
+```{r ml-lca-kmeans, message=FALSE, warning=FALSE, fig.width=7.5, fig.height=4.5}
+library(tidyverse)
+library(knitr)
+
+svi_cl <- read_csv("course-data/svi_2022_ohio_tract.csv", show_col_types = FALSE) %>%
+  select(RPL_THEME1, RPL_THEME2, RPL_THEME3, RPL_THEME4) %>%
+  filter(if_all(everything(), ~ !is.na(.x) & .x >= 0))
+
+set.seed(2027)
+km3 <- kmeans(scale(svi_cl), centers = 3, nstart = 25)
+svi_cl$Cluster <- factor(km3$cluster, labels = paste("Cluster", 1:3))
+
+svi_cl %>%
+  group_by(Cluster) %>%
+  summarise(
+    Tracts = n(),
+    `Socioeconomic (T1)` = mean(RPL_THEME1),
+    `Household/Disability (T2)` = mean(RPL_THEME2),
+    `Racial/Ethnic Minority (T3)` = mean(RPL_THEME3),
+    `Housing/Transit (T4)` = mean(RPL_THEME4)
+  ) %>%
+  kable(digits = 3, caption = "K-Means (K = 3) Neighborhood Vulnerability Profiles Across Ohio Census Tracts")
+```
+
+**Takeaway:** Both LCA and K-Means discover typologies—choose **LCA** when working with categorical trauma/behavioral indicators and needing formal model-selection criteria (BIC/LMR), and **K-Means / hierarchical clustering** when segmenting large continuous spatial or administrative datasets. See [AI & Machine Learning in Social Work Research](ai-and-machine-learning.qmd) for full context.
+:::

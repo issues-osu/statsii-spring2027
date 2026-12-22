@@ -1,0 +1,47 @@
+---
+title: "Lab 3: Simple Linear Regression — ACEs & Mental Health (CDC BRFSS)"
+subtitle: "Week 3 • Tue, Jan 26, 2027 • Stillman Hall 444 (10:00 AM – 12:45 PM)"
+---
+
+::: {.hero-actions style="margin:1rem 0 1.5rem;"}
+[⬇ Download Lab File (.Rmd)](starters/lab-03-starter.Rmd){.btn-osu download="lab-03-starter.Rmd"}
+[⬇ Download CDC BRFSS ACEs Dataset (CSV)](../course-data/brfss_aces_subset.csv){.btn-osu-outline download="brfss_aces_subset.csv"}
+[← Week 3 Lecture: Simple Linear Regression](../02-simple-regression.qmd){.btn-osu-outline}
+[All Data Downloads](../data-catalogue.qmd){.btn-osu-outline}
+:::
+
+::: {.care-notice role="note" aria-label="Content and language note"}
+**Social Work Focus — Adverse Childhood Experiences (ACEs), Trauma & Mental Health:** This lab examines survey responses on Adverse Childhood Experiences (ACEs) and monthly poor mental health days from the CDC BRFSS. ACEs measure early adversity, not personal weakness.
+:::
+
+
+::: {.callout-note title="In-Class Instructor Demo Example"}
+Before students start the .Rmd lab, walk through this worked example together in class: [Understanding Simple Linear Regression](../UnderstandingSLR.qmd) | [BRFSS In-Class SLR Demo](../slides/inclass.qmd)
+:::
+
+## How to Complete This Lab in RStudio
+
+1. Click **Download Lab File (.Rmd)** and **Download CDC BRFSS ACEs Dataset (CSV)** above and save both files in the **same folder** on your computer.
+2. Double-click **$(System.Collections.Hashtable.starter)** to open it in **RStudio** (need help installing R? See [Week 1 Setup Guide](../01-introduction.qmd)).
+3. Click the green **Play button (▶)** on **Step 0** to load packages ($(System.Collections.Hashtable.pkgs)) and activate the built-in self-check function.
+4. In **Step 1**, find the place where it says **ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE** inside the quotes, replace it with "brfss_aces_subset.csv" (or your full file path), and click **Play ▶**.
+5. Follow the single fill-in-the-blank prompt in **Step 2**, click **Play ▶** on **Step 3** to generate your plot, and click **Play ▶** on the **Automatic Self-Check** chunk to verify your work!
+6. Type your 2–4 sentence social work reflection in **Step 4** and click **Knit** to save your report.
+
+---
+
+## Need Help? Example Code & Social Work Interpretation
+
+::: {.callout-tip collapse="true" title="Click to Expand Example R Code & Interpretation"}
+
+```r
+library(tidyverse)
+my_data <- read_csv("brfss_aces_subset.csv", show_col_types = FALSE)
+brfss_clean <- my_data %>% filter(!is.na(ACEs_N), !is.na(MENTHLTH), MENTHLTH >= 0, MENTHLTH <= 30)
+m_slr <- lm(MENTHLTH ~ ACEs_N, data = brfss_clean)
+summary(m_slr) # b0 = 2.22, b1 = 1.11, R2 = 0.0781
+```
+### Social Work Interpretation
+Each additional ACE is associated with 1.11 additional poor mental health days per month ( = 2.22$, ^2 = 0.0781$), highlighting the lasting impact of early adversity and the value of trauma-informed care.
+
+:::

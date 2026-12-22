@@ -1,0 +1,49 @@
+---
+title: "Lab 7: Logistic Regression & ROC Curves — Opioid Overdose Mortality"
+subtitle: "Week 7 • Tue, Feb 23, 2027 • Stillman Hall 444 (10:00 AM – 12:45 PM)"
+---
+
+::: {.hero-actions style="margin:1rem 0 1.5rem;"}
+[⬇ Download Lab File (.Rmd)](starters/lab-07-starter.Rmd){.btn-osu download="lab-07-starter.Rmd"}
+[⬇ Download Cook County Medical Examiner Cases (CSV)](../course-data/cook_county_me_cases.csv){.btn-osu-outline download="cook_county_me_cases.csv"}
+[← Week 7 Lecture: Logistic Regression](../07-logistic-regression.qmd){.btn-osu-outline}
+[All Data Downloads](../data-catalogue.qmd){.btn-osu-outline}
+:::
+
+::: {.care-notice role="note" aria-label="Content and language note"}
+**Social Work Focus — Substance Use & Drug Overdose Prevention:** This lab analyzes public Cook County Medical Examiner mortality records. Behind every record is a person and family affected by the overdose crisis; our goal is to inform compassionate harm-reduction policy.
+:::
+
+
+::: {.callout-note title="In-Class Instructor Demo Example"}
+Before students start the .Rmd lab, walk through this worked example together in class: [Logistic Regression in R Demo](../logistic.qmd) | [Admissions Logistic Example](../admissions_R_ex.qmd)
+:::
+
+## How to Complete This Lab in RStudio
+
+1. Click **Download Lab File (.Rmd)** and **Download Cook County Medical Examiner Cases (CSV)** above and save both files in the **same folder** on your computer.
+2. Double-click **`lab-07-starter.Rmd`** to open it in **RStudio** (need help installing R? See [Week 1 Setup Guide](../01-introduction.qmd)).
+3. Click the green **Play button (▶)** on **Step 0** to load packages (`tidyverse`, `pROC`) and activate the built-in self-check function.
+4. In **Step 1**, find the place where it says **ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE** inside the quotes, replace it with "cook_county_me_cases.csv" (or your full file path), and click **Play ▶**.
+5. Follow the single fill-in-the-blank prompt in **Step 2**, click **Play ▶** on **Step 3** to generate your plot, and click **Play ▶** on the **Automatic Self-Check** chunk to verify your work!
+6. Type your 2–4 sentence social work reflection in **Step 4** and click **Knit** to save your report.
+
+---
+
+## Need Help? Example Code & Social Work Interpretation
+
+::: {.callout-tip collapse="true" title="Click to Expand Example R Code & Interpretation"}
+
+```r
+library(tidyverse); library(pROC)
+me_clean <- read_csv("cook_county_me_cases.csv", show_col_types = FALSE) %>%
+  mutate(opioid_bin = as.integer(tolower(as.character(opioids)) == "true"),
+         male_bin = as.integer(gender == "Male")) %>%
+  filter(!is.na(opioid_bin), !is.na(age), !is.na(male_bin))
+m7 <- glm(opioid_bin ~ age + male_bin, data = me_clean, family = binomial())
+exp(coef(m7))
+```
+### Social Work Interpretation
+Each additional year of age lowers the odds of opioid involvement by ~2.4% (OR = 0.976), while male decedents have ~21.7% higher odds (OR = 1.217). Modest AUC (0.667) shows why neighborhood and treatment-access predictors matter.
+
+:::

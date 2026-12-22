@@ -1,0 +1,13 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+
+/.quarto/
+/_site/
+/_book/
+/_bookdown_files/
+/rsconnect/
+
+**/*.quarto_ipynb
+

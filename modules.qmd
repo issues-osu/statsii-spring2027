@@ -1,0 +1,230 @@
+---
+title: "Weekly Modules"
+subtitle: "Spring 2027 • Lectures paired directly with Self-Graded Quarto R Labs and real downloadable datasets"
+page-layout: full
+---
+
+Every weekly module below links the **day's statistical lecture**, its matching **self-graded Quarto R Lab**, and the **real downloadable dataset** used in class.
+
+## Part I: Foundations & Reproducible Data Science
+
+::: {.module-grid}
+::: {.module-card}
+[Week 1 • Tue, Jan 12, 2027]{.module-badge}
+
+### Introduction & Pre-Course Assessment
+
+Course structure, the role of quantitative inquiry in social work research, and examining racial disparities in infant mortality with R and Quarto.
+
+::: {.module-links}
+[Lecture](01-introduction.qmd){.btn-osu}
+[Lab 1 (R)](labs/lab-01-intro-r.qmd){.btn-osu-outline}
+[Data (CSV)](course-data/inf_mortality_ex.csv){.btn-osu-outline download="inf_mortality_ex.csv"}
+:::
+:::
+
+::: {.module-card}
+[Week 2 • Tue, Jan 19, 2027]{.module-badge}
+
+### RStudio, Data Wrangling & Child Welfare
+
+Importing, cleaning, summarizing, and visualizing de-identified New Mexico CPS accepted reports, including Tribal Jurisdiction (ICWA) referrals.
+
+::: {.module-links}
+[Lecture](01-introduction.qmd){.btn-osu}
+[Lab 2 (R)](labs/lab-02-wrangling-child-welfare.qmd){.btn-osu-outline}
+[Data (CSV)](course-data/nm_cps_accepted.csv){.btn-osu-outline download="nm_cps_accepted.csv"}
+:::
+:::
+:::
+
+## Part II: Regression Mechanics
+
+::: {.module-grid}
+::: {.module-card}
+[Week 3 • Tue, Jan 26, 2027]{.module-badge}
+
+### Simple Linear Regression
+
+Slopes, intercepts, residuals, and OLS estimation modeling Adverse Childhood Experiences (ACEs) and poor mental health days (CDC BRFSS).
+
+::: {.module-links}
+[Lecture](02-simple-regression.qmd){.btn-osu}
+[Lab 3 (R)](labs/lab-03-simple-regression.qmd){.btn-osu-outline}
+[Data (CSV)](course-data/brfss_aces_subset.csv){.btn-osu-outline download="brfss_aces_subset.csv"}
+:::
+:::
+
+::: {.module-card}
+[Week 4 • Tue, Feb 2, 2027]{.module-badge}
+
+### Multiple Regression & Effect Decomposition
+
+Partial slopes, F-tests, and R² modeling climate and social vulnerability across 3,151 Ohio census tracts (poverty, housing burden, Black & Native American populations).
+
+::: {.module-links}
+[Lecture](03-multiple-regression.qmd){.btn-osu}
+[Lab 4 (R)](labs/lab-04-multiple-regression.qmd){.btn-osu-outline}
+[Data (CSV)](course-data/svi_2022_ohio_tract.csv){.btn-osu-outline download="svi_2022_ohio_tract.csv"}
+:::
+:::
+
+::: {.module-card}
+[Week 5 • Tue, Feb 9, 2027]{.module-badge}
+
+### Effect Sizes & Confidence Intervals
+
+Moving beyond p-values with standardized betas, partial η², and confidence intervals in Kansas PRAMS maternal stress, ACEs, IPV, and hardship data.
+
+::: {.module-links}
+[Lecture](04-effect-sizes.qmd){.btn-osu}
+[Lab 5 (R)](labs/lab-05-effect-sizes.qmd){.btn-osu-outline}
+[Data (CSV)](course-data/KSPRAMS_SUB_COR.csv){.btn-osu-outline download="KSPRAMS_SUB_COR.csv"}
+:::
+:::
+
+::: {.module-card}
+[Week 6 • Tue, Feb 16, 2027]{.module-badge}
+
+### Assumptions & Diagnostics
+
+Diagnosing linearity, homoskedasticity, multicollinearity (VIF), and influential tracts (Cook's D) in Ohio housing burden and historic redlining data.
+
+::: {.module-links}
+[Lecture](05-assumptions.qmd){.btn-osu}
+[Lab 6 (R)](labs/lab-06-assumptions.qmd){.btn-osu-outline}
+[Data (CSV)](course-data/svi_2022_ohio_tract.csv){.btn-osu-outline download="svi_2022_ohio_tract.csv"}
+:::
+:::
+:::
+
+## Part III: Advanced Regression Techniques
+
+::: {.module-grid}
+::: {.module-card}
+[Week 7 • Tue, Feb 23, 2027 • Assignment 1 Due]{.module-badge}
+
+### Logistic Regression
+
+Modeling binary outcomes, odds ratios, predicted probabilities, and ROC/AUC curves using Cook County Medical Examiner opioid overdose data.
+
+::: {.module-links}
+[Lecture](07-logistic-regression.qmd){.btn-osu}
+[Lab 7 (R)](labs/lab-07-logistic-regression.qmd){.btn-osu-outline}
+[Data (CSV)](course-data/cook_county_me_cases.csv){.btn-osu-outline download="cook_county_me_cases.csv"}
+:::
+:::
+
+::: {.module-card}
+[Week 8 • Tue, Mar 2, 2027 • Assignment 2 Out]{.module-badge}
+
+### Mediation & Suppressor Variables
+
+Testing indirect pathways (a, b, c, c') in NSCAW child welfare data: how trauma shapes youth behavioral well-being via depression.
+
+::: {.module-links}
+[Lecture](06-mediation.qmd){.btn-osu}
+[Lab 8 (R)](labs/lab-08-mediation.qmd){.btn-osu-outline}
+[Data (SAV)](course-data/nscaw.sav){.btn-osu-outline download="nscaw.sav"}
+:::
+:::
+
+::: {.module-card}
+[Week 9 • Tue, Mar 9, 2027]{.module-badge}
+
+### Moderation (Interactions) in Regression
+
+Interaction terms, mean-centering, simple slopes, and visualizing conditional effects in NSCAW trauma and Chicago firearm victimization data.
+
+::: {.module-links}
+[Lecture](07-moderation.qmd){.btn-osu}
+[Lab 9 (R)](labs/lab-09-moderation.qmd){.btn-osu-outline}
+[Data (SAV)](course-data/nscaw.sav){.btn-osu-outline download="nscaw.sav"}
+:::
+:::
+
+::: {.module-card .module-card-break}
+[Week 10 • Tue, Mar 16, 2027]{.module-badge}
+
+### OSU Spring Break — No Class
+
+No lecture or lab this week. Take time to rest, recharge, and catch up on readings.
+:::
+:::
+
+## Part IV: Measurement & Latent Variable Models
+
+::: {.module-grid}
+::: {.module-card}
+[Week 11 • Tue, Mar 23, 2027]{.module-badge}
+
+### Exploratory Factor Analysis (EFA)
+
+Internal consistency (Cronbach's α), KMO sampling adequacy, scree plots, and oblimin factor extraction on the 20-item CES-D depression scale.
+
+::: {.module-links}
+[Lecture](11-efa.qmd){.btn-osu}
+[Lab 11 (R)](labs/lab-11-efa.qmd){.btn-osu-outline}
+[Data (SAV)](course-data/depress.sav){.btn-osu-outline download="depress.sav"}
+:::
+:::
+
+::: {.module-card}
+[Week 12 • Tue, Mar 30, 2027]{.module-badge}
+
+### Confirmatory Factor Analysis (CFA)
+
+Specifying theory-driven measurement models, evaluating CFI, TLI, RMSEA, and SRMR, and checking scale validity on CES-D and SAQ-8 data.
+
+::: {.module-links}
+[Lecture](12-cfa.qmd){.btn-osu}
+[Lab 12 (R)](labs/lab-12-cfa.qmd){.btn-osu-outline}
+[Data (SAV)](course-data/SAQ8.sav){.btn-osu-outline download="SAQ8.sav"}
+:::
+:::
+
+::: {.module-card}
+[Week 13 • Tue, Apr 6, 2027 • Assignment 2 Due]{.module-badge}
+
+### Latent Class Analysis (LCA)
+
+Identifying latent subgroups using AIC/BIC and conditional item probabilities in NCHS childhood adversity and substance use datasets.
+
+::: {.module-links}
+[Lecture](13-lca.qmd){.btn-osu}
+[Lab 13 (R)](labs/lab-13-lca.qmd){.btn-osu-outline}
+[Data (CSV)](course-data/NCHS_aces.csv){.btn-osu-outline download="NCHS_aces.csv"}
+:::
+:::
+:::
+
+## Part V: Synthesis & Final Project
+
+::: {.module-grid}
+::: {.module-card}
+[Week 14 • Tue, Apr 13, 2027]{.module-badge}
+
+### Self-Harm, Trauma & Overdose Synthesis
+
+Putting the complete quantitative workflow together on NEISS emergency department injury narratives and accidental drug overdose records.
+
+::: {.module-links}
+[Lab 14 (R)](labs/lab-14-synthesis.qmd){.btn-osu}
+[NEISS (CSV)](course-data/neiss_dv_self_directed.csv){.btn-osu-outline download="neiss_dv_self_directed.csv"}
+[Overdose (CSV)](course-data/accidental_drug_deaths.csv){.btn-osu-outline download="accidental_drug_deaths.csv"}
+:::
+:::
+
+::: {.module-card}
+[Week 15 • Tue, Apr 20, 2027]{.module-badge}
+
+### Final Project Presentations
+
+Present your reproducible Quarto research brief or manuscript draft translating statistical evidence into social work policy and practice.
+
+::: {.module-links}
+[Project Guide](14-final-project.qmd){.btn-osu}
+[Final Rubric](final.qmd){.btn-osu-outline}
+:::
+:::
+:::

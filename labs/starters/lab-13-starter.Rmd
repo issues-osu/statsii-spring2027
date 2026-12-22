@@ -1,0 +1,157 @@
+---
+title: "Lab 13: Guided Introduction to Network Analysis in R"
+subtitle: "SW 8409: Statistics for Social Work Research — Week 13 (Tue, Apr 6, 2027)"
+author: "YOUR NAME HERE"
+output: html_document
+---
+
+# Welcome to Lab 13!
+
+In this brief guided lab, you will explore **two core types of networks** used in social work research:
+
+1. **Part A — Social Networks:** Peer support relationships among residents in recovery housing (`recovery_nodes.csv` and `recovery_edges.csv`).
+2. **Part B — Psychological / Health Comorbidity Networks:** Co-occurring mental health, trauma, and substance use indicators among unhoused individuals (`homeless_health.csv`).
+
+**How to run each chunk:** Click the **green Play button (▶)** at the top-right corner of each gray code box. Follow the `STEP` instructions to fill in the quoted placeholders!
+
+---
+
+## Chunk 1: Load Packages and Self-Check Helper (Just Click Play ▶)
+
+```{r setup, message=FALSE, warning=FALSE}
+# If igraph is not installed yet, remove the # on the next line and run once:
+# install.packages("igraph")
+
+library(tidyverse)
+library(igraph)
+
+check_num <- function(student_val, target_val, tol = 0.02, label = "Check") {
+  if (is.na(student_val) || !is.numeric(student_val)) {
+    cat(paste0("[TRY AGAIN] ", label, ": Your answer is missing or not a number.\n"))
+  } else if (abs(student_val - target_val) <= tol) {
+    cat(paste0("[PASS!] ", label, ": ", round(student_val, 4), " is right on target!\n"))
+  } else {
+    cat(paste0("[TRY AGAIN] ", label, ": You got ", round(student_val, 4), ". Double-check your code above!\n"))
+  }
+}
+```
+
+---
+
+## Part A: Social Networks in Recovery Housing
+
+### Chunk 2: Load the Recovery Network Data
+
+**YOUR TASK:** Replace BOTH `ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE` placeholders below with `"recovery_nodes.csv"` and `"recovery_edges.csv"` (or the full path to where you saved them), then click **Play (▶)**.
+
+```{r load-social}
+# STEP 1: Enter the file path for recovery_nodes.csv
+nodes_raw <- read_csv("ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE", show_col_types = FALSE)
+
+# STEP 2: Enter the file path for recovery_edges.csv
+edges_raw <- read_csv("ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE", show_col_types = FALSE)
+
+# We focus on Wave 1 so each resident appears once
+nodes_w1 <- nodes_raw %>% filter(wave == 1) %>% select(id, everything())
+edges_w1 <- edges_raw %>% filter(wave == 1) %>% select(from, to, everything())
+
+# Build an undirected igraph social network
+g_recovery <- graph_from_data_frame(d = edges_w1, vertices = nodes_w1, directed = FALSE)
+
+cat("Residents (nodes):", vcount(g_recovery), "\n")
+cat("Peer support ties (edges):", ecount(g_recovery), "\n")
+```
+
+### Chunk 3: Calculate Network Density, Degree & Betweenness Centrality
+
+**YOUR TASK:** Nothing to change in the formulas—just click **Play (▶)** to compute network density, mean degree, top hubs (degree), and top bridges (betweenness), and verify your self-checks!
+
+```{r social-metrics}
+net_density <- edge_density(g_recovery)
+mean_deg    <- mean(degree(g_recovery))
+top_deg     <- sort(degree(g_recovery), decreasing = TRUE)
+top_btw     <- sort(betweenness(g_recovery), decreasing = TRUE)
+
+cat("Network Density:", round(net_density, 4), "\n")
+cat("Mean Degree:", round(mean_deg, 2), "\n\n")
+cat("Top 5 Hubs (Highest Degree Centrality):\n")
+print(head(top_deg, 5))
+cat("\nTop 5 Bridges (Highest Betweenness Centrality):\n")
+print(head(round(top_btw, 2), 5))
+
+# Self-checks
+check_num(net_density, 0.2299, tol = 0.01, label = "Q1: Wave 1 Network Density")
+check_num(mean_deg,    6.67,   tol = 0.05, label = "Q2: Wave 1 Mean Degree")
+check_num(as.numeric(top_btw[1]), 125.92, tol = 0.5, label = "Q3: Highest Betweenness Centrality (R22)")
+```
+
+### Chunk 4: Visualize the Recovery Support Network (Just Click Play ▶)
+
+```{r social-plot, fig.width=7, fig.height=5.5}
+set.seed(2027)
+plot(
+  g_recovery,
+  vertex.size = degree(g_recovery) * 2.2,
+  vertex.color = ifelse(V(g_recovery)$name == "R22", "#BA0C2F", "#4A7C9B"),
+  vertex.label.cex = 0.75,
+  vertex.label.color = "white",
+  edge.color = "#C0C8D0",
+  main = "Wave 1 Peer Recovery Network (Node Size = Degree; Red = Top Bridge R22)"
+)
+```
+
+---
+
+## Part B: Psychological & Health Comorbidity Networks
+
+### Chunk 5: Load the Unhoused Health Dataset & Compute Strength Centrality
+
+**YOUR TASK:** Replace `ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE` with `"homeless_health.csv"` (or its full path on your computer), then click **Play (▶)**.
+
+```{r psych-network}
+# STEP 3: Enter the file path for homeless_health.csv
+hh <- read_csv("ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE", show_col_types = FALSE)
+
+# Select the 12 binary health, trauma, and substance use indicators
+symptoms <- hh %>% select(PS, ST, PD, PI, AA, DA, MI, MDD, PTSD, TBI, DD, HIV)
+
+# Compute the pairwise correlation matrix (setting diagonal to 0 so a node doesn't connect to itself)
+cor_mat <- cor(symptoms, use = "pairwise.complete.obs")
+diag(cor_mat) <- 0
+
+# Strongest positive link and Node Strength Centrality (sum of |r| across all connections)
+strongest_r <- max(cor_mat)
+strength_scores <- sort(rowSums(abs(cor_mat)), decreasing = TRUE)
+
+cat("Strongest pairwise correlation (DA & AA):", round(strongest_r, 3), "\n\n")
+cat("Top 5 Most Central Indicators (Strength Centrality = sum of |r|):\n")
+print(head(round(strength_scores, 3), 5))
+
+# Self-checks
+check_num(strongest_r, 0.456, tol = 0.01, label = "Q4: Strongest Pairwise Symptom Link (DA & AA)")
+check_num(as.numeric(strength_scores["MI"]), 1.468, tol = 0.02, label = "Q5: Strength Centrality of MI")
+```
+
+### Chunk 6: Plot Symptom Strength Centrality (Just Click Play ▶)
+
+```{r psych-plot, fig.width=7, fig.height=4.5}
+tibble(Indicator = names(strength_scores), Strength = as.numeric(strength_scores)) %>%
+  ggplot(aes(x = reorder(Indicator, Strength), y = Strength)) +
+  geom_col(fill = "#BA0C2F", alpha = 0.88) +
+  coord_flip() +
+  labs(
+    title = "Comorbidity Network Strength Centrality (Unhoused Health, N = 4,446)",
+    x = "Health / Trauma Indicator",
+    y = "Strength Centrality (Sum of Absolute Correlations)"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+---
+
+## Social Work Reflection (Write 2–4 Sentences Below)
+
+1. In Part A, why is resident **`R22`** (highest betweenness) important to a recovery community even though resident **`R01`** has more total friends (highest degree)?
+2. In Part B, how do the top central nodes (`MI`, `MDD`, `PTSD`) inform how social workers should design integrated care for unhoused individuals?
+
+*Write your reflection here:*

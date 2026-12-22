@@ -1,0 +1,47 @@
+---
+title: "Lab 11: Reliability & Exploratory Factor Analysis (EFA) — CES-D Scale"
+subtitle: "Week 11 • Tue, Mar 23, 2027 • Stillman Hall 444 (10:00 AM – 12:45 PM)"
+---
+
+::: {.hero-actions style="margin:1rem 0 1.5rem;"}
+[⬇ Download Lab File (.Rmd)](starters/lab-11-starter.Rmd){.btn-osu download="lab-11-starter.Rmd"}
+[⬇ Download CES-D 20-Item Depression Scale (SAV)](../course-data/depress.sav){.btn-osu-outline download="depress.sav"}
+[← Week 11 Lecture: Exploratory Factor Analysis](../11-efa.qmd){.btn-osu-outline}
+[All Data Downloads](../data-catalogue.qmd){.btn-osu-outline}
+:::
+
+::: {.care-notice role="note" aria-label="Content and language note"}
+**Social Work Focus — Mental Health, Psychological Distress & Trauma Measurement:** This lab evaluates the 20-item CES-D psychological distress scale (c1–c20), teaching how to verify scale reliability and factor structure before using composite scores in research.
+:::
+
+
+::: {.callout-note title="In-Class Instructor Demo Example"}
+Before students start the .Rmd lab, walk through this worked example together in class: [Exploratory Factor Analysis in R Demo](../efa_R.qmd)
+:::
+
+## How to Complete This Lab in RStudio
+
+1. Click **Download Lab File (.Rmd)** and **Download CES-D 20-Item Depression Scale (SAV)** above and save both files in the **same folder** on your computer.
+2. Double-click **`lab-11-starter.Rmd`** to open it in **RStudio** (need help installing R? See [Week 1 Setup Guide](../01-introduction.qmd)).
+3. Click the green **Play button (▶)** on **Step 0** to load packages (`tidyverse`, `haven`, `psych`) and activate the built-in self-check function.
+4. In **Step 1**, find the place where it says **ENTER FILE PATH AND NAME FROM YOUR COMPUTER HERE** inside the quotes, replace it with "depress.sav" (or your full file path), and click **Play ▶**.
+5. Follow the single fill-in-the-blank prompt in **Step 2**, click **Play ▶** on **Step 3** to generate your plot, and click **Play ▶** on the **Automatic Self-Check** chunk to verify your work!
+6. Type your 2–4 sentence social work reflection in **Step 4** and click **Knit** to save your report.
+
+---
+
+## Need Help? Example Code & Social Work Interpretation
+
+::: {.callout-tip collapse="true" title="Click to Expand Example R Code & Interpretation"}
+
+```r
+library(tidyverse); library(haven); library(psych)
+cesd_items <- read_sav("depress.sav") %>% select(c1:c20) %>% mutate(across(everything(), parse_number)) %>% drop_na()
+psych::alpha(cesd_items, check.keys = TRUE)$total$raw_alpha # 0.8915
+psych::KMO(cesd_items)$MSA # 0.8953
+psych::fa(cesd_items, nfactors = 2, rotate = "oblimin", fm = "pa")
+```
+### Social Work Interpretation
+Strong internal consistency ($\alpha = 0.892$) and KMO ($0.895$) confirm the CES-D items are well-suited for factor analysis. Oblique (oblimin) rotation allows psychological distress dimensions to correlate naturally.
+
+:::

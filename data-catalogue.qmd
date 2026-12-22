@@ -1,0 +1,57 @@
+---
+title: "Course Data Catalogue"
+subtitle: "All real, de-identified datasets and workshop teaching datasets used in SW 8409 lectures, demos, and self-graded R labs—available for direct download."
+---
+
+Every dataset below is a **real empirical dataset** (zero simulated or fabricated data). To protect individual and family privacy, administrative child welfare and injury records have been de-identified prior to classroom use.
+
+::: {.callout-tip}
+### How to Use These Datasets in RStudio
+1. Click any **Download** link below and save the file into a `data/` folder inside your RStudio project.
+2. For `.csv` files, load with `readr::read_csv("data/filename.csv")`.
+3. For `.sav` (SPSS) files, load with `haven::read_sav("data/filename.sav")`.
+:::
+
+## Child Welfare, Maternal Health & Racial Equity
+
+| Dataset | Format | Rows | Used In | Description & Key Variables | Download |
+|---|---|---:|---|---|---|
+| **New Mexico CPS Accepted Reports (De-identified)** | CSV | 7,653 | Weeks 1–2 | Accepted child protective services reports in New Mexico (`year`, `zip`, `Disposition`, `Allegation`, `tribal_jurisdiction` / ICWA indicator). Exact addresses and case IDs removed. | [Download CSV](course-data/nm_cps_accepted.csv){download="nm_cps_accepted.csv"} |
+| **NSCAW Child Welfare Longitudinal Subset** | SAV | 1,909+ | Weeks 8–9 | National Survey of Child and Adolescent Well-Being (`tra1` trauma, `cidi1` depression, `bcext1` externalizing, `bcagg1` aggression). | [Download SAV](course-data/nscaw.sav){download="nscaw.sav"} |
+| **Kansas PRAMS Maternal & Child Health** | CSV | 5,194 | Week 5 | Pregnancy Risk Assessment Monitoring System (`STRESS`, `ACEs`, `Hardship`, `IPV`, `CIG1st`, `Meduc`). | [Download CSV](course-data/KSPRAMS_SUB_COR.csv){download="KSPRAMS_SUB_COR.csv"} |
+| **Racial Disparities in Infant Mortality** | CSV | 8 | Week 1 | State-level Black and White infant mortality rates, births, paid leave, and income inequality. | [Download CSV](course-data/inf_mortality_ex.csv){download="inf_mortality_ex.csv"} |
+
+## Climate Justice & Environmental Burden
+
+| Dataset | Format | Rows | Used In | Description & Key Variables | Download |
+|---|---|---:|---|---|---|
+| **CDC/ATSDR Social Vulnerability Index — Ohio (2022)** | CSV | 3,162 | Weeks 4, 6 | Census-tract climate & social vulnerability (`RPL_THEMES`, `EP_POV150`, `EP_HBURD`, `EP_UNEMP`, `EP_NOHSDP`, `EP_UNINSUR`, `EP_AFAM` Black %, `EP_AIAN` Native American/AIAN %). | [Download CSV](course-data/svi_2022_ohio_tract.csv){download="svi_2022_ohio_tract.csv"} |
+| **Ohio AI Data Centers & CDC SVI (2022)** | CSV | 12 | AI & ML Page | Operational, under-construction, and proposed Ohio AI data centers spatially joined to 2022 Ohio CDC SVI census tracts (`RPL_THEMES`, `EP_POV150`, `EP_MINRTY`). | [Download CSV](course-data/ohio_datacenters_svi.csv){download="ohio_datacenters_svi.csv"} |
+| **Historic Redlining Scores (HRS 2020)** | SAV | — | Week 6 | Census-tract 1930s HOLC redlining scores (`HRS2020`, `INTERVAL2020`, `METRO_NAME`) for linking structural housing history to contemporary vulnerability. | [Download SAV](course-data/HRS2020_CLEAN.sav){download="HRS2020_CLEAN.sav"} |
+
+## Violence, Victimization & Trauma
+
+| Dataset | Format | Rows | Used In | Description & Key Variables | Download |
+|---|---|---:|---|---|---|
+| **CDC BRFSS Adverse Childhood Experiences (ACEs)** | CSV | 264,740+ | Week 3 | Behavioral Risk Factor Surveillance System ACEs count (`ACEs_N`), mental health days (`MENTHLTH`), physical health days (`PHYSHLTH`). | [Download CSV](course-data/brfss_aces_subset.csv){download="brfss_aces_subset.csv"} |
+| **Chicago Shooting & Homicide Victimization Records** | CSV | 5,000 | Week 9 | Public victimization records (`victimization_primary`, `age`, `sex`, `race`, `community_area`, `gunshot_injury_i`). | [Download CSV](course-data/chicago_victims_shootings.csv){download="chicago_victims_shootings.csv"} |
+| **NCHS Childhood Adversity Indicators** | CSV | 389 | Week 12 | Six binary (1/2) childhood adversity indicators (`acedeath_1718`, `acejail_1718`, `acedomviol_1718`, `aceneighviol_1718`, `acemhealth_1718`, `acedrug_1718`). | [Download CSV](course-data/NCHS_aces.csv){download="NCHS_aces.csv"} |
+
+## Self-Harm, Mental Health & Drug Overdose
+
+| Dataset | Format | Rows | Used In | Description & Key Variables | Download |
+|---|---|---:|---|---|---|
+| **Cook County Medical Examiner Cases** | CSV | 5,000 | Week 7 | Public medical examiner records (`opioids`, `gunrelated`, `heat_related`, `cold_related`, `age`, `gender`, `race`, `manner`). | [Download CSV](course-data/cook_county_me_cases.csv){download="cook_county_me_cases.csv"} |
+| **Accidental Drug-Related Overdose Deaths** | CSV | 51,408 | Week 14 | Public accidental drug overdose surveillance records (`Age`, `Sex`, `Race`, substance involvement indicators). | [Download CSV](course-data/accidental_drug_deaths.csv){download="accidental_drug_deaths.csv"} |
+| **NEISS ED Self-Directed & Conflict-Related Injury** | CSV | 76 | Week 14 | National Electronic Injury Surveillance System de-identified ED records (`sex`, `age`, `diag`, `mechanism`, `narrative`). | [Download CSV](course-data/neiss_dv_self_directed.csv){download="neiss_dv_self_directed.csv"} |
+| **CES-D Psychological Distress Scale (`depress.sav`)** | SAV | 294 | Week 11 | 20-item Center for Epidemiologic Studies Depression scale (`c1`–`c20`) plus `cesd`, `age`, `income`, `educat`. | [Download SAV](course-data/depress.sav){download="depress.sav"} |
+| **Substance Use Behavioral Profiles (`lca_substance_use.csv`)** | CSV | — | Week 12 | Multi-item alcohol/substance behavior indicators (`like2drink`, `drinkhard`, `drinkmorn`, `drinkwork`, `drinkdrunk`, `gender`). | [Download CSV](course-data/lca_substance_use.csv){download="lca_substance_use.csv"} |
+
+## Network Science Workshop Datasets (Week 13)
+
+| Dataset | Format | Rows | Used In | Description & Key Variables | Download |
+|---|---|---:|---|---|---|
+| **Recovery Housing Network — Nodes** | CSV | 92 | Week 13 | Multi-wave peer recovery house resident attributes (`wave`, `id`, `house`, `age`, `months_in_house`). | [Download CSV](course-data/recovery_nodes.csv){download="recovery_nodes.csv"} |
+| **Recovery Housing Network — Edges** | CSV | 312 | Week 13 | Multi-wave peer support ties (`wave`, `from`, `to`, `same_house`). | [Download CSV](course-data/recovery_edges.csv){download="recovery_edges.csv"} |
+| **Unhoused Health Comorbidity Network** | CSV | 4,446 | Week 13 | Twelve co-occurring health, trauma, and substance indicators (`PS`, `ST`, `PD`, `PI`, `AA`, `DA`, `MI`, `MDD`, `PTSD`, `TBI`, `DD`, `HIV`). | [Download CSV](course-data/homeless_health.csv){download="homeless_health.csv"} |
+| **Spatial Street Network & Gunshots** | CSV | — | Week 13 Demo | Street-network nodes/edges, gunshot incidents, blocks, and school locations for spatial network analysis. | [street_nodes](course-data/street_nodes.csv) \| [street_edges](course-data/street_edges.csv) \| [gunshots](course-data/gunshots.csv) \| [schools](course-data/schools.csv) |

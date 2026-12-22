@@ -1,0 +1,73 @@
+---
+title: "Analysis of Neighborhood Vulnerability Disparities Using Cohen's d"
+subtitle: "In-Class Demonstration • Effect Sizes with 2022 Ohio CDC SVI Data"
+author: "Dr. Gia Elise Barboza-Salerno"
+date: "Spring 2027"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: false
+    theme: sandstone
+    code-copy: true
+    code-overflow: wrap
+---
+
+::: {.callout-note title="Why We Do This Analysis & How the Code Works"}
+**Why:** Statistical significance ($p < .05$) depends heavily on sample size—with thousands of census tracts, even tiny differences look "significant." **Cohen's $d$** quantifies the **practical magnitude** of group differences in standard deviation units ($0.2$ = small, $0.5$ = medium, $0.8+$ = large).
+
+**How:** Using real **2022 Ohio CDC/ATSDR Social Vulnerability Index (SVI)** census tract data (`course-data/svi_2022_ohio_tract.csv`, $N = 3,151$ tracts), we compare housing cost burden (`EP_HBURD`) between **High-Vulnerability tracts** (top quartile, `RPL_THEMES >= 0.75`) and **Low-Vulnerability tracts** (bottom quartile, `RPL_THEMES <= 0.25`), calculate Cohen's $d$ with `effectsize::cohens_d()`, and visualize the distribution live with `ggplot2`.
+:::
+
+## 1. Load Real Ohio SVI Data & Define Vulnerability Groups
+
+```{r}
+library(tidyverse)
+library(effectsize)
+
+svi <- read_csv("course-data/svi_2022_ohio_tract.csv", show_col_types = FALSE) %>%
+  filter(RPL_THEMES >= 0, EP_HBURD >= 0, EP_POV150 >= 0) %>%
+  mutate(
+    vuln_group = case_when(
+      RPL_THEMES >= 0.75 ~ "High Vulnerability (Top 25%)",
+      RPL_THEMES <= 0.25 ~ "Low Vulnerability (Bottom 25%)",
+      TRUE ~ NA_character_
+    )
+  ) %>%
+  filter(!is.na(vuln_group))
+
+svi %>%
+  group_by(vuln_group) %>%
+  summarise(
+    Tracts = n(),
+    `Mean Housing Burden (%)` = round(mean(EP_HBURD), 2),
+    `SD Housing Burden (%)` = round(sd(EP_HBURD), 2),
+    `Mean Poverty (%)` = round(mean(EP_POV150), 2),
+    .groups = "drop"
+  ) %>%
+  knitr::kable(caption = "Housing Cost Burden and Poverty by Social Vulnerability Quartile (Ohio SVI 2022)")
+```
+
+## 2. Calculate Cohen's $d$ Effect Size (with 95% CI)
+
+```{r}
+d_res <- effectsize::cohens_d(EP_HBURD ~ vuln_group, data = svi)
+d_res
+```
+
+## 3. Visualize the Disparity
+
+```{r}
+ggplot(svi, aes(x = EP_HBURD, fill = vuln_group)) +
+  geom_density(alpha = 0.65, color = "#181A1D") +
+  scale_fill_manual(values = c("#BA0C2F", "#545A62")) +
+  labs(
+    title = "Housing Cost Burden in High- vs. Low-Vulnerability Ohio Census Tracts",
+    subtitle = paste0("Cohen's d = ", round(d_res$Cohens_d, 2), " (95% CI: ", round(d_res$CI_low, 2), " to ", round(d_res$CI_high, 2), ")"),
+    x = "% of Households Experiencing Housing Cost Burden (EP_HBURD)",
+    y = "Density",
+    fill = NULL
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(legend.position = "top")
+```

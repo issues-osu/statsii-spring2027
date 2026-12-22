@@ -1,0 +1,92 @@
+---
+title: ""
+pagetitle: "SW 8409: Statistics for Social Work Research (Spring 2027)"
+page-layout: full
+toc: false
+---
+
+::: {.course-hero role="region" aria-label="Course overview banner"}
+[Spring 2027 • College of Social Work • The Ohio State University]{.hero-eyebrow}
+
+# Statistics for Social Work Research
+
+Welcome to **SW 8409 (Statistics II)**. Designed for social work students—including those opening **R** for the very first time—this course pairs clear statistical instruction with step-by-step R Markdown (`.Rmd`) labs using real community, child welfare, climate, health, and safety datasets.
+
+::: {.hero-actions}
+[View Syllabus & Weekly Schedule →](syllabus.qmd){.btn-osu}
+[Start Week 1: Installing R & RStudio](01-introduction.qmd){.btn-osu-light}
+[Weekly R Labs (.Rmd)](labs/index.qmd){.btn-osu-light}
+:::
+:::
+
+::: {.course-meta-grid role="region" aria-label="Course logistics"}
+::: {.meta-card}
+[Class & Section]{.meta-card-label}
+
+[Class 34402 • 0010-LEC (Regular)]{.meta-card-value}
+:::
+
+::: {.meta-card}
+[Schedule & Room]{.meta-card-label}
+
+[Tuesdays, 10:00 AM – 12:45 PM • Stillman Hall 444]{.meta-card-value}
+:::
+
+::: {.meta-card}
+[Meeting Dates]{.meta-card-label}
+
+[January 11 – April 26, 2027 (Spring Break: Mar 16)]{.meta-card-value}
+:::
+
+::: {.meta-card}
+[Instructor]{.meta-card-label}
+
+[Dr. Gia Elise Barboza-Salerno]{.meta-card-value}
+:::
+:::
+
+## Start Here: How Each Week Works
+
+Everything you need for each Tuesday class is linked directly from the **[Syllabus & Schedule](syllabus.qmd)**:
+
+::: {.module-grid}
+::: {.module-card}
+[1. Before or During Class]{.module-badge}
+
+### Read the Lecture & Install Software
+
+New to R? Begin with **[Week 1: Getting Started with R, RStudio, JASP & jamovi](01-introduction.qmd)** for plain-English installation instructions (including what to do if you use a university-issued computer).
+
+::: {.module-links}
+[Week 1 Setup Guide →](01-introduction.qmd){.btn-osu}
+:::
+:::
+
+::: {.module-card}
+[2. Hands-On R Lab]{.module-badge}
+
+### Download the Weekly `.Rmd` Lab
+
+Every class includes a beginner-friendly **R Markdown (`.Rmd`)** file where the code is already set up for you. Simply fill in the clearly marked prompts (such as your file path and variable names), click the green **Play ▶** button in RStudio, and check your work automatically.
+
+::: {.module-links}
+[Browse All 13 R Labs →](labs/index.qmd){.btn-osu}
+:::
+:::
+
+::: {.module-card}
+[3. Real Community Data]{.module-badge}
+
+### Download Real Datasets
+
+All 15 real, de-identified datasets used in lectures and labs are available for one-click download in our **Data Downloads** page.
+
+::: {.module-links}
+[Open Data Downloads →](data-catalogue.qmd){.btn-osu}
+:::
+:::
+:::
+
+::: {.care-notice role="note" aria-label="Trauma-informed content and accessibility notice"}
+**Trauma-Informed Learning & Accessibility Commitment:** Because social work research engages real-world experiences of child welfare involvement, racial inequity, climate vulnerability, violence, self-harm, and drug overdose, please practice self-care and use person-first, humanizing language in all written work. Support is always available via OSU Counseling and Consultation Service (614-292-5766) or the 988 Suicide & Crisis Lifeline. This website is designed for WCAG 2.1 AA accessibility; please report any barriers to [barboza-salerno.1@osu.edu](mailto:barboza-salerno.1@osu.edu).
+:::
